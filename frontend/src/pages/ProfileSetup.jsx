@@ -17,7 +17,6 @@ import {
   FaTools,
 } from "react-icons/fa";
 import {
-  generateRecommendations,
   getStudentProfile,
   saveStudentProfile,
 } from "../services/profileService";
@@ -182,7 +181,6 @@ function ProfileSetup() {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
   const [autoSaving, setAutoSaving] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -521,26 +519,9 @@ function ProfileSetup() {
     }
   };
 
-  const handleGenerateRecommendations = async () => {
-    const saved = await handleSaveProfile();
-
-    if (!saved) return;
-
-    try {
-      setGenerating(true);
-      setSuccess("Generating your AI career recommendations...");
-
-      await generateRecommendations();
-
-      navigate("/recommendations", { replace: true });
-    } catch (error) {
-      console.error(error);
-      setError(
-        error.message ||
-          "Profile saved, but recommendations could not be generated."
-      );
-    } finally {
-      setGenerating(false);
+  const handleFindMatches = async () => {
+    if (await handleSaveProfile()) {
+      navigate("/career-discovery?view=matches", { replace: true });
     }
   };
 
@@ -1142,14 +1123,10 @@ function ProfileSetup() {
                 <button
                   type="button"
                   className="primary-action"
-                  onClick={handleGenerateRecommendations}
-                  disabled={saving || generating}
+                  onClick={handleFindMatches}
+                  disabled={saving}
                 >
-                  {generating
-                    ? "Generating..."
-                    : saving
-                    ? "Saving..."
-                    : "Generate Career Recommendations"}
+                  {saving ? "Saving..." : "Save Profile and Find Matches"}
                   <FaArrowRight />
                 </button>
               )}

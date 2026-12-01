@@ -1,4 +1,25 @@
-# Career ranker training
+# Career recommendation models
+
+## MatchMesh career discovery
+
+The Career Discovery screen (`/career-discovery`) uses the bundled [MatchMesh model](models/matchmesh_ranker.json) and [pathway knowledge base](data/marketplace_pathways.json). It builds a local text index and ranks eligible options with coefficients trained offline from graded profile–pathway judgments. The text features measure links to favorite subjects, skills, interests and study direction. The same feature extractor is used for training and inference, with additional coefficients learned for school-stage profiles.
+
+- `GET /career-discovery/matches` compares a student's saved subjects, skills, interests and study direction with curriculum and occupation knowledge. Results include model fit, supporting profile evidence, skills to explore, source-backed considerations and next steps. For school-stage students, relevant Intermediate streams, portfolios, certificates, technical routes and other pathways compete for the same rankings.
+- `GET /career-discovery/catalog` browses or searches the same stage-appropriate options. Search uses the catalog text and the explicit search query.
+- Both endpoints apply stage and country constraints before ranking. School-stage results are study or training pathways. Entries link to reference sources. Admission and licensing requirements must be checked with the relevant institution or regulator.
+
+From `backend`, regenerate the artifact and run the tests after updating the catalog or the [judgment dataset](data/matchmesh_judgments.json).
+
+```powershell
+python -m ml.train_matchmesh
+python -m unittest discover -s tests -p "test_marketplace*.py" -v
+```
+
+The trainer fits regularized coefficients on the training families. It selects hyperparameters and the minimum model-fit threshold on the validation families. The artifact records the data and catalog hashes, model coefficients, split counts, and held-out comparison with the earlier catalog-text rank. Hosted inference needs the bundled artifact and matching catalog, and a backend restart after an update. When an artifact is unavailable, Career Discovery remains browsable.
+
+Fit scores estimate relevance to the profile. Reported metrics measure agreement with authored synthetic judgments on explicitly rated options. Counselor-reviewed evaluation and student outcomes are still needed to assess real-world accuracy. The MatchMesh model is independent of the legacy ranking pilot below.
+
+## Supervised ranking pilot
 
 The trainer reads the offline seed catalog and the judged pairs in `data/pilot_profiles.json`. The pilot is synthetic. Its results describe agreement with the pilot labels. Use a separate reviewed evaluation set before enabling model ranking for students.
 
@@ -23,7 +44,7 @@ python -m ml.train_career_ranker --algorithm lightgbm --out ml/artifacts/career-
 
 This writes a native LightGBM text model and requires LightGBM on the inference host too.
 
-On a test backend, enable learning-based ranking with `CAREER_RANKER_DIR` pointed at the artifact directory. Use an absolute path when running outside `backend`.
+On a test backend, enable the supervised ranking pilot with `CAREER_RANKER_DIR` pointed at the artifact directory. Use an absolute path when running outside `backend`.
 
 ```powershell
 $env:CAREER_RANKER_DIR = (Resolve-Path ml/artifacts/career-ranker).Path

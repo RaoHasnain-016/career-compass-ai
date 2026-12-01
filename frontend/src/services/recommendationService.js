@@ -20,6 +20,7 @@ export async function getMyRecommendationRanking(ranking = "rules") {
     recommendations: normalizeRecommendations(response),
     rankingSource: response?.ranking_source,
     modelRankingAvailable: response?.model_ranking_available === true,
+    discoveryPath: response?.discovery_path === "/career-discovery?view=matches" ? response.discovery_path : null,
   };
 }
 

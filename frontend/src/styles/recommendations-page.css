@@ -241,6 +241,18 @@
   line-height: 1.7;
 }
 
+.rec-discovery-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--rec-primary);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .rec-heading-actions {
   display: flex;
   align-items: center;

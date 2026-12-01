@@ -68,9 +68,23 @@ class RecommendationRankingApiTests(unittest.TestCase):
         self.assertTrue(all("model_rank" not in row for row in payload["recommendations"]))
         self.model.assert_not_called()
         self.assertEqual(self.db.query.call_args_list, [
+            call(routes.StudentProfile),
             call(routes.Recommendation),
             call(routes.RecommendationFeedback.career_id, routes.RecommendationFeedback.feedback),
         ])
+
+    def test_matric_uses_study_pathways_even_if_old_occupations_exist(self):
+        self.profile.academic_level = "Matric"
+        for result in (
+            self.client.get("/recommendations/me?ranking=model"),
+            self.client.post("/recommendations/generate"),
+        ):
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json()["recommendations"], [])
+            self.assertEqual(result.json()["discovery_path"], "/career-discovery?view=matches")
+        self.assertEqual(self.db.query.call_args_list, [call(routes.StudentProfile), call(routes.StudentProfile)])
+        self.model.assert_not_called()
+        self.db.commit.assert_not_called()
 
     def test_opt_in_preserves_scores_and_adds_model_rank(self):
         self.model.return_value = (list(reversed(self.rows)), "trained")

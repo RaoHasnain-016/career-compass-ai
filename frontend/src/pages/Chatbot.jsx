@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  FaBalanceScale,
   FaBolt,
   FaBrain,
   FaCheckCircle,
@@ -22,16 +21,6 @@ import { askChatbot, getChatState } from "../services/chatbotService";
 import "../styles/chatbot-page.css";
 
 const suggestedQuestions = [
-  {
-    label: "Best career",
-    text: "Which career is best for me based on my profile?",
-    icon: <FaBrain />,
-  },
-  {
-    label: "Compare careers",
-    text: "Compare my top two careers.",
-    icon: <FaBalanceScale />,
-  },
   {
     label: "Why this career?",
     text: "Why was this career recommended?",
@@ -69,6 +58,12 @@ const suggestedQuestions = [
   },
 ];
 
+const careerPrompts = [
+  { label: "Best options", text: "Which pathways fit my profile?" },
+  { label: "Compare options", text: "Compare my top two pathways." },
+  { label: "First step", text: "What should I do first?" },
+];
+
 const replyModeLabels = {
   casual_chat: "Conversation",
   profile_analysis: "Profile analysis",
@@ -79,6 +74,8 @@ const replyModeLabels = {
   knowledge_fallback: "Saved guidance",
   profile_guidance: "Career Compass guidance",
   official_sources: "Official-source lookup",
+  career_llm: "Career model with pathway evidence",
+  career_guidance: "Pathway-based guidance",
 };
 
 const messageVariants = {
@@ -99,8 +96,49 @@ function historyToMessages(history) {
       text: item.response,
       id: `${item.message_id}-a`,
       createdAt: item.created_at,
+      ...replyEvidence(item),
     },
   ]);
+}
+
+function replyEvidence(reply) {
+  return {
+    replyMode: reply?.reply_mode || reply?.answer_mode,
+    sources: Array.isArray(reply?.sources) ? reply.sources : [],
+    sourceTopic: reply?.source_topic,
+    sourceStatus: reply?.source_status,
+    sourcesCheckedAt: reply?.sources_checked_at,
+  };
+}
+
+function PathwayEvidence({ items }) {
+  return (
+    <details className="chat-pathway-evidence">
+      <summary>Recommendation evidence</summary>
+      <ul className="chat-pathway-list">
+        {items.map((item) => (
+          <li key={item.id || item.title}>
+            <div className="chat-pathway-header">
+              <strong dir="auto">{item.title}</strong>
+              {Number.isFinite(item.match_score) && (
+                <span>{Math.round(item.match_score)}/100 model fit</span>
+              )}
+            </div>
+            {item.route_type && <p className="chat-pathway-type" dir="auto">{item.route_type}</p>}
+            {item.why && <p dir="auto">{item.why}</p>}
+            {item.education_requirement && <p dir="auto">{item.education_requirement}</p>}
+            {Array.isArray(item.considerations) && item.considerations.map((note) => (
+              <p key={note} dir="auto">{note}</p>
+            ))}
+            {Array.isArray(item.next_steps) && item.next_steps.length > 0 && (
+              <p dir="auto"><strong>First step</strong> {item.next_steps[0]}</p>
+            )}
+            <StudentUpdateLink url={item.url}>{item.source || "View source"}</StudentUpdateLink>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 function formatTime(value) {
@@ -256,7 +294,7 @@ export default function Chatbot() {
     {
       role: "assistant",
       text:
-        "Hi! What are you thinking about? We can compare careers, work through a skill gap, or talk about what to do next. Ask in English, Urdu, or Roman Urdu.",
+        "Hi! I can help you compare pathways for your education stage, explain which ones fit, and plan your first step. Ask in English, Urdu, or Roman Urdu.",
       id: "welcome",
       createdAt: new Date().toISOString(),
     },
@@ -338,10 +376,7 @@ export default function Chatbot() {
             "I could not generate a response.",
           id: response?.message_id || `assistant-${Date.now()}`,
           createdAt: new Date().toISOString(),
-          replyMode: response?.reply_mode,
-          sources: Array.isArray(response?.sources) ? response.sources : [],
-          sourceStatus: response?.source_status,
-          sourcesCheckedAt: response?.sources_checked_at,
+          ...replyEvidence(response),
           responseTime: `${Math.max(
             1,
             Math.round((performance.now() - startedAt) / 1000)
@@ -381,23 +416,15 @@ export default function Chatbot() {
         </motion.div>
 
         <div className="chat-hero-copy">
-          <span className="chat-eyebrow">
-            <FaBolt />
-            Fast mode
-          </span>
           <h1>AI Career Assistant</h1>
           <p>
             {careerTitle
               ? `Focused on ${careerTitle} with your roadmap context.`
-              : "Using your profile, recommendations, saved careers, and roadmap data."}
+              : "Compare study and career pathways using your profile and MatchMesh evidence."}
           </p>
         </div>
 
         <div className="chat-hero-actions">
-          <div className="chat-status-pill">
-            <span></span>
-            Online
-          </div>
           <Link className="chat-history-link" to="/chat-history">
             <FaHistory />
             History
@@ -459,17 +486,20 @@ export default function Chatbot() {
                     <div className="chat-content" dir="auto">
                       {renderMessageContent(message.text)}
                     </div>
-                    {message.replyMode && (
+                    {(message.replyMode || message.sources?.length > 0) && (
                       <div className="chat-evidence">
                         {replyModeLabels[message.replyMode] && (
                           <p className="chat-evidence-mode">{replyModeLabels[message.replyMode]}</p>
                         )}
                         {message.sourceStatus === "stale" && <p>Some sources are showing their previous check.</p>}
                         {message.sourcesCheckedAt && <p>Sources checked {formatUpdateDate(message.sourcesCheckedAt)}</p>}
-                        {!!message.sources?.length && (
-                          <ul>
+                        {message.sourceTopic === "career_recommendations" && message.sources.length > 0 && (
+                          <PathwayEvidence items={message.sources} />
+                        )}
+                        {message.sourceTopic !== "career_recommendations" && !!message.sources?.length && (
+                          <ul className="chat-source-list">
                             {message.sources.map((source) => (
-                              <li key={source.url}>
+                              <li key={`${source.url}-${source.title}`}>
                                 <StudentUpdateLink url={source.url}>{source.title}</StudentUpdateLink>
                                 <span>{source.source}{source.published_at && ` · ${formatUpdateDate(source.published_at)}`}</span>
                               </li>
@@ -514,6 +544,18 @@ export default function Chatbot() {
               sendMessage();
             }}
           >
+            <div className="chat-prompt-row" role="group" aria-label="Career recommendation prompts">
+              {careerPrompts.map((prompt) => (
+                <button
+                  key={prompt.label}
+                  type="button"
+                  onClick={() => sendMessage(prompt.text)}
+                  disabled={loadingHistory || sending}
+                >
+                  {prompt.label}
+                </button>
+              ))}
+            </div>
             {pilotAvailable && (
               <label className="chat-pilot-option">
                 <input
@@ -531,7 +573,7 @@ export default function Chatbot() {
               enterKeyHint="send"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Say hi or ask a question…"
+              placeholder="Ask about your next career or study step…"
               maxLength={usePilot ? 1600 : undefined}
               rows={1}
               onKeyDown={(event) => {
@@ -554,8 +596,7 @@ export default function Chatbot() {
 
         <aside className="chat-suggestions">
           <div className="chat-side-section">
-            <h2>Suggested Questions</h2>
-            {careerTitle && <p>Focused on: {careerTitle}</p>}
+            <h2>More questions</h2>
             <div className="suggestion-list">
               {suggestedQuestions.map((question) => (
                 <button
@@ -574,23 +615,6 @@ export default function Chatbot() {
             </div>
           </div>
 
-          <div className="chat-side-section compact">
-            <h2>Response Style</h2>
-            <div className="format-list">
-              <span>
-                <FaCheckCircle />
-                Short answer
-              </span>
-              <span>
-                <FaCheckCircle />
-                Action steps
-              </span>
-              <span>
-                <FaCheckCircle />
-                Skill focus
-              </span>
-            </div>
-          </div>
         </aside>
       </div>
     </StudentLayout>

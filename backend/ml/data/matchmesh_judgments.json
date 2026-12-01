@@ -1,0 +1,2038 @@
+{
+  "dataset_version": "1.0.0",
+  "provenance": "Authored fictional profiles and relevance judgments for catalog exploration. No real student records, counselor review, admissions decisions, or career outcomes were used.",
+  "cases": [
+    {
+      "scenario_id": "pk-matric-cell-biology",
+      "group_id": "pk-matric-cell-biology",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Biology", "Chemistry", "English"],
+        "skills": ["Data recording", "Scientific research"],
+        "interests": ["Biology & health", "Helping People", "Lab experiments"],
+        "study_preference": "Career direction: Health & Science | Education stream: Science"
+      },
+      "judgments": {
+        "school-fsc-pre-medical-pk": 3,
+        "school-life-science": 3,
+        "school-allied-health-hssc-pk": 2,
+        "school-general-science-pk": 2,
+        "school-intermediate-pk": 2,
+        "school-fsc-pre-engineering-pk": 1,
+        "school-dae-exploration": 0,
+        "school-culinary-certificate-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-puzzle-coding",
+      "group_id": "pk-matric-puzzle-coding",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Computer Science", "Mathematics"],
+        "skills": ["Programming", "Problem Solving"],
+        "interests": ["Software & apps", "Digital products", "Logical puzzles"],
+        "study_preference": "Career direction: Technology | Education stream: Computer Science"
+      },
+      "judgments": {
+        "school-ics-pk": 3,
+        "school-computing": 3,
+        "school-general-science-pk": 2,
+        "school-intermediate-pk": 2,
+        "school-fsc-pre-engineering-pk": 1,
+        "school-dae-exploration": 1,
+        "school-digital-business-project-pk": 1,
+        "school-office-skills-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-structures",
+      "group_id": "pk-matric-structures",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Physics", "Mathematics", "Chemistry"],
+        "skills": ["Technical Drawing", "Problem Solving"],
+        "interests": ["Bridge structures", "Mathematics", "Designing solutions"],
+        "study_preference": "Career direction: Engineering | Education stream: Science"
+      },
+      "judgments": {
+        "school-fsc-pre-engineering-pk": 3,
+        "school-engineering-science": 3,
+        "school-built-environment": 2,
+        "school-dae-exploration": 2,
+        "school-inter-tech-pk": 2,
+        "school-general-science-pk": 1,
+        "school-fsc-pre-medical-pk": 0,
+        "school-ics-pk": 1
+      }
+    },
+    {
+      "scenario_id": "pk-matric-household-budgets",
+      "group_id": "pk-matric-household-budgets",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Accounting", "Mathematics", "Business Studies"],
+        "skills": ["Financial literacy", "Excel"],
+        "interests": ["Finance", "Budgeting", "Entrepreneurship"],
+        "study_preference": "Career direction: Business | Education stream: Commerce"
+      },
+      "judgments": {
+        "school-icom-pk": 3,
+        "school-business": 3,
+        "school-office-skills-pk": 2,
+        "school-digital-business-project-pk": 2,
+        "school-intermediate-pk": 2,
+        "school-ics-pk": 1,
+        "school-culinary-certificate-pk": 0,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-civic-discussion",
+      "group_id": "pk-matric-civic-discussion",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Civics", "Social Studies", "English"],
+        "skills": ["Research", "Presentation"],
+        "interests": ["Law", "Debate", "Justice & policy"],
+        "study_preference": "Career direction: Law | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-fa-humanities-pk": 3,
+        "school-law-civics": 3,
+        "school-social-policy": 3,
+        "school-language-services": 2,
+        "school-teaching": 1,
+        "school-intermediate-pk": 1,
+        "school-icom-pk": 1,
+        "school-fsc-pre-medical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-comics",
+      "group_id": "pk-matric-comics",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Arts & Design", "English"],
+        "skills": ["Design", "Portfolio building"],
+        "interests": ["Illustration", "Visual storytelling", "Creativity"],
+        "study_preference": "Career direction: Creative Arts | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-fa-fine-arts-pk": 3,
+        "school-illustration-exploration": 3,
+        "school-visual-media": 2,
+        "school-graphic-media-certificate-pk": 2,
+        "school-language-services": 1,
+        "school-fa-humanities-pk": 1,
+        "school-ics-pk": 0,
+        "school-office-skills-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-applied-electrical",
+      "group_id": "pk-matric-applied-electrical",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Physics", "General Science"],
+        "skills": ["Safety awareness", "Problem Solving", "Technical Drawing"],
+        "interests": ["Electrical systems", "How things work", "Practical repair"],
+        "study_preference": "Career direction: Engineering | Education stream: Science"
+      },
+      "judgments": {
+        "school-applied-electrical-pk": 3,
+        "school-dae-exploration": 3,
+        "school-inter-tech-pk": 3,
+        "school-matric-tech": 2,
+        "school-mechanical-exploration": 2,
+        "school-fsc-pre-engineering-pk": 2,
+        "school-ics-pk": 1,
+        "school-icom-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-food-preparation",
+      "group_id": "pk-matric-food-preparation",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Business Studies", "General Science"],
+        "skills": ["Teamwork", "Safety awareness"],
+        "interests": ["Food preparation", "Hospitality", "Helping People"],
+        "study_preference": "Career direction: Business | Education stream: General"
+      },
+      "judgments": {
+        "school-culinary-certificate-pk": 3,
+        "school-hospitality": 3,
+        "school-icom-pk": 2,
+        "school-business": 1,
+        "school-digital-business-project-pk": 1,
+        "school-allied-health-hssc-pk": 1,
+        "school-office-skills-pk": 0,
+        "school-fsc-pre-medical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-study-uncertainty",
+      "group_id": "pk-matric-study-uncertainty",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["English", "General Science"],
+        "skills": [],
+        "interests": [],
+        "study_preference": ""
+      },
+      "judgments": {
+        "school-intermediate-pk": 3,
+        "school-general-science-pk": 2,
+        "school-fa-humanities-pk": 2,
+        "school-language-services": 2,
+        "school-life-science": 1,
+        "school-teaching": 1,
+        "school-icom-pk": 1,
+        "school-applied-electrical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-science-commerce-pivot",
+      "group_id": "pk-matric-science-commerce-pivot",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Mathematics", "Physics"],
+        "skills": ["Excel", "Communication"],
+        "interests": ["Entrepreneurship", "Finance", "Running a shop"],
+        "study_preference": "Career direction: Business | Education stream: Science"
+      },
+      "judgments": {
+        "school-business": 3,
+        "school-icom-pk": 3,
+        "school-digital-business-project-pk": 2,
+        "school-office-skills-pk": 2,
+        "school-general-science-pk": 2,
+        "school-fsc-pre-engineering-pk": 1,
+        "school-engineering-science": 1,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-local-river",
+      "group_id": "pk-matric-local-river",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Geography", "General Science", "Mathematics"],
+        "skills": ["Data recording", "Research"],
+        "interests": ["Sustainability", "Mapping", "Water quality"],
+        "study_preference": "Career direction: Health & Science | Education stream: Science"
+      },
+      "judgments": {
+        "school-geography": 3,
+        "school-general-science-pk": 3,
+        "school-life-science": 2,
+        "school-fsc-pre-medical-pk": 1,
+        "school-engineering-science": 1,
+        "school-built-environment": 1,
+        "school-dae-exploration": 0,
+        "school-office-skills-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-peer-learning",
+      "group_id": "pk-matric-peer-learning",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["English", "Social Studies", "Urdu"],
+        "skills": ["Lesson planning", "Presentation", "Communication"],
+        "interests": ["Teaching", "Helping People", "Reading & writing"],
+        "study_preference": "Career direction: Humanities & Social Impact | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-teaching": 3,
+        "school-language-services": 3,
+        "school-fa-humanities-pk": 3,
+        "school-social-policy": 2,
+        "school-law-civics": 1,
+        "school-intermediate-pk": 1,
+        "school-hospitality": 1,
+        "school-fsc-pre-engineering-pk": 0
+      }
+    },
+    {
+      "scenario_id": "au-school-practical-product-making",
+      "group_id": "au-school-practical-product-making",
+      "split": "train",
+      "profile": {
+        "academic_level": "Secondary School",
+        "country": "Australia",
+        "class_degree": "Year 10",
+        "favorite_subjects": ["Mathematics", "General Science"],
+        "skills": ["Teamwork", "Safety awareness", "Technical Drawing"],
+        "interests": ["Product fabrication", "How things work", "Career exploration"],
+        "study_preference": "Career direction: Engineering | Education stream: STEM"
+      },
+      "judgments": {
+        "school-vet-au": 3,
+        "school-mechanical-exploration": 3,
+        "school-engineering-science": 2,
+        "school-built-environment": 2,
+        "school-computing": 1,
+        "school-hospitality": 1,
+        "school-social-policy": 0
+      }
+    },
+    {
+      "scenario_id": "in-secondary-school-digital-literacy",
+      "group_id": "in-secondary-school-digital-literacy",
+      "split": "train",
+      "profile": {
+        "academic_level": "Secondary (Class 9–10)",
+        "country": "India",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Computer Science", "Mathematics", "General Science"],
+        "skills": ["Problem Solving", "Communication"],
+        "interests": ["Technology", "Designing solutions", "Student projects"],
+        "study_preference": "Career direction: Technology | Education stream: Skill subjects"
+      },
+      "judgments": {
+        "school-cbse-skill-subjects": 3,
+        "school-cbse-xi-electives-in": 2,
+        "school-computing": 3,
+        "school-engineering-science": 2,
+        "school-mechanical-exploration": 1,
+        "school-visual-media": 1,
+        "school-business": 0,
+        "school-illustration-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "gb-school-editorial-writing",
+      "group_id": "gb-school-editorial-writing",
+      "split": "train",
+      "profile": {
+        "academic_level": "Secondary / GCSE",
+        "country": "United Kingdom",
+        "class_degree": "Year 11",
+        "favorite_subjects": ["English", "History", "Arts & Design"],
+        "skills": ["Writing", "Presentation"],
+        "interests": ["Reading & writing", "Storytelling", "Media"],
+        "study_preference": "Career direction: Creative Arts | Education stream: Humanities"
+      },
+      "judgments": {
+        "school-language-services": 3,
+        "school-visual-media": 3,
+        "school-a-level-study-gb": 3,
+        "school-t-level-exploration-gb": 1,
+        "school-social-policy": 2,
+        "school-illustration-exploration": 2,
+        "school-law-civics": 1,
+        "school-teaching": 1,
+        "school-engineering-science": 0
+      }
+    },
+    {
+      "scenario_id": "gb-school-building-site-digital-models",
+      "group_id": "gb-school-building-site-digital-models",
+      "split": "train",
+      "profile": {
+        "academic_level": "Secondary / GCSE",
+        "country": "United Kingdom",
+        "class_degree": "Year 11",
+        "favorite_subjects": ["Mathematics", "Arts & Design", "Physics"],
+        "skills": ["CAD / Design", "Teamwork", "Safety awareness"],
+        "interests": ["Built environment", "Building models", "Workplace learning"],
+        "study_preference": "Career direction: Engineering | Education stream: STEM"
+      },
+      "judgments": {
+        "school-t-level-exploration-gb": 3,
+        "school-built-environment": 3,
+        "school-a-level-study-gb": 2,
+        "school-engineering-science": 2,
+        "school-mechanical-exploration": 1,
+        "school-computing": 1,
+        "school-law-civics": 0
+      }
+    },
+    {
+      "scenario_id": "ca-school-building-design",
+      "group_id": "ca-school-building-design",
+      "split": "train",
+      "profile": {
+        "academic_level": "Secondary School",
+        "country": "Canada",
+        "class_degree": "Grade 10",
+        "favorite_subjects": ["Mathematics", "Physics", "Arts & Design"],
+        "skills": ["CAD / Design", "Technical Drawing"],
+        "interests": ["Built environment", "How things work", "Design"],
+        "study_preference": "Career direction: Engineering | Education stream: STEM"
+      },
+      "judgments": {
+        "school-built-environment": 3,
+        "school-senior-credit-planning-ca": 2,
+        "school-engineering-science": 2,
+        "school-mechanical-exploration": 2,
+        "school-illustration-exploration": 1,
+        "school-geography": 1,
+        "school-computing": 1,
+        "school-life-science": 0
+      }
+    },
+    {
+      "scenario_id": "pk-fsc-community-nutrition",
+      "group_id": "pk-fsc-community-nutrition",
+      "split": "train",
+      "profile": {
+        "academic_level": "Intermediate",
+        "country": "Pakistan",
+        "class_degree": "HSSC Part II",
+        "favorite_subjects": ["Biology", "Chemistry"],
+        "skills": ["Scientific research", "Data recording"],
+        "interests": ["Nutrition", "Food safety", "Helping People"],
+        "study_preference": "Career direction: Health & Science | Education stream: Pre-Medical"
+      },
+      "judgments": {
+        "senior-food-agriculture-entry": 3,
+        "senior-health-allied-entry": 3,
+        "senior-community-development": 2,
+        "senior-public-service": 1,
+        "senior-data-statistics": 1,
+        "senior-engineering-entry": 0,
+        "senior-event-tourism": 0
+      }
+    },
+    {
+      "scenario_id": "ca-senior-woodworking",
+      "group_id": "ca-senior-woodworking",
+      "split": "train",
+      "profile": {
+        "academic_level": "Senior Secondary",
+        "country": "Canada",
+        "class_degree": "Grade 12",
+        "favorite_subjects": ["Physics", "Mathematics"],
+        "skills": ["Safety awareness", "Technical Drawing"],
+        "interests": ["Shop projects", "Skilled trades", "How things work"],
+        "study_preference": "Career direction: Engineering | Education stream: Skilled trades"
+      },
+      "judgments": {
+        "senior-apprenticeship-ca": 3,
+        "senior-spatial-design": 2,
+        "senior-engineering-entry": 2,
+        "senior-computing-entry": 1,
+        "senior-finance-logistics-entry": 0,
+        "senior-law-library": 0
+      }
+    },
+    {
+      "scenario_id": "pk-ics-statistics",
+      "group_id": "pk-ics-statistics",
+      "split": "train",
+      "profile": {
+        "academic_level": "Intermediate",
+        "country": "Pakistan",
+        "class_degree": "HSSC Part II",
+        "favorite_subjects": ["Computer Science", "Mathematics", "Statistics"],
+        "skills": ["Excel", "Data Analysis", "Programming"],
+        "interests": ["Data & AI", "Mathematics", "Research"],
+        "study_preference": "Career direction: Technology | Education stream: ICS"
+      },
+      "judgments": {
+        "senior-data-statistics": 3,
+        "senior-computing-entry": 3,
+        "senior-finance-logistics-entry": 2,
+        "senior-engineering-entry": 1,
+        "senior-food-agriculture-entry": 0,
+        "senior-law-library": 0
+      }
+    },
+    {
+      "scenario_id": "gb-sixth-form-community-volunteering",
+      "group_id": "gb-sixth-form-community-volunteering",
+      "split": "train",
+      "profile": {
+        "academic_level": "Sixth Form / A Level",
+        "country": "United Kingdom",
+        "class_degree": "Year 12",
+        "favorite_subjects": ["History", "Economics", "English"],
+        "skills": ["Presentation", "Communication"],
+        "interests": ["Social impact", "Helping People", "Local services"],
+        "study_preference": "Career direction: Social Sciences | Education stream: Humanities"
+      },
+      "judgments": {
+        "senior-community-development": 3,
+        "senior-public-service": 3,
+        "senior-law-library": 2,
+        "senior-event-tourism": 1,
+        "senior-apprenticeship-gb": 1,
+        "senior-finance-logistics-entry": 1,
+        "senior-creative-portfolio": 0
+      }
+    },
+    {
+      "scenario_id": "us-senior-animation",
+      "group_id": "us-senior-animation",
+      "split": "train",
+      "profile": {
+        "academic_level": "High School Senior",
+        "country": "United States",
+        "class_degree": "Grade 12",
+        "favorite_subjects": ["Arts & Design", "Computer Science"],
+        "skills": ["Creative tools", "Portfolio building"],
+        "interests": ["Animation", "Visual storytelling", "Design"],
+        "study_preference": "Career direction: Design & Media | Education stream: AP / Honors Humanities"
+      },
+      "judgments": {
+        "senior-creative-portfolio": 3,
+        "senior-illustration-visual-communication": 3,
+        "senior-spatial-design": 2,
+        "senior-computing-entry": 1,
+        "senior-registered-apprenticeship-us": 1,
+        "senior-health-allied-entry": 0
+      }
+    },
+    {
+      "scenario_id": "pk-dae-electromechanical-maintenance",
+      "group_id": "pk-dae-electromechanical-maintenance",
+      "split": "train",
+      "profile": {
+        "academic_level": "Diploma / DAE",
+        "country": "Pakistan",
+        "class_degree": "DAE Electrical Technology",
+        "favorite_subjects": ["Workshop Practice", "Electrical Fundamentals", "Applied Physics"],
+        "skills": ["Equipment maintenance", "Safety awareness", "Problem Solving"],
+        "interests": ["Electrical systems", "How things work", "Technology"],
+        "study_preference": "Career direction: Engineering | Education stream: Electrical Technology"
+      },
+      "judgments": {
+        "diploma-electrical-installation": 3,
+        "diploma-automation-maintenance": 3,
+        "diploma-hvac": 2,
+        "diploma-mechanical-fitting": 2,
+        "diploma-solar": 2,
+        "diploma-dae-drone": 1,
+        "diploma-inventory": 0
+      }
+    },
+    {
+      "scenario_id": "pk-dae-youth-surveyor",
+      "group_id": "pk-dae-youth-surveyor",
+      "split": "train",
+      "profile": {
+        "academic_level": "Diploma / DAE",
+        "country": "Pakistan",
+        "class_degree": "DAE Civil Technology",
+        "favorite_subjects": ["Technical Drawing", "Applied Mathematics", "Computer Applications"],
+        "skills": ["GIS", "Technical Drawing", "Data recording"],
+        "interests": ["Built environment", "Mapping", "Technology"],
+        "study_preference": "Career direction: Architecture | Education stream: Civil Technology"
+      },
+      "judgments": {
+        "diploma-gis-survey": 3,
+        "diploma-cad-bim": 3,
+        "diploma-water-quality": 2,
+        "diploma-dae-drone": 2,
+        "diploma-cnc": 1,
+        "diploma-inventory": 0,
+        "diploma-electrical-installation": 0
+      }
+    },
+    {
+      "scenario_id": "au-vet-kitchen-quality",
+      "group_id": "au-vet-kitchen-quality",
+      "split": "train",
+      "profile": {
+        "academic_level": "Diploma / Technical",
+        "country": "Australia",
+        "class_degree": "Food Production",
+        "favorite_subjects": ["Chemistry", "Project Work", "Applied Mathematics"],
+        "skills": ["Quality control", "Safety awareness", "Data recording"],
+        "interests": ["Food safety", "Food manufacturing", "Science"],
+        "study_preference": "Career direction: Business | Education stream: Food Technology"
+      },
+      "judgments": {
+        "diploma-food-control": 3,
+        "diploma-water-quality": 2,
+        "diploma-inventory": 1,
+        "diploma-guest-services": 1,
+        "diploma-automation-maintenance": 0,
+        "diploma-hvac": 0
+      }
+    },
+    {
+      "scenario_id": "gb-diploma-media-installation",
+      "group_id": "gb-diploma-media-installation",
+      "split": "train",
+      "profile": {
+        "academic_level": "Diploma / Technical",
+        "country": "United Kingdom",
+        "class_degree": "Media Production",
+        "favorite_subjects": ["Communication", "Computer Applications", "Project Work"],
+        "skills": ["Audio editing", "Troubleshooting", "Teamwork"],
+        "interests": ["Live production", "Video", "Technology"],
+        "study_preference": "Career direction: Design | Education stream: Media"
+      },
+      "judgments": {
+        "diploma-av-support": 3,
+        "diploma-it-support": 2,
+        "diploma-electrical-installation": 1,
+        "diploma-guest-services": 1,
+        "diploma-fashion-production": 1,
+        "diploma-water-quality": 0
+      }
+    },
+    {
+      "scenario_id": "pk-bachelor-software-construction",
+      "group_id": "pk-bachelor-software-construction",
+      "split": "train",
+      "profile": {
+        "academic_level": "Bachelor",
+        "country": "Pakistan",
+        "class_degree": "BS Computer Science",
+        "favorite_subjects": ["Programming", "Mathematics", "Project Management"],
+        "skills": ["Python", "SQL", "Web Development"],
+        "interests": ["Software & apps", "Digital products", "Building projects"],
+        "study_preference": "Career direction: Technology | Education stream: Computing & Technology"
+      },
+      "judgments": {
+        "undergrad-software-development": 3,
+        "undergrad-software-quality": 2,
+        "undergrad-accessibility": 2,
+        "undergrad-data-steward": 2,
+        "undergrad-technical-writer": 1,
+        "undergrad-fraud-operations": 0,
+        "undergrad-events-operations": 0
+      }
+    },
+    {
+      "scenario_id": "us-undergrad-hospital-data",
+      "group_id": "us-undergrad-hospital-data",
+      "split": "train",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "United States",
+        "class_degree": "Health Information Management",
+        "favorite_subjects": ["Data Analysis", "Research Methods", "Communication"],
+        "skills": ["SQL", "Ethics", "Communication"],
+        "interests": ["Biology & health", "Data & AI", "Helping People"],
+        "study_preference": "Career direction: Health | Education stream: Major / Concentration"
+      },
+      "judgments": {
+        "undergrad-health-informatics": 3,
+        "undergrad-clinical-research": 2,
+        "undergrad-data-steward": 2,
+        "undergrad-evaluation-associate": 1,
+        "undergrad-accessibility": 1,
+        "undergrad-fraud-operations": 0,
+        "undergrad-public-service-support": 1
+      }
+    },
+    {
+      "scenario_id": "ca-undergrad-product-prototyping",
+      "group_id": "ca-undergrad-product-prototyping",
+      "split": "train",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "Canada",
+        "class_degree": "Product Design",
+        "favorite_subjects": ["Design", "Mathematics", "Project Management"],
+        "skills": ["CAD / Design", "Portfolio building", "Technical Drawing"],
+        "interests": ["Design", "How things work", "Creativity"],
+        "study_preference": "Career direction: Design | Education stream: Major / Concentration"
+      },
+      "judgments": {
+        "undergrad-industrial-design": 3,
+        "undergrad-reliability-engineering": 2,
+        "undergrad-transport-planning": 1,
+        "undergrad-accessibility": 1,
+        "undergrad-renewable-projects": 1,
+        "undergrad-events-operations": 0
+      }
+    },
+    {
+      "scenario_id": "gb-undergraduate-agriculture-maps",
+      "group_id": "gb-undergraduate-agriculture-maps",
+      "split": "train",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "United Kingdom",
+        "class_degree": "Environmental Geography",
+        "favorite_subjects": ["Geography", "Data Analysis", "Research Methods"],
+        "skills": ["GIS", "Python", "Scientific research"],
+        "interests": ["Sustainability", "Crop monitoring", "Mapping"],
+        "study_preference": "Career direction: Data | Education stream: Degree programme"
+      },
+      "judgments": {
+        "undergrad-precision-agriculture": 3,
+        "undergrad-environmental-monitoring": 3,
+        "undergrad-gis-analyst": 3,
+        "undergrad-transport-planning": 2,
+        "undergrad-renewable-projects": 1,
+        "undergrad-clinical-research": 0
+      }
+    },
+    {
+      "scenario_id": "pk-bachelor-supplier-comparison",
+      "group_id": "pk-bachelor-supplier-comparison",
+      "split": "train",
+      "profile": {
+        "academic_level": "Bachelor",
+        "country": "Pakistan",
+        "class_degree": "BBA Supply Chain Management",
+        "favorite_subjects": ["Finance & Economics", "Project Management", "Data Analysis"],
+        "skills": ["Excel", "Financial literacy", "Communication"],
+        "interests": ["Supplier sourcing", "Management", "Finance"],
+        "study_preference": "Career direction: Business | Education stream: Business & Management"
+      },
+      "judgments": {
+        "undergrad-procurement": 3,
+        "undergrad-fraud-operations": 2,
+        "undergrad-events-operations": 1,
+        "undergrad-renewable-projects": 1,
+        "undergrad-evaluation-associate": 1,
+        "undergrad-industrial-design": 0
+      }
+    },
+    {
+      "scenario_id": "in-undergrad-nonprofit-reporting",
+      "group_id": "in-undergrad-nonprofit-reporting",
+      "split": "train",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "India",
+        "class_degree": "BA Development Studies",
+        "favorite_subjects": ["Research Methods", "Communication", "Data Analysis"],
+        "skills": ["Research", "Presentation", "Data Analysis"],
+        "interests": ["Social impact", "Community service", "Research"],
+        "study_preference": "Career direction: Social Sciences | Education stream: Major / Branch"
+      },
+      "judgments": {
+        "undergrad-evaluation-associate": 3,
+        "undergrad-public-service-support": 3,
+        "undergrad-legal-operations": 1,
+        "undergrad-health-informatics": 1,
+        "undergrad-instructional-design": 1,
+        "undergrad-events-operations": 1,
+        "undergrad-fraud-operations": 0
+      }
+    },
+    {
+      "scenario_id": "pk-master-trials-analysis",
+      "group_id": "pk-master-trials-analysis",
+      "split": "train",
+      "profile": {
+        "academic_level": "Master",
+        "country": "Pakistan",
+        "class_degree": "MS Biostatistics",
+        "favorite_subjects": ["Advanced Data Analysis", "Research Methods"],
+        "skills": ["Statistics", "Python", "Scientific research"],
+        "interests": ["Biology & health", "Mathematics", "Research"],
+        "study_preference": "Career direction: Research | Education stream: Health Sciences"
+      },
+      "judgments": {
+        "postgrad-biostatistics": 3,
+        "postgrad-health-economics": 2,
+        "postgrad-regulatory-affairs": 2,
+        "postgrad-operations-research": 2,
+        "postgrad-ai-evaluation": 1,
+        "postgrad-learning-analytics": 1,
+        "postgrad-conservation": 0
+      }
+    },
+    {
+      "scenario_id": "au-postgrad-climate-adaptation",
+      "group_id": "au-postgrad-climate-adaptation",
+      "split": "train",
+      "profile": {
+        "academic_level": "Postgraduate",
+        "country": "Australia",
+        "class_degree": "MSc Climate Science",
+        "favorite_subjects": ["Advanced Data Analysis", "Specialisation Modules", "Research Methods"],
+        "skills": ["GIS", "Scientific research", "Data Analysis"],
+        "interests": ["Sustainability", "Climate", "Risk assessment"],
+        "study_preference": "Career direction: Research | Education stream: Environment"
+      },
+      "judgments": {
+        "postgrad-climate-risk": 3,
+        "postgrad-energy-systems": 2,
+        "postgrad-policy-evaluation": 2,
+        "postgrad-human-factors": 1,
+        "postgrad-operations-research": 1,
+        "postgrad-information-governance": 0
+      }
+    },
+    {
+      "scenario_id": "us-grad-optimization",
+      "group_id": "us-grad-optimization",
+      "split": "train",
+      "profile": {
+        "academic_level": "Graduate",
+        "country": "United States",
+        "class_degree": "MS Operations Research",
+        "favorite_subjects": ["Advanced Data Analysis", "Project Management"],
+        "skills": ["Applied Mathematics", "Python", "Statistics"],
+        "interests": ["Mathematics", "Optimization", "Management"],
+        "study_preference": "Career direction: Advanced technical role | Education stream: Operations Research"
+      },
+      "judgments": {
+        "postgrad-operations-research": 3,
+        "postgrad-energy-systems": 2,
+        "postgrad-ai-evaluation": 2,
+        "postgrad-human-factors": 1,
+        "postgrad-information-governance": 1,
+        "postgrad-conservation": 0
+      }
+    },
+    {
+      "scenario_id": "ca-grad-service-data-governance",
+      "group_id": "ca-grad-service-data-governance",
+      "split": "train",
+      "profile": {
+        "academic_level": "Graduate",
+        "country": "Canada",
+        "class_degree": "Master of Information",
+        "favorite_subjects": ["Professional Practice", "Leadership", "Research Methods"],
+        "skills": ["Data documentation", "Ethics", "Communication"],
+        "interests": ["Justice & policy", "Management", "Data stewardship"],
+        "study_preference": "Career direction: Management & leadership | Education stream: Information Management"
+      },
+      "judgments": {
+        "postgrad-information-governance": 3,
+        "postgrad-policy-evaluation": 2,
+        "postgrad-ai-evaluation": 2,
+        "postgrad-regulatory-affairs": 1,
+        "postgrad-learning-analytics": 1,
+        "postgrad-energy-systems": 0
+      }
+    },
+    {
+      "scenario_id": "unknown-education-spatial-sketching",
+      "group_id": "unknown-education-spatial-sketching",
+      "split": "train",
+      "profile": {
+        "academic_level": "Other",
+        "country": "Other",
+        "class_degree": "",
+        "favorite_subjects": ["Arts & Design", "Geography"],
+        "skills": ["Technical Drawing", "Design"],
+        "interests": ["Architecture", "Built environment"],
+        "study_preference": "Career direction: Architecture"
+      },
+      "judgments": {
+        "explore-spatial": 3,
+        "explore-creative": 2,
+        "explore-technical": 2,
+        "explore-science": 1,
+        "explore-digital": 1,
+        "explore-business": 0
+      }
+    },
+    {
+      "scenario_id": "unknown-education-baking-and-budgets",
+      "group_id": "unknown-education-baking-and-budgets",
+      "split": "train",
+      "profile": {
+        "academic_level": "Other",
+        "country": "Pakistan",
+        "class_degree": "",
+        "favorite_subjects": ["Business Studies", "Mathematics"],
+        "skills": ["Excel", "Financial literacy"],
+        "interests": ["Entrepreneurship", "Selling handmade products"],
+        "study_preference": "Career direction: Business"
+      },
+      "judgments": {
+        "explore-business": 3,
+        "explore-service": 2,
+        "explore-creative": 1,
+        "explore-digital": 1,
+        "explore-science": 0,
+        "explore-health": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-bridge-model-and-sketching",
+      "group_id": "pk-matric-bridge-model-and-sketching",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Mathematics", "Arts & Design", "Geography"],
+        "skills": ["Technical Drawing", "Design", "Presentation"],
+        "interests": ["Built environment", "Model making", "Visual communication"],
+        "study_preference": "Career direction: Engineering | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-built-environment": 3,
+        "school-illustration-exploration": 2,
+        "school-fa-fine-arts-pk": 2,
+        "school-engineering-science": 2,
+        "school-fsc-pre-engineering-pk": 1,
+        "school-inter-tech-pk": 1,
+        "school-dae-exploration": 1,
+        "school-fa-humanities-pk": 1,
+        "school-fsc-pre-medical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-lab-measurement-control",
+      "group_id": "pk-matric-lab-measurement-control",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Biology", "Chemistry", "Physics"],
+        "skills": ["Data recording", "Quality control", "Safety awareness"],
+        "interests": ["Laboratory work", "Measurement", "Scientific instruments"],
+        "study_preference": "Career direction: Health & Science | Education stream: Science"
+      },
+      "judgments": {
+        "school-allied-health-hssc-pk": 3,
+        "school-fsc-pre-medical-pk": 3,
+        "school-life-science": 3,
+        "school-general-science-pk": 2,
+        "school-inter-tech-pk": 1,
+        "school-fsc-pre-engineering-pk": 1,
+        "school-hospitality": 0,
+        "school-icom-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-costing-school-events",
+      "group_id": "pk-matric-costing-school-events",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Business Studies", "Mathematics", "English"],
+        "skills": ["Financial literacy", "Teamwork", "Communication"],
+        "interests": ["Event planning", "Hospitality", "Cost planning"],
+        "study_preference": "Career direction: Business | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-hospitality": 3,
+        "school-icom-pk": 3,
+        "school-business": 3,
+        "school-office-skills-pk": 2,
+        "school-culinary-certificate-pk": 2,
+        "school-digital-business-project-pk": 2,
+        "school-fa-humanities-pk": 1,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-school-survey-statistics",
+      "group_id": "pk-matric-school-survey-statistics",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Mathematics", "Statistics", "Economics"],
+        "skills": ["Excel", "Critical Thinking"],
+        "interests": ["Data & AI", "Research", "Decision making"],
+        "study_preference": "Career direction: Technology | Education stream: Science"
+      },
+      "judgments": {
+        "school-general-science-pk": 3,
+        "school-ics-pk": 3,
+        "school-business": 2,
+        "school-icom-pk": 2,
+        "school-office-skills-pk": 2,
+        "school-computing": 1,
+        "school-fsc-pre-engineering-pk": 1,
+        "school-allied-health-hssc-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-science-illustration",
+      "group_id": "pk-matric-science-illustration",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Biology", "Chemistry", "Arts & Design"],
+        "skills": ["Design", "Writing", "Portfolio building"],
+        "interests": ["Illustration", "Visual storytelling", "Explaining biology"],
+        "study_preference": "Career direction: Creative Arts | Education stream: Science"
+      },
+      "judgments": {
+        "school-fa-fine-arts-pk": 3,
+        "school-illustration-exploration": 3,
+        "school-graphic-media-certificate-pk": 2,
+        "school-life-science": 2,
+        "school-teaching": 2,
+        "school-fsc-pre-medical-pk": 1,
+        "school-fsc-pre-engineering-pk": 0,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-cooperative-organizer",
+      "group_id": "pk-matric-cooperative-organizer",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Economics", "Civics", "English"],
+        "skills": ["Financial literacy", "Research", "Presentation"],
+        "interests": ["Social impact", "Local governance", "Finance"],
+        "study_preference": "Career direction: Humanities & Social Impact | Education stream: Commerce"
+      },
+      "judgments": {
+        "school-fa-humanities-pk": 3,
+        "school-social-policy": 3,
+        "school-law-civics": 2,
+        "school-icom-pk": 2,
+        "school-business": 2,
+        "school-general-science-pk": 1,
+        "school-office-skills-pk": 1,
+        "school-ics-pk": 0,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-volunteer-venue-photography",
+      "group_id": "pk-matric-volunteer-venue-photography",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Arts & Design", "English", "Business Studies"],
+        "skills": ["Content creation", "Teamwork", "Portfolio building"],
+        "interests": ["Live production", "Photographs", "Media", "Working with a team"],
+        "study_preference": "Career direction: Creative Arts | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-graphic-media-certificate-pk": 3,
+        "school-visual-media": 3,
+        "school-inter-tech-pk": 2,
+        "school-fa-fine-arts-pk": 2,
+        "school-illustration-exploration": 2,
+        "school-digital-business-project-pk": 1,
+        "school-fa-humanities-pk": 1,
+        "school-icom-pk": 1,
+        "school-fsc-pre-medical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-bicycle-workshop-plus-maths",
+      "group_id": "pk-matric-bicycle-workshop-plus-maths",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Physics", "Mathematics", "General Science"],
+        "skills": ["Safety awareness", "Equipment maintenance", "Problem Solving"],
+        "interests": ["Mechanical systems", "Bicycle maintenance", "Workshop learning"],
+        "study_preference": "Career direction: Engineering | Education stream: Science"
+      },
+      "judgments": {
+        "school-mechanical-exploration": 3,
+        "school-dae-exploration": 3,
+        "school-inter-tech-pk": 3,
+        "school-engineering-science": 2,
+        "school-fsc-pre-engineering-pk": 2,
+        "school-matric-tech": 2,
+        "school-applied-electrical-pk": 1,
+        "school-ics-pk": 0,
+        "school-fa-fine-arts-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-volunteer-cataloguing",
+      "group_id": "pk-matric-volunteer-cataloguing",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["History", "English", "Computer Science"],
+        "skills": ["Data recording", "Communication", "Research"],
+        "interests": ["Cataloguing", "Society & culture", "Local libraries"],
+        "study_preference": "Career direction: Humanities & Social Impact | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-fa-humanities-pk": 3,
+        "school-social-policy": 3,
+        "school-language-services": 2,
+        "school-office-skills-pk": 2,
+        "school-teaching": 1,
+        "school-computing": 1,
+        "school-ics-pk": 1,
+        "school-icom-pk": 1,
+        "school-applied-electrical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-software-and-wireframes",
+      "group_id": "pk-matric-software-and-wireframes",
+      "split": "train",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Computer Science", "Arts & Design", "Mathematics"],
+        "skills": ["Programming", "Design", "Creative tools"],
+        "interests": ["Digital products", "Designing solutions", "User experience"],
+        "study_preference": "Career direction: Technology | Education stream: Computer Science"
+      },
+      "judgments": {
+        "school-ics-pk": 3,
+        "school-computing": 3,
+        "school-graphic-media-certificate-pk": 2,
+        "school-fa-fine-arts-pk": 2,
+        "school-visual-media": 2,
+        "school-general-science-pk": 1,
+        "school-digital-business-project-pk": 1,
+        "school-dae-exploration": 1,
+        "school-fsc-pre-medical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "gb-gcse-care-equipment-comparison",
+      "group_id": "gb-gcse-care-equipment-comparison",
+      "split": "train",
+      "profile": {
+        "academic_level": "Secondary / GCSE",
+        "country": "United Kingdom",
+        "class_degree": "Year 11",
+        "favorite_subjects": ["Biology", "English", "Mathematics"],
+        "skills": ["Communication", "Safety awareness", "Problem Solving"],
+        "interests": ["Helping People", "Health services", "Workplace learning"],
+        "study_preference": "Career direction: Health & Science | Education stream: STEM"
+      },
+      "judgments": {
+        "school-t-level-exploration-gb": 3,
+        "school-life-science": 3,
+        "school-a-level-study-gb": 2,
+        "school-teaching": 2,
+        "school-social-policy": 1,
+        "school-hospitality": 1,
+        "school-engineering-science": 0,
+        "school-computing": 0
+      }
+    },
+    {
+      "scenario_id": "in-secondary-accounts-and-practical-offices",
+      "group_id": "in-secondary-accounts-and-practical-offices",
+      "split": "train",
+      "profile": {
+        "academic_level": "Secondary (Class 9–10)",
+        "country": "India",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Business Studies", "Mathematics", "English"],
+        "skills": ["Financial literacy", "Presentation", "Data recording"],
+        "interests": ["Economics", "Record keeping", "Management"],
+        "study_preference": "Career direction: Business | Education stream: Commerce"
+      },
+      "judgments": {
+        "school-cbse-xi-electives-in": 3,
+        "school-business": 3,
+        "school-cbse-skill-subjects": 2,
+        "school-language-services": 1,
+        "school-teaching": 1,
+        "school-computing": 1,
+        "school-life-science": 0
+      }
+    },
+    {
+      "scenario_id": "pk-intermediate-conservation-food-systems",
+      "group_id": "pk-intermediate-conservation-food-systems",
+      "split": "train",
+      "profile": {
+        "academic_level": "Intermediate",
+        "country": "Pakistan",
+        "class_degree": "HSSC Part II",
+        "favorite_subjects": ["Chemistry", "Biology", "Mathematics"],
+        "skills": ["Data recording", "Scientific research"],
+        "interests": ["Sustainability", "Soil science", "Food production"],
+        "study_preference": "Career direction: Health & Science | Education stream: Pre-Medical"
+      },
+      "judgments": {
+        "senior-food-agriculture-entry": 3,
+        "senior-health-allied-entry": 1,
+        "senior-spatial-design": 2,
+        "senior-data-statistics": 2,
+        "senior-public-service": 1,
+        "senior-community-development": 1,
+        "senior-finance-logistics-entry": 0,
+        "senior-creative-portfolio": 0
+      }
+    },
+    {
+      "scenario_id": "au-diploma-library-event-operations",
+      "group_id": "au-diploma-library-event-operations",
+      "split": "train",
+      "profile": {
+        "academic_level": "Diploma / Technical",
+        "country": "Australia",
+        "class_degree": "Events and Venue Support",
+        "favorite_subjects": ["Communication", "Computer Applications", "Project Work"],
+        "skills": ["Teamwork", "Excel", "Troubleshooting"],
+        "interests": ["Hospitality", "Community events", "Live production"],
+        "study_preference": "Career direction: Business | Education stream: Hospitality"
+      },
+      "judgments": {
+        "diploma-guest-services": 3,
+        "diploma-av-support": 3,
+        "diploma-inventory": 2,
+        "diploma-it-support": 2,
+        "diploma-health-records": 1,
+        "diploma-food-control": 1,
+        "diploma-electrical-installation": 0
+      }
+    },
+    {
+      "scenario_id": "ca-undergrad-financial-anomaly-writing",
+      "group_id": "ca-undergrad-financial-anomaly-writing",
+      "split": "train",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "Canada",
+        "class_degree": "BA Economics",
+        "favorite_subjects": ["Finance & Economics", "Programming", "Communication"],
+        "skills": ["SQL", "Writing", "Critical Thinking"],
+        "interests": ["Finance", "Financial investigations", "Reading & writing"],
+        "study_preference": "Career direction: Business | Education stream: Major / Concentration"
+      },
+      "judgments": {
+        "undergrad-fraud-operations": 3,
+        "undergrad-technical-writer": 2,
+        "undergrad-procurement": 2,
+        "undergrad-data-steward": 2,
+        "undergrad-evaluation-associate": 1,
+        "undergrad-legal-operations": 1,
+        "undergrad-software-development": 1,
+        "undergrad-industrial-design": 0
+      }
+    },
+    {
+      "scenario_id": "gb-postgrad-collections-preservation",
+      "group_id": "gb-postgrad-collections-preservation",
+      "split": "train",
+      "profile": {
+        "academic_level": "Postgraduate",
+        "country": "United Kingdom",
+        "class_degree": "MA Museum Studies",
+        "favorite_subjects": ["Research Methods", "Specialisation Modules", "Academic Writing"],
+        "skills": ["Documentation", "Scientific research", "Ethics"],
+        "interests": ["Society & culture", "Materials preservation", "Research"],
+        "study_preference": "Career direction: Research | Education stream: Conservation"
+      },
+      "judgments": {
+        "postgrad-conservation": 3,
+        "postgrad-information-governance": 2,
+        "postgrad-human-factors": 1,
+        "postgrad-regulatory-affairs": 1,
+        "postgrad-learning-analytics": 1,
+        "postgrad-biostatistics": 0,
+        "postgrad-energy-systems": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-pharmacy-workshop-tension",
+      "group_id": "pk-matric-pharmacy-workshop-tension",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Chemistry", "Biology", "Physics"],
+        "skills": ["Data recording", "Safety awareness"],
+        "interests": ["Medicine manufacturing", "Experiments", "Helping People"],
+        "study_preference": "Career direction: Health & Science | Education stream: Science"
+      },
+      "judgments": {
+        "school-fsc-pre-medical-pk": 3,
+        "school-allied-health-hssc-pk": 3,
+        "school-life-science": 2,
+        "school-general-science-pk": 2,
+        "school-culinary-certificate-pk": 1,
+        "school-applied-electrical-pk": 0,
+        "school-dae-exploration": 0,
+        "school-ics-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-vehicle-redesign",
+      "group_id": "pk-matric-vehicle-redesign",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Physics", "Mathematics"],
+        "skills": ["Design", "Safety awareness"],
+        "interests": ["Mechanical systems", "Vehicle concepts", "How things work"],
+        "study_preference": "Career direction: Engineering | Education stream: Science"
+      },
+      "judgments": {
+        "school-mechanical-exploration": 3,
+        "school-inter-tech-pk": 3,
+        "school-dae-exploration": 2,
+        "school-fsc-pre-engineering-pk": 2,
+        "school-applied-electrical-pk": 1,
+        "school-graphic-media-certificate-pk": 0,
+        "school-ics-pk": 1,
+        "school-fsc-pre-medical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-catalogue-layout",
+      "group_id": "pk-matric-catalogue-layout",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Arts & Design", "Computer Science"],
+        "skills": ["Portfolio building", "Presentation"],
+        "interests": ["Digital products", "Layout", "Marketing visuals"],
+        "study_preference": "Career direction: Creative Arts | Education stream: Computer Science"
+      },
+      "judgments": {
+        "school-graphic-media-certificate-pk": 3,
+        "school-fa-fine-arts-pk": 3,
+        "school-visual-media": 3,
+        "school-illustration-exploration": 2,
+        "school-digital-business-project-pk": 2,
+        "school-ics-pk": 1,
+        "school-icom-pk": 1,
+        "school-applied-electrical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "us-school-community-coach",
+      "group_id": "us-school-community-coach",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Middle / High School",
+        "country": "United States",
+        "class_degree": "Grade 10",
+        "favorite_subjects": ["English", "Social Studies"],
+        "skills": ["Lesson planning", "Teamwork"],
+        "interests": ["Teaching", "Local sports", "Helping People"],
+        "study_preference": "Career direction: Humanities & Social Impact | Education stream: Humanities"
+      },
+      "judgments": {
+        "school-teaching": 3,
+        "school-social-policy": 2,
+        "school-language-services": 2,
+        "school-hospitality": 1,
+        "school-law-civics": 1,
+        "school-engineering-science": 0,
+        "school-life-science": 0
+      }
+    },
+    {
+      "scenario_id": "gb-a-level-theatre-access",
+      "group_id": "gb-a-level-theatre-access",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Sixth Form / A Level",
+        "country": "United Kingdom",
+        "class_degree": "A Level English and Art",
+        "favorite_subjects": ["English", "Arts & Design"],
+        "skills": ["Portfolio building", "Content creation", "Communication"],
+        "interests": ["Theatre", "Visual storytelling", "Local events"],
+        "study_preference": "Career direction: Design & Media | Education stream: Creative Arts"
+      },
+      "judgments": {
+        "senior-creative-portfolio": 3,
+        "senior-illustration-visual-communication": 2,
+        "senior-event-tourism": 2,
+        "senior-community-development": 2,
+        "senior-law-library": 1,
+        "senior-apprenticeship-gb": 1,
+        "senior-computing-entry": 0
+      }
+    },
+    {
+      "scenario_id": "pk-dae-hotel-facilities",
+      "group_id": "pk-dae-hotel-facilities",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Diploma / DAE",
+        "country": "Pakistan",
+        "class_degree": "HVAC and Refrigeration",
+        "favorite_subjects": ["Workshop Practice", "Applied Physics", "Mathematics"],
+        "skills": ["Equipment maintenance", "Safety awareness"],
+        "interests": ["Cooling systems", "Commercial buildings", "How things work"],
+        "study_preference": "Career direction: Engineering | Education stream: Mechanical Technology"
+      },
+      "judgments": {
+        "diploma-hvac": 3,
+        "diploma-mechanical-fitting": 2,
+        "diploma-electrical-installation": 2,
+        "diploma-solar": 2,
+        "diploma-automation-maintenance": 2,
+        "diploma-guest-services": 1,
+        "diploma-dae-footwear": 0
+      }
+    },
+    {
+      "scenario_id": "ca-undergrad-legal-intake",
+      "group_id": "ca-undergrad-legal-intake",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "Canada",
+        "class_degree": "BA Legal Studies",
+        "favorite_subjects": ["Research Methods", "Communication"],
+        "skills": ["Legal writing", "Data documentation", "Ethics"],
+        "interests": ["Law", "Justice & policy", "Public records"],
+        "study_preference": "Career direction: Law | Education stream: Major / Concentration"
+      },
+      "judgments": {
+        "undergrad-legal-operations": 3,
+        "undergrad-digital-archives": 2,
+        "undergrad-public-service-support": 2,
+        "undergrad-technical-writer": 1,
+        "undergrad-data-steward": 1,
+        "undergrad-fraud-operations": 1,
+        "undergrad-industrial-design": 0
+      }
+    },
+    {
+      "scenario_id": "au-undergrad-learning-access",
+      "group_id": "au-undergrad-learning-access",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "Australia",
+        "class_degree": "Bachelor of Education Studies",
+        "favorite_subjects": ["Design", "Communication", "Research Methods"],
+        "skills": ["Lesson planning", "User research"],
+        "interests": ["Teaching", "Helping People", "Inclusive interfaces"],
+        "study_preference": "Career direction: Education | Education stream: Degree programme"
+      },
+      "judgments": {
+        "undergrad-instructional-design": 3,
+        "undergrad-accessibility": 2,
+        "undergrad-public-service-support": 2,
+        "undergrad-technical-writer": 1,
+        "undergrad-evaluation-associate": 1,
+        "undergrad-events-operations": 1,
+        "undergrad-fraud-operations": 0
+      }
+    },
+    {
+      "scenario_id": "gb-postgraduate-participatory-budgeting",
+      "group_id": "gb-postgraduate-participatory-budgeting",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Postgraduate",
+        "country": "United Kingdom",
+        "class_degree": "MSc Public Policy",
+        "favorite_subjects": ["Research Methods", "Academic Writing", "Project Management"],
+        "skills": ["Research", "Statistics", "Academic writing"],
+        "interests": ["Justice & policy", "Social impact", "Budget choices"],
+        "study_preference": "Career direction: Research | Education stream: Public Policy"
+      },
+      "judgments": {
+        "postgrad-policy-evaluation": 3,
+        "postgrad-health-economics": 2,
+        "postgrad-learning-analytics": 1,
+        "postgrad-information-governance": 1,
+        "postgrad-operations-research": 1,
+        "postgrad-conservation": 0
+      }
+    },
+    {
+      "scenario_id": "in-postgraduate-device-ergonomics",
+      "group_id": "in-postgraduate-device-ergonomics",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Postgraduate",
+        "country": "India",
+        "class_degree": "MDes Ergonomics",
+        "favorite_subjects": ["Specialisation Modules", "Research Methods"],
+        "skills": ["User research", "Statistics", "Scientific research"],
+        "interests": ["User experience", "How things work", "Safe workspaces"],
+        "study_preference": "Career direction: Professional practice | Education stream: Design Research"
+      },
+      "judgments": {
+        "postgrad-human-factors": 3,
+        "postgrad-ai-evaluation": 2,
+        "postgrad-learning-analytics": 2,
+        "postgrad-operations-research": 1,
+        "postgrad-information-governance": 1,
+        "postgrad-health-economics": 0
+      }
+    },
+    {
+      "scenario_id": "unknown-stage-charitable-outreach",
+      "group_id": "unknown-stage-charitable-outreach",
+      "split": "validation",
+      "profile": {
+        "academic_level": "Other",
+        "country": "Other",
+        "class_degree": "",
+        "favorite_subjects": ["English", "Social Studies"],
+        "skills": ["Presentation", "Communication", "Teamwork"],
+        "interests": ["Helping People", "Social impact", "Organising community events"],
+        "study_preference": "Career direction: Social Impact"
+      },
+      "judgments": {
+        "explore-service": 3,
+        "explore-civics": 2,
+        "explore-creative": 1,
+        "explore-business": 1,
+        "explore-health": 1,
+        "explore-digital": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-public-health-outreach",
+      "group_id": "pk-matric-public-health-outreach",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Biology", "English", "Social Studies"],
+        "skills": ["Communication", "Data recording"],
+        "interests": ["Helping People", "Community health", "Nutrition education"],
+        "study_preference": "Career direction: Health & Science | Education stream: Science"
+      },
+      "judgments": {
+        "school-allied-health-hssc-pk": 3,
+        "school-life-science": 3,
+        "school-fsc-pre-medical-pk": 2,
+        "school-teaching": 2,
+        "school-general-science-pk": 1,
+        "school-intermediate-pk": 1,
+        "school-culinary-certificate-pk": 1,
+        "school-fsc-pre-engineering-pk": 0,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-robotics-club-theory",
+      "group_id": "pk-matric-robotics-club-theory",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Physics", "Mathematics", "Computer Science"],
+        "skills": ["Programming", "Problem Solving"],
+        "interests": ["Robotics", "Designing solutions", "Mathematics"],
+        "study_preference": "Career direction: Engineering | Education stream: Computer Science"
+      },
+      "judgments": {
+        "school-fsc-pre-engineering-pk": 3,
+        "school-ics-pk": 3,
+        "school-engineering-science": 3,
+        "school-computing": 2,
+        "school-inter-tech-pk": 2,
+        "school-dae-exploration": 2,
+        "school-applied-electrical-pk": 1,
+        "school-fa-humanities-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-entrepreneur-web-store",
+      "group_id": "pk-matric-entrepreneur-web-store",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Business Studies", "Computer Science", "English"],
+        "skills": ["Excel", "Communication", "Creative tools"],
+        "interests": ["Entrepreneurship", "Digital products", "Online catalogues"],
+        "study_preference": "Career direction: Business | Education stream: Commerce"
+      },
+      "judgments": {
+        "school-digital-business-project-pk": 3,
+        "school-icom-pk": 3,
+        "school-business": 3,
+        "school-graphic-media-certificate-pk": 2,
+        "school-office-skills-pk": 2,
+        "school-computing": 1,
+        "school-ics-pk": 1,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-interviews-and-local-history",
+      "group_id": "pk-matric-interviews-and-local-history",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["History", "Urdu", "English"],
+        "skills": ["Writing", "Interviewing", "Presentation"],
+        "interests": ["Local history", "Society & culture", "Storytelling"],
+        "study_preference": "Career direction: Humanities & Social Impact | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-fa-humanities-pk": 3,
+        "school-language-services": 3,
+        "school-social-policy": 2,
+        "school-visual-media": 2,
+        "school-law-civics": 2,
+        "school-teaching": 1,
+        "school-fa-fine-arts-pk": 1,
+        "school-ics-pk": 0,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-poster-and-signage",
+      "group_id": "pk-matric-poster-and-signage",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Arts & Design", "Computer Science"],
+        "skills": ["Design", "Creative tools"],
+        "interests": ["Visual communication", "Typography", "Digital products"],
+        "study_preference": "Career direction: Creative Arts | Education stream: Arts & Humanities"
+      },
+      "judgments": {
+        "school-graphic-media-certificate-pk": 3,
+        "school-fa-fine-arts-pk": 3,
+        "school-visual-media": 3,
+        "school-illustration-exploration": 2,
+        "school-ics-pk": 1,
+        "school-digital-business-project-pk": 1,
+        "school-icom-pk": 0,
+        "school-dae-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-community-conservation",
+      "group_id": "pk-matric-community-conservation",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Biology", "Geography", "Social Studies"],
+        "skills": ["Research", "Critical Thinking"],
+        "interests": ["Sustainability", "Wildlife and habitats", "Mapping"],
+        "study_preference": "Career direction: Health & Science | Education stream: Science"
+      },
+      "judgments": {
+        "school-geography": 3,
+        "school-general-science-pk": 3,
+        "school-life-science": 2,
+        "school-fsc-pre-medical-pk": 1,
+        "school-fa-humanities-pk": 1,
+        "school-social-policy": 1,
+        "school-built-environment": 1,
+        "school-dae-exploration": 0,
+        "school-icom-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-literature-one-signal",
+      "group_id": "pk-matric-literature-one-signal",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["English"],
+        "skills": [],
+        "interests": [],
+        "study_preference": ""
+      },
+      "judgments": {
+        "school-language-services": 3,
+        "school-fa-humanities-pk": 2,
+        "school-intermediate-pk": 2,
+        "school-teaching": 2,
+        "school-social-policy": 1,
+        "school-graphic-media-certificate-pk": 1,
+        "school-ics-pk": 1,
+        "school-applied-electrical-pk": 0
+      }
+    },
+    {
+      "scenario_id": "pk-matric-safe-circuit-mockup",
+      "group_id": "pk-matric-safe-circuit-mockup",
+      "split": "test",
+      "profile": {
+        "academic_level": "Matric",
+        "country": "Pakistan",
+        "class_degree": "Class 9",
+        "favorite_subjects": ["Physics", "General Science", "Mathematics"],
+        "skills": ["Technical Drawing", "Safety awareness", "Problem Solving"],
+        "interests": ["Electrical systems", "Technology", "Designing solutions"],
+        "study_preference": "Career direction: Engineering | Education stream: Science"
+      },
+      "judgments": {
+        "school-applied-electrical-pk": 3,
+        "school-inter-tech-pk": 3,
+        "school-dae-exploration": 3,
+        "school-engineering-science": 2,
+        "school-fsc-pre-engineering-pk": 2,
+        "school-matric-tech": 2,
+        "school-mechanical-exploration": 2,
+        "school-icom-pk": 0
+      }
+    },
+    {
+      "scenario_id": "au-school-visitor-centre",
+      "group_id": "au-school-visitor-centre",
+      "split": "test",
+      "profile": {
+        "academic_level": "Secondary School",
+        "country": "Australia",
+        "class_degree": "Year 9",
+        "favorite_subjects": ["English", "Business Studies", "Geography"],
+        "skills": ["Teamwork", "Communication"],
+        "interests": ["Hospitality", "Helping People", "Planning activities"],
+        "study_preference": "Career direction: Business | Education stream: Business"
+      },
+      "judgments": {
+        "school-hospitality": 3,
+        "school-business": 2,
+        "school-vet-au": 2,
+        "school-teaching": 2,
+        "school-geography": 1,
+        "school-life-science": 0,
+        "school-mechanical-exploration": 0
+      }
+    },
+    {
+      "scenario_id": "in-school-map-and-infrastructure",
+      "group_id": "in-school-map-and-infrastructure",
+      "split": "test",
+      "profile": {
+        "academic_level": "Secondary (Class 9–10)",
+        "country": "India",
+        "class_degree": "Class 10",
+        "favorite_subjects": ["Mathematics", "Geography", "Physics"],
+        "skills": ["Technical Drawing", "Critical Thinking"],
+        "interests": ["Built environment", "Public transport", "Sustainability"],
+        "study_preference": "Career direction: Engineering | Education stream: Science"
+      },
+      "judgments": {
+        "school-built-environment": 3,
+        "school-geography": 3,
+        "school-engineering-science": 2,
+        "school-mechanical-exploration": 1,
+        "school-cbse-skill-subjects": 1,
+        "school-social-policy": 1,
+        "school-life-science": 0
+      }
+    },
+    {
+      "scenario_id": "us-senior-industrial-controls",
+      "group_id": "us-senior-industrial-controls",
+      "split": "test",
+      "profile": {
+        "academic_level": "High School Senior",
+        "country": "United States",
+        "class_degree": "Grade 12",
+        "favorite_subjects": ["Mathematics", "Physics", "Computer Science"],
+        "skills": ["Problem Solving", "Safety awareness"],
+        "interests": ["Skilled trades", "Controls", "How things work"],
+        "study_preference": "Career direction: Engineering | Education stream: Career & Technical Education"
+      },
+      "judgments": {
+        "senior-registered-apprenticeship-us": 3,
+        "senior-engineering-entry": 3,
+        "senior-computing-entry": 2,
+        "senior-spatial-design": 1,
+        "senior-data-statistics": 1,
+        "senior-event-tourism": 0,
+        "senior-law-library": 0
+      }
+    },
+    {
+      "scenario_id": "pk-i-com-guest-and-finance",
+      "group_id": "pk-i-com-guest-and-finance",
+      "split": "test",
+      "profile": {
+        "academic_level": "Intermediate",
+        "country": "Pakistan",
+        "class_degree": "HSSC Part I",
+        "favorite_subjects": ["Business Studies", "Economics", "English"],
+        "skills": ["Excel", "Project Management", "Communication"],
+        "interests": ["Hospitality", "Finance", "Management"],
+        "study_preference": "Career direction: Business | Education stream: ICom"
+      },
+      "judgments": {
+        "senior-event-tourism": 3,
+        "senior-finance-logistics-entry": 3,
+        "senior-data-statistics": 2,
+        "senior-community-development": 1,
+        "senior-law-library": 1,
+        "senior-computing-entry": 0,
+        "senior-spatial-design": 0
+      }
+    },
+    {
+      "scenario_id": "ca-senior-zoning-neighbourhood",
+      "group_id": "ca-senior-zoning-neighbourhood",
+      "split": "test",
+      "profile": {
+        "academic_level": "Senior Secondary",
+        "country": "Canada",
+        "class_degree": "Grade 11",
+        "favorite_subjects": ["Arts & Design", "Mathematics", "Geography"],
+        "skills": ["Technical Drawing", "CAD / Design"],
+        "interests": ["Built environment", "Sustainability", "Neighbourhood design"],
+        "study_preference": "Career direction: Architecture | Education stream: University preparation"
+      },
+      "judgments": {
+        "senior-spatial-design": 3,
+        "senior-engineering-entry": 2,
+        "senior-illustration-visual-communication": 2,
+        "senior-apprenticeship-ca": 1,
+        "senior-data-statistics": 1,
+        "senior-public-service": 1,
+        "senior-health-allied-entry": 0
+      }
+    },
+    {
+      "scenario_id": "pk-dae-remote-sensor-logging",
+      "group_id": "pk-dae-remote-sensor-logging",
+      "split": "test",
+      "profile": {
+        "academic_level": "Diploma / DAE",
+        "country": "Pakistan",
+        "class_degree": "DAE Electronics Technology",
+        "favorite_subjects": ["Computer Applications", "Electrical Fundamentals", "Applied Physics"],
+        "skills": ["Data recording", "Problem Solving", "Safety awareness"],
+        "interests": ["Remote sensing", "Technology", "Electrical systems"],
+        "study_preference": "Career direction: Technology | Education stream: Electronics Technology"
+      },
+      "judgments": {
+        "diploma-dae-drone": 3,
+        "diploma-automation-maintenance": 3,
+        "diploma-electrical-installation": 3,
+        "diploma-gis-survey": 2,
+        "diploma-it-support": 1,
+        "diploma-solar": 2,
+        "diploma-health-records": 0,
+        "diploma-dae-footwear": 0
+      }
+    },
+    {
+      "scenario_id": "gb-diploma-health-administration",
+      "group_id": "gb-diploma-health-administration",
+      "split": "test",
+      "profile": {
+        "academic_level": "Diploma / Technical",
+        "country": "United Kingdom",
+        "class_degree": "Health Administration",
+        "favorite_subjects": ["Communication", "Computer Applications", "Project Work"],
+        "skills": ["Data recording", "Attention to detail", "Interviewing"],
+        "interests": ["Helping People", "Information management", "Clinic operations"],
+        "study_preference": "Career direction: Health | Education stream: Healthcare Support"
+      },
+      "judgments": {
+        "diploma-health-records": 3,
+        "diploma-guest-services": 2,
+        "diploma-inventory": 2,
+        "diploma-it-support": 1,
+        "diploma-food-control": 1,
+        "diploma-water-quality": 0,
+        "diploma-electrical-installation": 0
+      }
+    },
+    {
+      "scenario_id": "au-diploma-precision-workshop",
+      "group_id": "au-diploma-precision-workshop",
+      "split": "test",
+      "profile": {
+        "academic_level": "Diploma / Technical",
+        "country": "Australia",
+        "class_degree": "Mechanical Trade",
+        "favorite_subjects": ["Applied Mathematics", "Workshop Practice", "Technical Drawing"],
+        "skills": ["Quality control", "Equipment maintenance", "Technical Drawing"],
+        "interests": ["Precision machining", "Making prototypes", "How things work"],
+        "study_preference": "Career direction: Engineering | Education stream: Mechanical Technology"
+      },
+      "judgments": {
+        "diploma-cnc": 3,
+        "diploma-mechanical-fitting": 3,
+        "diploma-cad-bim": 2,
+        "diploma-automation-maintenance": 2,
+        "diploma-electrical-installation": 1,
+        "diploma-food-control": 1,
+        "diploma-guest-services": 0
+      }
+    },
+    {
+      "scenario_id": "pk-bachelor-archives-and-records",
+      "group_id": "pk-bachelor-archives-and-records",
+      "split": "test",
+      "profile": {
+        "academic_level": "Bachelor",
+        "country": "Pakistan",
+        "class_degree": "Library and Information Science",
+        "favorite_subjects": ["Research Methods", "Communication", "Design"],
+        "skills": ["Metadata", "Cataloging", "Digital preservation"],
+        "interests": ["Digital Archives", "Preservation", "Society & culture"],
+        "study_preference": "Career direction: Media & Communication | Education stream: Social Sciences"
+      },
+      "judgments": {
+        "undergrad-digital-archives": 3,
+        "undergrad-technical-writer": 2,
+        "undergrad-data-steward": 2,
+        "undergrad-legal-operations": 1,
+        "undergrad-public-service-support": 1,
+        "undergrad-software-quality": 0,
+        "undergrad-fraud-operations": 0
+      }
+    },
+    {
+      "scenario_id": "in-undergraduate-flood-risk-maps",
+      "group_id": "in-undergraduate-flood-risk-maps",
+      "split": "test",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "India",
+        "class_degree": "Civil Engineering",
+        "favorite_subjects": ["Data Analysis", "Mathematics", "Research Methods"],
+        "skills": ["GIS", "Data recording", "Technical Drawing"],
+        "interests": ["Sustainability", "Urban drainage", "Built environment"],
+        "study_preference": "Career direction: Architecture | Education stream: Major / Branch"
+      },
+      "judgments": {
+        "undergrad-gis-analyst": 3,
+        "undergrad-environmental-monitoring": 3,
+        "undergrad-transport-planning": 2,
+        "undergrad-renewable-projects": 2,
+        "undergrad-reliability-engineering": 2,
+        "undergrad-precision-agriculture": 1,
+        "undergrad-accessibility": 0
+      }
+    },
+    {
+      "scenario_id": "us-undergraduate-creative-accessibility",
+      "group_id": "us-undergraduate-creative-accessibility",
+      "split": "test",
+      "profile": {
+        "academic_level": "Undergraduate",
+        "country": "United States",
+        "class_degree": "Human Computer Interaction",
+        "favorite_subjects": ["Design", "Programming", "Communication"],
+        "skills": ["User research", "Web Development", "Accessibility testing"],
+        "interests": ["User experience", "Social impact", "Digital products"],
+        "study_preference": "Career direction: Design | Education stream: Major / Concentration"
+      },
+      "judgments": {
+        "undergrad-accessibility": 3,
+        "undergrad-instructional-design": 2,
+        "undergrad-software-development": 2,
+        "undergrad-industrial-design": 1,
+        "undergrad-technical-writer": 1,
+        "undergrad-software-quality": 1,
+        "undergrad-health-informatics": 0
+      }
+    },
+    {
+      "scenario_id": "us-graduate-adaptive-assessment",
+      "group_id": "us-graduate-adaptive-assessment",
+      "split": "test",
+      "profile": {
+        "academic_level": "Graduate",
+        "country": "United States",
+        "class_degree": "MS Learning Sciences",
+        "favorite_subjects": ["Advanced Data Analysis", "Research Methods", "Professional Practice"],
+        "skills": ["Lesson planning", "Research", "Data Analysis"],
+        "interests": ["Teaching", "Data & AI", "Student success"],
+        "study_preference": "Career direction: Teaching & academia | Education stream: Education"
+      },
+      "judgments": {
+        "postgrad-learning-analytics": 3,
+        "postgrad-ai-evaluation": 2,
+        "postgrad-policy-evaluation": 2,
+        "postgrad-human-factors": 1,
+        "postgrad-operations-research": 1,
+        "postgrad-regulatory-affairs": 0
+      }
+    },
+    {
+      "scenario_id": "pk-postgrad-health-technology-policy",
+      "group_id": "pk-postgrad-health-technology-policy",
+      "split": "test",
+      "profile": {
+        "academic_level": "Master",
+        "country": "Pakistan",
+        "class_degree": "MPH Health Policy",
+        "favorite_subjects": ["Research Methods", "Academic Writing", "Advanced Data Analysis"],
+        "skills": ["Research", "Data Analysis", "Financial literacy"],
+        "interests": ["Biology & health", "Justice & policy", "Cost effectiveness"],
+        "study_preference": "Career direction: Research | Education stream: Health Sciences"
+      },
+      "judgments": {
+        "postgrad-health-economics": 3,
+        "postgrad-policy-evaluation": 3,
+        "postgrad-biostatistics": 2,
+        "postgrad-regulatory-affairs": 2,
+        "postgrad-information-governance": 1,
+        "postgrad-energy-systems": 0
+      }
+    },
+    {
+      "scenario_id": "unknown-stage-nature-journal",
+      "group_id": "unknown-stage-nature-journal",
+      "split": "test",
+      "profile": {
+        "academic_level": "Other",
+        "country": "India",
+        "class_degree": "",
+        "favorite_subjects": ["Biology", "Geography", "Arts & Design"],
+        "skills": ["Data recording", "Design"],
+        "interests": ["Sustainability", "Illustrating wildlife", "Science"],
+        "study_preference": ""
+      },
+      "judgments": {
+        "explore-science": 3,
+        "explore-health": 2,
+        "explore-creative": 2,
+        "explore-spatial": 1,
+        "explore-technical": 1,
+        "explore-business": 0
+      }
+    }
+  ]
+}

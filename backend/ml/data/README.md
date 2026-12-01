@@ -1,5 +1,21 @@
 # Career Compass pilot labels
 
+## MatchMesh pathway ranking judgments
+
+`matchmesh_judgments.json` contains 87 fictional profiles and 640 graded judgments over all 114 entries in `marketplace_pathways.json` version 1.1.0. The profiles span six education stages, six named countries, and an unspecified country. School profiles include students choosing between Intermediate subject groups, introductory certificates, portfolios, DAE, and other realistic next steps. The dataset also includes profiles with sparse or competing interests. Each profile has at least one strongly relevant option and one poor fit within its education stage and country.
+
+| Split | Scenario families | Graded profile and pathway pairs | Purpose |
+| --- | ---: | ---: | --- |
+| Training | 54 | 400 | Fit the relevance ranker |
+| Validation | 11 | 77 | Select model settings |
+| Test | 22 | 163 | Measure ranking on held-out scenario families |
+
+A judgment of `3` means a strong exploration fit, `2` a credible option, `1` a weak or secondary option, and `0` a reviewed poor fit for that profile. A missing entry is unjudged. Use the source and stage notes in the catalog to interpret the pathway scope. The graded judgments concern relevance for exploration. Institutions and authorities determine admission, credential recognition, and employment requirements.
+
+Keep profiles describing the same scenario together under `group_id` when extending the dataset. Use only fields available from a student's saved profile as model inputs. The scenarios and judgments were authored for this pilot without student records, counselor review, admissions decisions, or career outcomes. Report held-out measurements as agreement with these synthetic judgments. A separate counselor-reviewed evaluation set is needed to estimate advice quality for students.
+
+## Supervised career ranker pilot
+
 `pilot_profiles.json` contains 44 fictional profiles in 22 scenario families. The cases cover six countries and five broad education stages: school, senior secondary, diploma/technical, undergraduate, and postgraduate. Career labels use titles from `backend/seed_data.py`. The examples and labels were written for this pilot by the assistant. No student records, counselor judgments, admissions decisions, or career outcomes were used.
 
 ## Annotation rubric

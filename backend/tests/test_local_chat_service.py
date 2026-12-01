@@ -32,7 +32,8 @@ class LocalChatServiceTests(unittest.TestCase):
         self.runtime.tokenize.side_effect = lambda text, **_: [1] * (len(text) // 2)
         self.runtime.create_chat_completion.return_value = completion("<think>internal</think> Start with the beginner roadmap.")
         self.load = self.enterContext(patch.object(local_chat_service, "_load_runtime", return_value=self.runtime))
-        self.enterContext(patch.dict(sys.modules, {"llama_cpp": SimpleNamespace(StoppingCriteriaList=list)}))
+        self.grammar = Mock()
+        self.enterContext(patch.dict(sys.modules, {"llama_cpp": SimpleNamespace(StoppingCriteriaList=list, LlamaGrammar=self.grammar)}))
 
     def test_local_prompt_keeps_official_evidence_and_strips_thinking(self):
         official = "https://example.org/official"
@@ -91,6 +92,24 @@ class LocalChatServiceTests(unittest.TestCase):
         self.runtime.create_chat_completion.return_value = completion(f"Read {untrusted_url}")
         with self.assertRaisesRegex(local_chat_service.LocalChatError, "unverified link"):
             local_chat_service.ask_local_chatbot(untrusted_url, json.dumps({"recent_chat": [{"response": untrusted_url}]}))
+
+    def test_career_comparison_constrains_what_the_model_can_return(self):
+        context = json.dumps({
+            "career_task": {"status": "ready", "intent": "compare"},
+            "career_options": [{"title": "ICS", "url": "https://example.org/ics"}, {"title": "ICom"}],
+        })
+        question = "Can you compare these options?"
+        for answer in ('"/no_think"', "Apply to a university now.", "You will be admitted to ICS and ICom."):
+            with self.subTest(answer=answer):
+                self.runtime.create_chat_completion.return_value = completion(answer)
+                with self.assertRaises(local_chat_service.LocalChatError):
+                    local_chat_service.ask_local_chatbot(question, context)
+        self.runtime.create_chat_completion.return_value = completion("requirements")
+        self.assertEqual(local_chat_service.ask_local_chatbot(question, context), "requirements")
+        kwargs = self.runtime.create_chat_completion.call_args.kwargs
+        self.assertIn("verified facts", kwargs["messages"][0]["content"])
+        self.assertEqual(kwargs["max_tokens"], 12)
+        self.assertIs(kwargs["grammar"], self.grammar.from_string.return_value)
 
     def test_rejects_repetitive_or_wrong_script_replies(self):
         for question, answer, reason in (

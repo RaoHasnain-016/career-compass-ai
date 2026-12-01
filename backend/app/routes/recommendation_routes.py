@@ -14,6 +14,7 @@ from app.models.recommendation_model import Recommendation, RecommendationFeedba
 from app.models.saved_career_model import SavedCareer
 from app.schemas.recommendation_schema import RecommendationFeedbackRequest
 from app.services.career_ranker import personalize_recommendations, rank_recommendations, ranker_configured
+from app.services.education_stage_service import education_stage
 from app.services.recommendation_service import generate_recommendation_analysis
 from app.services.student_updates_service import record_student_update
 from app.utils.auth_dependency import get_current_firebase_user
@@ -88,6 +89,15 @@ def get_ranking_feedback(db, user_id):
         .filter(RecommendationFeedback.user_id == user_id)
         .all()
     )
+
+
+def school_discovery_payload(profile):
+    if profile is not None and education_stage(profile.academic_level) == "school":
+        return {
+            "recommendations": [], "ranking_source": "discovery", "model_ranking_available": False,
+            "discovery_path": "/career-discovery?view=matches",
+        }
+    return None
 
 
 def ranked_payload(recommendations, profile, ranking, saved_careers=(), feedback=None):
@@ -178,6 +188,9 @@ def generate_recommendations(
             detail="Student profile not found. Please complete your profile first."
         )
 
+    if discovery := school_discovery_payload(profile):
+        return {"message": "Study pathways are available in Career Discovery.", "total_careers_analyzed": 0, **discovery}
+
     careers = db.query(Career).filter(Career.status == True).all()
 
     if not careers:
@@ -248,6 +261,9 @@ def get_my_recommendations(
     ranking: Ranking = "rules",
 ):
     user = get_current_db_user(firebase_user, db)
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.user_id).first()
+    if discovery := school_discovery_payload(profile):
+        return discovery
 
     recommendations = (
         db.query(Recommendation)
@@ -257,9 +273,6 @@ def get_my_recommendations(
         .all()
     )
 
-    profile = None
-    if recommendations and ranking == "model" and ranker_configured():
-        profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.user_id).first()
     saved_careers = get_saved_ranking_preferences(db, user.user_id) if recommendations and ranking == "personalized" else ()
     feedback = get_ranking_feedback(db, user.user_id) if recommendations else {}
     return ranked_payload(recommendations, profile, ranking, saved_careers, feedback)

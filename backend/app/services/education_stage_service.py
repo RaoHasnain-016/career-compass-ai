@@ -5,13 +5,19 @@ import re
 
 _STAGES = (
     ("diploma", r"\b(diploma|dae|technical|vocational|vet|polytechnic|associate degree|short.cycle|post.secondary)\b"),
-    ("senior_secondary", r"\b(intermediate|senior secondary|upper secondary|sixth form|a.level|high school senior|class (11|12)|hssc)\b"),
-    ("school", r"\b(matric\w*|secondary|gcse|class 9|class 10|middle|high school|ssc)\b"),
-    ("undergraduate", r"\b(bachelor\w*|undergraduate)\b"),
-    ("postgraduate", r"\b(master\w*|graduate|postgraduate|doctoral|phd)\b"),
+    ("senior_secondary", r"\b(intermediate|(?:senior|upper|higher) secondary|sixth form|a.level|high school senior|(?:class|grade) (?:11|12)|hssc|f\.?sc|ics|i\.?com)\b"),
+    ("school", r"\b(secondary|gcse|middle|high school)\b"),
+    ("undergraduate", r"\b(bachelor\w*|undergraduate)\b|^graduation$"),
+    ("postgraduate", r"\b(master\w*|graduate|post[ -]?grad(?:uate|uation)?|doctoral|phd)\b"),
 )
+_CANONICAL_STAGES = frozenset(stage for stage, _ in _STAGES)
+_SCHOOL_MARKERS = re.compile(r"\b(matric\w*|ssc|(?:class|grade)\s+(?:9|10)|o[ -]?levels?)\b")
 
 
 def education_stage(level):
-    label = str(level or "").casefold()
+    label = str(level or "").strip().casefold()
+    if label in _CANONICAL_STAGES:
+        return label
+    if _SCHOOL_MARKERS.search(label):
+        return "school"
     return next((stage for stage, pattern in _STAGES if re.search(pattern, label)), "exploring")

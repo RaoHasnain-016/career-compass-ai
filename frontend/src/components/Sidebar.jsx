@@ -13,6 +13,7 @@ import {
   FaQuestionCircle,
   FaRobot,
   FaRoute,
+  FaSearch,
   FaTimes,
   FaUser,
 } from "react-icons/fa";
@@ -22,6 +23,7 @@ const items = [
   ["/notifications", "Notifications", <FaBell />],
   ["/profile-setup", "Profile Setup", <FaCompass />],
   ["/recommendations", "Recommendations", <FaChartLine />],
+  ["/career-discovery", "Career Discovery", <FaSearch />],
   ["/universities", "Study Options", <FaGraduationCap />],
   ["/roadmap", "Roadmap", <FaRoute />],
   ["/skill-gap", "Skill Gap", <FaChartLine />],

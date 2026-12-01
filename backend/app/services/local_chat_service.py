@@ -1,6 +1,6 @@
 """Generate grounded answers from a private, local GGUF checkpoint."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 import json
 import math
@@ -18,6 +18,7 @@ from app.services.education_stage_service import education_stage
 
 _RUNTIME_LOCK = Lock()
 _URL = re.compile(r"https?://[^\s<>\"'\])]+", re.IGNORECASE)
+_CONTROL_ONLY = re.compile(r"[\s\"'`]*(?:/no_think|/think)[\s\"'`.]*", re.IGNORECASE)
 _THINK = re.compile(r"<think>.*?</think>", re.IGNORECASE | re.DOTALL)
 _STOP_SUFFIX = re.compile(r"(?:\s*\[end of text\]|\s*<\|im_end\|>)+\s*$", re.IGNORECASE)
 _ARABIC_SCRIPT = re.compile(r"[\u0621-\u064a\u066e-\u06d3\u06d5]")
@@ -26,11 +27,12 @@ _REPEATED_PHRASE = re.compile(r"(?<!\w)(\w+(?:\s+\w+){0,7})(?:[\s,.;:،۔]+\1){2
 _ENGLISH_REQUEST = re.compile(r"\b(?:in English|English please)\b|انگریزی میں", re.IGNORECASE)
 _URDU_SCRIPT_REQUEST = re.compile(r"\burdu (?:script|alphabet)\b|اردو رسم الخط", re.IGNORECASE)
 _SECTIONS = (
-    ("live_evidence", 4), ("profile", 1), ("selected_career", 1),
+    ("live_evidence", 4), ("career_task", 1), ("career_options", 3),
+    ("profile", 1), ("selected_career", 1),
     ("recommendations", 3), ("roadmap", 4), ("learning_resources", 4),
     ("video_courses", 2), ("saved_careers", 3), ("recent_chat", 2),
 )
-_TRUSTED_LINK_SECTIONS = {"live_evidence", "roadmap", "learning_resources", "video_courses"}
+_TRUSTED_LINK_SECTIONS = {"live_evidence", "career_options", "roadmap", "learning_resources", "video_courses"}
 _CLI_ENV_KEYS = {"PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG", "LC_ALL"}
 _SYSTEM_PROMPT = (
     "You are Career Compass AI, a concise career adviser. Use supplied evidence for personal advice, "
@@ -41,6 +43,15 @@ _SYSTEM_PROMPT = (
     "Answer in the question's language and script, including Urdu script or Roman Urdu as appropriate. "
     "Give a direct answer and a practical next step in up to three short sentences. /no_think"
 )
+_CAREER_PROMPT = (
+    "Choose which verified facts best answer the student's question. Output one word. "
+    "Use fit for personal recommendations, reasons and interests. Use requirements for comparisons or subjects and entry conditions. "
+    "Use steps for a first action or study plan. Use the question and recent turns to resolve the focus. "
+    "Examples: 'Why does this fit me?' => fit. 'Compare ICS and DAE' => requirements. 'How do I start?' => steps. "
+    "The app will display the recorded facts for the listed choices. /no_think"
+)
+CAREER_FOCUSES = ("fit", "requirements", "steps")
+_CAREER_GRAMMAR = "root ::= " + " | ".join(json.dumps(focus) for focus in CAREER_FOCUSES)
 
 
 class LocalChatError(RuntimeError):
@@ -170,7 +181,8 @@ def _user_message(question, evidence):
 
 
 def _render_messages(question, evidence):
-    messages = [{"role": "system", "content": _SYSTEM_PROMPT}]
+    system_prompt = _CAREER_PROMPT if "career_task" in evidence else _SYSTEM_PROMPT
+    messages = [{"role": "system", "content": system_prompt}]
     for exchange in evidence.get("recent_chat", []):
         if isinstance(exchange, dict):
             previous_question = exchange.get("question")
@@ -213,6 +225,10 @@ def _fit_context(runtime, settings, question, raw_context):
             value = _compact(value)
             if fits({**evidence, key: value}):
                 evidence[key] = value
+    if task := raw_context.get("career_task"):
+        required = 2 if task.get("intent") == "compare" else 1
+        if "career_task" not in evidence or len(evidence.get("career_options", [])) < required:
+            raise LocalChatError("The retrieved career options exceed the local context budget.")
     return _render_messages(question, evidence), evidence
 
 
@@ -239,8 +255,12 @@ def _clean_answer(completion, evidence, question=""):
         answer = _STOP_SUFFIX.sub("", _THINK.sub("", choice["message"]["content"])).strip()
     except (IndexError, KeyError, TypeError):
         raise LocalChatError("The local model did not return text.") from None
-    if not answer or choice.get("finish_reason") == "length" or re.search(r"</?think\b|<\|", answer, re.IGNORECASE):
+    if not answer or _CONTROL_ONLY.fullmatch(answer) or choice.get("finish_reason") == "length" or re.search(r"</?think\b|<\|", answer, re.IGNORECASE):
         raise LocalChatError("The local model did not return a complete answer.")
+    if evidence.get("career_task"):
+        if answer not in CAREER_FOCUSES:
+            raise LocalChatError("The local model returned an unknown career focus.")
+        return answer
     if "{" in answer and '"student_question"' in answer and '"context"' in answer:
         raise LocalChatError("The local model repeated the input instead of answering.")
     if question and answer.strip("'\"").strip().casefold() == question.strip().casefold():
@@ -270,7 +290,7 @@ def _ask_local_cli(settings, question, context):
     # Qwen3 and the small local test checkpoint use ChatML. Use a single raw
     # completion so the portable binary does not wait for interactive input.
     model_name = Path(settings.model_path).name.casefold()
-    instruct_only = model_name.startswith(("qwen2.5-", "qwen3-4b-instruct-2507"))
+    instruct_only = model_name.startswith(("qwen2.5-", "qwen3-4b-instruct-2507", "smollm"))
     if instruct_only:
         messages = [{**message, "content": message["content"].removesuffix("/no_think").rstrip()}
                     if message["role"] != "assistant" else message for message in messages]
@@ -287,6 +307,8 @@ def _ask_local_cli(settings, question, context):
             "-m", settings.model_path, "-c", str(settings.context_tokens), "-n", str(settings.max_tokens),
             "-b", "64", "-ub", "64", "-t", str(settings.threads), "--temp", "0.25", "-f", str(prompt_path),
         ]
+        if evidence.get("career_task"):
+            arguments.extend(["--grammar", _CAREER_GRAMMAR])
         if settings.lora_path:
             arguments.extend(["--lora", settings.lora_path])
         if settings.seed is not None:
@@ -317,17 +339,25 @@ def ask_local_chatbot(user_message, context):
         if not question:
             raise LocalChatError("Question is empty.")
         raw_context = _json_object(context)
+        career_turn = bool(raw_context.get("career_task"))
+        output_settings = replace(settings, max_tokens=12) if career_turn else settings
         if settings.cli_path:
-            return _ask_local_cli(settings, question, raw_context)
+            return _ask_local_cli(output_settings, question, raw_context)
 
         from llama_cpp import StoppingCriteriaList
 
         runtime = _load_runtime(settings)
-        messages, evidence = _fit_context(runtime, settings, question, raw_context)
+        messages, evidence = _fit_context(runtime, output_settings, question, raw_context)
         deadline = monotonic() + settings.timeout_seconds
+        generation_options = {}
+        if career_turn:
+            from llama_cpp import LlamaGrammar
+
+            generation_options["grammar"] = LlamaGrammar.from_string(_CAREER_GRAMMAR, verbose=False)
         completion = runtime.create_chat_completion(
-            messages=messages, max_tokens=settings.max_tokens, temperature=0.25,
+            messages=messages, max_tokens=output_settings.max_tokens, temperature=0.25,
             stopping_criteria=StoppingCriteriaList([lambda _ids, _scores: monotonic() >= deadline]),
+            **generation_options,
         )
         if monotonic() >= deadline:
             raise LocalChatError("Local generation took too long.")

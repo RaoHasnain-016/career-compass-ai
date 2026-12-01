@@ -1,6 +1,14 @@
 # Train and run Career Compass AI's models
 
-Career Compass AI separates learned career ranking, language generation, and knowledge retrieval. The ranker learns which candidate careers should come first. The existing education rules provide the stage, eligibility guidance, and skills gap. A local GGUF language model uses the student's saved guidance to answer questions. Official feeds supply time-sensitive facts at request time when enabled.
+Career Compass AI separates learned career ranking, language processing, and knowledge retrieval. MatchMesh ranks choices from the pathway catalog after checking the student's education stage and country. A local GGUF language model guides which retrieved facts the chatbot emphasizes. Official feeds supply time-sensitive facts at request time when enabled.
+
+## Career recommendations in chat
+
+Ask **Which pathways fit my profile?**, **Compare my top two pathways**, or **What should I do first?**. The chatbot reads the saved profile and retrieves eligible options from the same MatchMesh model used by Career Discovery. It can also look up named pathways such as ICS or ICom and resolve follow-ups about the choices in its last reply.
+
+Set `LOCAL_CHAT_MODEL_PATH` to a local `.gguf` checkpoint. On Windows with the portable runtime, set `LOCAL_CHAT_CLI_PATH` to `llama-completion.exe`. For career recommendation turns, the local language model chooses whether to emphasize fit, requirements, or first steps. The app composes the reply from the retrieved facts in their ranked order. If the runtime is unavailable, the app supplies the catalog facts directly. The UI labels the reply **Career model with pathway evidence** or **Pathway-based guidance**. Confirm current intake details directly with the provider using the source links.
+
+For CPU experiments, the official [Qwen2.5-0.5B-Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/6dd44a1/qwen2.5-0.5b-instruct-q4_k_m.gguf) is a smaller checkpoint than the Qwen3 4B model below. Test recommendations, comparisons and follow-ups on synthetic profiles before enabling a checkpoint for students. Local inference and fallback can both be tested without live student accounts.
 
 ## 1. Prepare the dataset
 

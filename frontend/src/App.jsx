@@ -14,6 +14,7 @@ const SkillsSelection = lazy(() => import("./pages/SkillsSelection"));
 const AssessmentSummary = lazy(() => import("./pages/AssessmentSummary"));
 const RecommendationLoading = lazy(() => import("./pages/RecommendationLoading"));
 const Recommendations = lazy(() => import("./pages/Recommendations"));
+const CareerDiscovery = lazy(() => import("./pages/CareerDiscovery"));
 const CareerDetail = lazy(() => import("./pages/CareerDetail"));
 const Roadmap = lazy(() => import("./pages/Roadmap"));
 const RoadmapStageDetail = lazy(() => import("./pages/RoadmapStageDetail"));
@@ -77,6 +78,7 @@ function App() {
         <Route path="/assessment-summary" element={protectedPage(<AssessmentSummary />)} />
         <Route path="/recommendation-loading" element={protectedPage(<RecommendationLoading />)} />
         <Route path="/recommendations" element={protectedPage(<Recommendations />)} />
+        <Route path="/career-discovery" element={protectedPage(<CareerDiscovery />)} />
         <Route path="/career/:id" element={protectedPage(<CareerDetail />)} />
         <Route path="/roadmap" element={protectedPage(<Roadmap />)} />
         <Route path="/roadmap-stage" element={protectedPage(<RoadmapStageDetail />)} />

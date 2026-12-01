@@ -1,0 +1,210 @@
+{
+  "model_version": "1.0.0",
+  "feature_version": 2,
+  "features": [
+    "subjects_direct",
+    "subjects_expanded",
+    "subjects_description",
+    "subjects_grounded_signal_fraction",
+    "skills_direct",
+    "skills_expanded",
+    "skills_description",
+    "skills_grounded_signal_fraction",
+    "interests_direct",
+    "interests_expanded",
+    "interests_description",
+    "interests_grounded_signal_fraction",
+    "direction_direct",
+    "direction_expanded",
+    "direction_description",
+    "direction_grounded_signal_fraction",
+    "direction_title",
+    "strongest_direct",
+    "evidence_coverage",
+    "multi_signal_support",
+    "school_subjects_direct",
+    "school_subjects_expanded",
+    "school_subjects_description",
+    "school_subjects_grounded_signal_fraction",
+    "school_skills_direct",
+    "school_skills_expanded",
+    "school_skills_description",
+    "school_skills_grounded_signal_fraction",
+    "school_interests_direct",
+    "school_interests_expanded",
+    "school_interests_description",
+    "school_interests_grounded_signal_fraction",
+    "school_direction_direct",
+    "school_direction_expanded",
+    "school_direction_description",
+    "school_direction_grounded_signal_fraction",
+    "school_direction_title",
+    "school_strongest_direct",
+    "school_evidence_coverage",
+    "school_multi_signal_support"
+  ],
+  "catalog_sha256": "8f4d625997ce8e3448f61aa426302eb3e75e55ffc5f511b7387e868668952e5c",
+  "dataset_sha256": "859ff1d2a92863a693de9dd30bc825576d8950983de81b1246001fc8d77f4e1d",
+  "dataset_version": "1.0.0",
+  "weights": [
+    0.35825106473321655,
+    0.3449278749885681,
+    0.11769451395844864,
+    0.1774652551873788,
+    0.29439548300318785,
+    0.3009731503494075,
+    0.11555516244662271,
+    0.42757253868445416,
+    0.40165678543687056,
+    0.4018751012080183,
+    0.27707891470138407,
+    0.15032548945058044,
+    0.21781928589600408,
+    0.21954324672263362,
+    0.16841310581385172,
+    0.31648213456723295,
+    0.16390967389946137,
+    0.28190192027235683,
+    0.2952709863236149,
+    0.24392385736985736,
+    0.10944642261586551,
+    0.11730243754425715,
+    0.09107114328025423,
+    0.11893504063788128,
+    0.04037253836897489,
+    0.05038189801996338,
+    0.0347574077301486,
+    0.11624977999888145,
+    0.12256451588689903,
+    0.1320191359343549,
+    0.11679073822252974,
+    0.09195864872692033,
+    0.009919288850405732,
+    0.01030454918365918,
+    0.06981826037134158,
+    0.048484001952515364,
+    0.06642227057211252,
+    0.0025186166808972856,
+    0.1945097743988157,
+    0.056556180710987246
+  ],
+  "intercept": -1.5744501160142723,
+  "minimum_fit": 0.28,
+  "training": {
+    "l2_penalty": 0.02,
+    "pairwise_strength": 0.0,
+    "splits": {
+      "train": {
+        "profiles": 54,
+        "judgments": 400,
+        "stages": {
+          "school": 29,
+          "senior_secondary": 6,
+          "diploma": 5,
+          "undergraduate": 7,
+          "postgraduate": 5,
+          "exploring": 2
+        }
+      },
+      "validation": {
+        "profiles": 11,
+        "judgments": 77,
+        "stages": {
+          "school": 4,
+          "senior_secondary": 1,
+          "diploma": 1,
+          "undergraduate": 2,
+          "postgraduate": 2,
+          "exploring": 1
+        }
+      },
+      "test": {
+        "profiles": 22,
+        "judgments": 163,
+        "stages": {
+          "school": 10,
+          "senior_secondary": 3,
+          "diploma": 3,
+          "undergraduate": 3,
+          "postgraduate": 2,
+          "exploring": 1
+        }
+      }
+    }
+  },
+  "evaluation": {
+    "scope": "Explicitly judged options for synthetic profiles",
+    "validation": {
+      "catalog_text_baseline": {
+        "ndcg_at_3": 0.87855,
+        "recall_at_3": 0.66212,
+        "best_label_at_1": 0.81818
+      },
+      "trained": {
+        "ndcg_at_3": 0.88996,
+        "recall_at_3": 0.70758,
+        "best_label_at_1": 0.81818
+      },
+      "catalog_text_baseline_with_evidence_and_threshold": {
+        "ndcg_at_3": 0.86934,
+        "recall_at_3": 0.66212,
+        "precision_at_3": 0.78788,
+        "profiles_with_matches": 1.0
+      },
+      "trained_with_evidence_and_threshold": {
+        "ndcg_at_3": 0.88996,
+        "recall_at_3": 0.70758,
+        "precision_at_3": 0.78788,
+        "profiles_with_matches": 1.0
+      }
+    },
+    "test": {
+      "catalog_text_baseline": {
+        "ndcg_at_3": 0.86093,
+        "recall_at_3": 0.67857,
+        "best_label_at_1": 0.81818
+      },
+      "trained": {
+        "ndcg_at_3": 0.86785,
+        "recall_at_3": 0.70281,
+        "best_label_at_1": 0.81818
+      },
+      "catalog_text_baseline_with_evidence_and_threshold": {
+        "ndcg_at_3": 0.86093,
+        "recall_at_3": 0.67857,
+        "precision_at_3": 0.84848,
+        "profiles_with_matches": 1.0
+      },
+      "trained_with_evidence_and_threshold": {
+        "ndcg_at_3": 0.86785,
+        "recall_at_3": 0.70281,
+        "precision_at_3": 0.87879,
+        "profiles_with_matches": 1.0
+      }
+    },
+    "school_test": {
+      "catalog_text_baseline": {
+        "ndcg_at_3": 0.81006,
+        "recall_at_3": 0.60119,
+        "best_label_at_1": 0.7
+      },
+      "trained": {
+        "ndcg_at_3": 0.82676,
+        "recall_at_3": 0.65452,
+        "best_label_at_1": 0.7
+      },
+      "catalog_text_baseline_with_evidence_and_threshold": {
+        "ndcg_at_3": 0.81006,
+        "recall_at_3": 0.60119,
+        "precision_at_3": 0.86667,
+        "profiles_with_matches": 1.0
+      },
+      "trained_with_evidence_and_threshold": {
+        "ndcg_at_3": 0.82676,
+        "recall_at_3": 0.65452,
+        "precision_at_3": 0.93333,
+        "profiles_with_matches": 1.0
+      }
+    }
+  }
+}

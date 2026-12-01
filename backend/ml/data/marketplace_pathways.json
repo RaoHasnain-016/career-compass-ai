@@ -1,0 +1,3467 @@
+{
+  "version": "1.1.0",
+  "sources": {
+    "isco": {
+      "title": "ILO International Standard Classification of Occupations",
+      "url": "https://ilostat.ilo.org/methods/concepts-and-definitions/classification-occupation/",
+      "scope": "International occupational grouping reference. Profile-stage routes and activities are authored by Career Compass."
+    },
+    "ibcc": {
+      "title": "IBCC equivalence guidance",
+      "url": "https://ibcc.edu.pk/faqs/equivalence-faqs/",
+      "scope": "Pakistani school qualification equivalence guidance. Check the school or board for subject offerings and admissions."
+    },
+    "fbise_hssc": {
+      "title": "FBISE Higher Secondary School Certificate study scheme",
+      "url": "https://www.fbise.edu.pk/Syllabus/Scheme%20of%20Studies%20updated%20revised%20version-I_new.pdf#page=36",
+      "scope": "Federal Board academic, Inter-Tech and allied health groups for grades XI–XII. Check the applicable board and college for availability and admissions."
+    },
+    "punjab_intermediate": {
+      "title": "Government Graduate College Phoolnagar Intermediate programs",
+      "url": "https://ggcphoolnagar.edu.pk/intermediate/",
+      "scope": "Punjab public college example of FSc, ICS, ICom and FA groups. Local program offerings and subject combinations can differ."
+    },
+    "navttc_dae": {
+      "title": "NAVTTC conventional DAE curricula",
+      "url": "https://navttc.gov.pk/track/conventional/",
+      "scope": "Pakistan programme and curriculum examples. Availability and entry requirements depend on the institution and board."
+    },
+    "navttc_matric": {
+      "title": "NAVTTC Matric-Tech programme",
+      "url": "https://navttc.gov.pk/matric-tech-program/",
+      "scope": "Pakistan secondary vocational education programme information."
+    },
+    "navttc_qualifications": {
+      "title": "NAVTTC qualifications and training curricula",
+      "url": "https://navttc.gov.pk/qualifications/",
+      "scope": "Pakistan course and qualification listings. Verify intake, entry criteria, provider recognition and facilities with the training centre."
+    },
+    "digiskills_pk": {
+      "title": "DigiSkills training program guidance",
+      "url": "https://www.digiskills.pk/FAQs.aspx",
+      "scope": "Pakistan Ignite and Virtual University digital skills courses and enrolment guidance. The suggested portfolio project is a Career Compass activity."
+    },
+    "cbse": {
+      "title": "CBSE skill education",
+      "url": "https://www.cbse.gov.in/cbsenew/skill-education.html",
+      "scope": "India CBSE curriculum reference. Offerings vary by school and board."
+    },
+    "cbse_senior": {
+      "title": "CBSE academic curriculum for Classes XI and XII",
+      "url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "scope": "India CBSE 2026–27 senior secondary curriculum. Check the current session and your school or examination board."
+    },
+    "au_vet": {
+      "title": "Australian Government vocational education and training for secondary students",
+      "url": "https://www.dewr.gov.au/vocational-education-and-training-secondary-students",
+      "scope": "Australian education guidance. Access and implementation vary locally."
+    },
+    "us_apprentice": {
+      "title": "U.S. Department of Labor Registered Apprenticeship",
+      "url": "https://www.apprenticeship.gov/career-seekers",
+      "scope": "United States apprenticeship exploration. Sponsor requirements vary."
+    },
+    "england_apprentice": {
+      "title": "England apprenticeship guidance",
+      "url": "https://www.apprenticeships.gov.uk/apprentices",
+      "scope": "England apprenticeship guidance. Students elsewhere in the UK should check their local system."
+    },
+    "england_alevel": {
+      "title": "Department for Education A level guidance",
+      "url": "https://www.skillsforcareers.education.gov.uk/pages/training-choice/a-levels",
+      "scope": "Official England guidance on choosing A level subjects and checking provider requirements."
+    },
+    "england_tlevel": {
+      "title": "Department for Education T level guidance",
+      "url": "https://www.gov.uk/government/publications/introduction-of-t-levels/introduction-of-t-levels",
+      "scope": "Official England guidance on post-GCSE technical study and industry placements."
+    },
+    "ontario_ossd": {
+      "title": "Ontario secondary school diploma requirements",
+      "url": "https://www.ontario.ca/document/ontario-schools-kindergarten-grade-12-policy-and-program-requirements/diploma-and-certificate-requirements-related-procedures",
+      "scope": "Ontario example of senior secondary credit planning. Other Canadian provinces and territories have their own requirements."
+    },
+    "canada_apprentice": {
+      "title": "Government of Canada skilled trades apprenticeship guidance",
+      "url": "https://www.canada.ca/en/services/jobs/training/support-skilled-trades-apprentices/become-apprentice.html",
+      "scope": "Canadian apprenticeship orientation. Provincial or territorial trade authority rules apply."
+    },
+    "onet_gis": {
+      "title": "O*NET GIS technologists and technicians",
+      "url": "https://www.onetonline.org/link/details/15-1299.02",
+      "scope": "U.S. occupational reference used for general tasks. Local training and employment requirements vary."
+    },
+    "bls_archives": {
+      "title": "U.S. Bureau of Labor Statistics archivists and museum workers",
+      "url": "https://www.bls.gov/ooh/education-training-and-library/curators-museum-technicians-and-conservators.htm",
+      "scope": "U.S. occupational reference for archives work and typical credentials. Check local graduate and employer requirements."
+    },
+    "bls_graphic": {
+      "title": "U.S. Bureau of Labor Statistics graphic designers",
+      "url": "https://www.bls.gov/ooh/arts-and-design/graphic-designers.htm",
+      "scope": "U.S. occupational reference for visual communication. Activities and local study steps are authored by Career Compass."
+    },
+    "bls_social": {
+      "title": "U.S. Bureau of Labor Statistics social and human service assistants",
+      "url": "https://www.bls.gov/ooh/community-and-social-service/social-and-human-service-assistants.htm",
+      "scope": "U.S. occupational reference for supervised service support. Check local practice and safeguarding requirements."
+    },
+    "bls_millwright": {
+      "title": "U.S. Bureau of Labor Statistics industrial machinery maintenance roles",
+      "url": "https://www.bls.gov/ooh/installation-maintenance-and-repair/industrial-machinery-mechanics-and-maintenance-workers-and-millwrights.htm",
+      "scope": "U.S. occupational reference for maintenance work. Local apprenticeship and certification requirements vary."
+    },
+    "bls_electronics": {
+      "title": "U.S. Bureau of Labor Statistics electrical and electronics installers and repairers",
+      "url": "https://www.bls.gov/ooh/installation-maintenance-and-repair/electrical-and-electronics-installers-and-repairers.htm",
+      "scope": "U.S. occupational reference for installation and repair tasks. Follow local electrical and safety rules."
+    },
+    "bls_lodging": {
+      "title": "U.S. Bureau of Labor Statistics lodging managers",
+      "url": "https://www.bls.gov/ooh/management/lodging-managers.htm",
+      "scope": "U.S. occupational reference for lodging operations and guest services. The suggested activities are for supervised entry-level preparation."
+    },
+    "bls_software": {
+      "title": "U.S. Bureau of Labor Statistics software developers",
+      "url": "https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm",
+      "scope": "U.S. occupational reference for software development responsibilities and typical preparation."
+    },
+    "bls_events": {
+      "title": "U.S. Bureau of Labor Statistics meeting, convention, and event planners",
+      "url": "https://www.bls.gov/ooh/business-and-financial/meeting-convention-and-event-planners.htm",
+      "scope": "U.S. occupational reference for event planning tasks and typical education. Employer requirements vary."
+    },
+    "w3c_accessibility": {
+      "title": "W3C web accessibility evaluation guidance",
+      "url": "https://www.w3.org/WAI/test-evaluate/",
+      "scope": "International technical guidance for accessibility evaluation and testing work."
+    }
+  },
+  "pathways": [
+    {
+      "id": "school-fsc-pre-engineering-pk",
+      "title": "FSc Pre-Engineering",
+      "field": "Engineering",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Study mathematics, physics, and chemistry in an academic Intermediate group. Explore the theory behind structures, energy and machines before choosing further study.",
+      "subjects": ["Mathematics", "Physics", "Chemistry"],
+      "skills": ["Problem Solving", "Applied Mathematics", "Technical Drawing", "Critical Thinking"],
+      "interests": ["Engineering", "How things work", "Designing solutions", "Mathematics"],
+      "next_steps": ["Compare local FSc Pre-Engineering subject lists, laboratory access and entry criteria", "Use your interests in mathematics and physics to plan a small design or measurement project"],
+      "education_requirement": "Check the college's SSC or equivalent qualification and subject requirements for admission.",
+      "considerations": ["Compare weekly mathematics and laboratory commitments with options such as Inter-Tech or DAE if you prefer practical learning.", "Further engineering programmes may have their own subject and entry requirements."],
+      "source": "fbise_hssc"
+    },
+    {
+      "id": "school-fsc-pre-medical-pk",
+      "title": "FSc Pre-Medical",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Build an academic foundation in biology, chemistry, and physics. Compare future routes in life sciences, health, nutrition or laboratory study.",
+      "subjects": ["Biology", "Chemistry", "Physics"],
+      "skills": ["Scientific research", "Data recording", "Critical Thinking", "Observation"],
+      "interests": ["Biology & health", "Helping People", "Research", "Life sciences"],
+      "next_steps": ["Check local Pre-Medical subject requirements and compare laboratory facilities", "Discuss your interest in life sciences and health programmes with a teacher or college adviser"],
+      "education_requirement": "Check the college's SSC or equivalent qualification and subject requirements for admission.",
+      "considerations": ["Medicine, allied health and life-science programmes have separate admission criteria.", "If you are drawn to practical laboratory work, compare any locally available Allied Health Sciences HSSC group."],
+      "source": "fbise_hssc"
+    },
+    {
+      "id": "school-ics-pk",
+      "title": "ICS — Intermediate in Computer Science",
+      "field": "Technology",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Combine computing and mathematics with a college-approved option such as physics, statistics or economics. Try programming or data projects before selecting an elective combination.",
+      "subjects": ["Computer Science", "Mathematics", "Physics", "Statistics", "Economics"],
+      "skills": ["Programming", "Problem Solving", "Logical Thinking", "Data Analysis"],
+      "interests": ["Software & apps", "Technology", "Data & AI", "Digital products"],
+      "next_steps": ["Compare the ICS subject combinations offered locally and the prerequisites for any future course you are considering", "Build a small quiz or spreadsheet project to try programming or data work"],
+      "education_requirement": "Check the college's SSC or equivalent qualification and subject requirements for admission.",
+      "considerations": ["Available subject combinations depend on the board and college.", "For future programmes requiring particular science subjects, check their prerequisite list before choosing a combination."],
+      "source": "punjab_intermediate"
+    },
+    {
+      "id": "school-icom-pk",
+      "title": "ICom — Intermediate in Commerce",
+      "field": "Business",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Study accounting, commerce, economics and business mathematics to explore bookkeeping, enterprise and financial decisions.",
+      "subjects": ["Accounting", "Business Studies", "Economics", "Mathematics"],
+      "skills": ["Budgeting", "Spreadsheets", "Numeracy", "Communication"],
+      "interests": ["Finance", "Entrepreneurship", "Management", "Marketing"],
+      "next_steps": ["Make a simple income and expense sheet for an imagined shop", "Compare local ICom groups and ask which accounting and commerce subjects are offered"],
+      "education_requirement": "Check the college's SSC or equivalent qualification and subject requirements for admission.",
+      "considerations": ["ICom is a formal Intermediate pathway. A short office-skills course or enterprise project can be explored alongside longer study when feasible."],
+      "source": "punjab_intermediate"
+    },
+    {
+      "id": "school-fa-humanities-pk",
+      "title": "FA — Humanities and Social Sciences",
+      "field": "Humanities & Social Impact",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Explore subjects such as history, civics, languages, education, sociology or psychology through locally available FA combinations.",
+      "subjects": ["History", "Civics", "English", "Urdu", "Social Studies", "Geography"],
+      "skills": ["Writing", "Research", "Communication", "Critical Thinking"],
+      "interests": ["Reading & writing", "Law", "Justice & policy", "Debate", "Social impact"],
+      "next_steps": ["List subjects you most want to discuss, read or write about and compare available FA combinations", "Try a short essay or debate about a local issue using two published sources"],
+      "education_requirement": "Check the college's SSC or equivalent qualification and subject requirements for admission.",
+      "considerations": ["Elective combinations vary by institution. Check both the available classes and the entry requirements of any later study you are considering."],
+      "source": "fbise_hssc"
+    },
+    {
+      "id": "school-fa-fine-arts-pk",
+      "title": "FA with a Fine Arts elective",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Take a locally offered Fine Arts elective within a humanities combination and build an early portfolio in drawing, visual storytelling and design.",
+      "subjects": ["Arts & Design", "Fine Arts", "English", "History"],
+      "skills": ["Drawing", "Creativity", "Design", "Portfolio building"],
+      "interests": ["Creative Arts", "Illustration", "Visual storytelling", "Design"],
+      "next_steps": ["Ask which colleges offer Fine Arts and check their allowed elective combinations", "Collect a few drawings or design studies and ask a teacher for feedback"],
+      "education_requirement": "Find a college that offers the Fine Arts elective and check its SSC and selection requirements.",
+      "considerations": ["Fine Arts is an elective within a programme. Availability, materials and any aptitude checks vary by college."],
+      "source": "fbise_hssc"
+    },
+    {
+      "id": "school-general-science-pk",
+      "title": "Intermediate General Science",
+      "field": "Data",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Explore quantitative subjects through locally approved Intermediate combinations. Mathematics, statistics or economics may suit students interested in analysis and unsure of a narrow specialization.",
+      "subjects": ["Mathematics", "Statistics", "Economics", "Physics"],
+      "skills": ["Data Analysis", "Logical Thinking", "Spreadsheets", "Problem Solving"],
+      "interests": ["Mathematics", "Data & AI", "Economics", "Research"],
+      "next_steps": ["Find local General Science combinations and check how each choice affects later study options", "Use public or sample data to practise summarizing a small dataset with a chart"],
+      "education_requirement": "Confirm the board's combinations and the college's SSC or equivalent entry requirements.",
+      "considerations": ["General Science subject combinations vary. Verify prerequisites before assuming a combination qualifies for a particular degree or training course."],
+      "source": "fbise_hssc"
+    },
+    {
+      "id": "school-inter-tech-pk",
+      "title": "Inter-Tech HSSC pathway",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "route_type": "Technical Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Explore an Intermediate qualification combining technical and general study. Federal Board trade options include areas such as fashion, media production, hospitality and electrical work.",
+      "subjects": ["Technical Drawing", "General Science", "Mathematics", "Computer Science"],
+      "skills": ["Workshop Practice", "Design", "Problem Solving", "Safety awareness"],
+      "interests": ["Hands-on learning", "How things work", "Designing solutions", "Skilled trades"],
+      "next_steps": ["Ask your board or local college which Inter-Tech options and workshop facilities are available", "Compare this route with academic Intermediate and DAE, including the subjects, qualification and next steps"],
+      "education_requirement": "Confirm that the board and college offer the chosen Inter-Tech trade and check their entry conditions.",
+      "considerations": ["Check study and progression options for the specific HSSC technical combination.", "Talk to the college about supervision and workshop access."],
+      "source": "fbise_hssc"
+    },
+    {
+      "id": "school-allied-health-hssc-pk",
+      "title": "Allied Health Sciences HSSC exploration",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "route_type": "Technical Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Explore an HSSC group focused on a health discipline such as medical laboratory science, where available. Compare the practical curriculum with FSc Pre-Medical.",
+      "subjects": ["Biology", "Chemistry", "General Science"],
+      "skills": ["Observation", "Data recording", "Attention to detail", "Safety awareness"],
+      "interests": ["Biology & health", "Laboratory work", "Helping People", "Research"],
+      "next_steps": ["Verify which HSSC allied health groups are offered by registered providers near you", "Ask an adviser which further study or supervised work each particular qualification can support"],
+      "education_requirement": "Confirm the provider's recognition, SSC subjects and entry requirements for the chosen HSSC group.",
+      "considerations": ["Clinical practice has separate training and licensing requirements.", "Availability and progression differ by specialization, board and provider."],
+      "source": "fbise_hssc"
+    },
+    {
+      "id": "school-office-skills-pk",
+      "title": "Office management and spreadsheet skills",
+      "field": "Business",
+      "kind": "pathway",
+      "route_type": "Short course",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Build practical spreadsheet, document and record-keeping skills through an introductory office management course or teacher-guided project.",
+      "subjects": ["Computer Science", "Mathematics", "English", "Business Studies"],
+      "skills": ["Spreadsheets", "Communication", "Organization", "Documentation"],
+      "interests": ["Administration", "Business", "Management", "Digital tools"],
+      "next_steps": ["Create a spreadsheet to track a mock club budget or event schedule", "Compare recognised office management courses with formal Intermediate choices such as ICom"],
+      "education_requirement": "Check age, prior education and timetable with a recognized provider before enrolling.",
+      "considerations": ["A short course builds practical skills. Check how it fits alongside your formal school or Intermediate plan."],
+      "source": "navttc_qualifications"
+    },
+    {
+      "id": "school-culinary-certificate-pk",
+      "title": "Introductory culinary and hospitality training",
+      "field": "Hospitality & Tourism",
+      "kind": "pathway",
+      "route_type": "Vocational training",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Explore supervised culinary training to practise food preparation, hygiene, cost planning and teamwork in a kitchen setting.",
+      "subjects": ["General Science", "Mathematics", "Home Economics"],
+      "skills": ["Food preparation", "Teamwork", "Planning", "Safety awareness"],
+      "interests": ["Cooking", "Food", "Hospitality", "Hands-on learning"],
+      "next_steps": ["Compare training providers on kitchen practice, hygiene instruction and awards", "Plan and cost a simple menu, then practise with a supervising adult or teacher where appropriate"],
+      "education_requirement": "Check course eligibility, age limits, facilities and supervision before enrolling.",
+      "considerations": ["Compare course hours, travel and materials against your formal education plan."],
+      "source": "navttc_qualifications"
+    },
+    {
+      "id": "school-graphic-media-certificate-pk",
+      "title": "Graphic design and video editing skills",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "route_type": "Short course",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Try introductory media training through layout, graphic design and video editing. Use a small portfolio to explore your preferred type of design work.",
+      "subjects": ["Arts & Design", "Computer Science", "English"],
+      "skills": ["Design", "Video editing", "Creativity", "Portfolio building"],
+      "interests": ["Visual storytelling", "Design", "Media", "Creative Arts"],
+      "next_steps": ["Create a poster or short video for a school event using original or licensed content", "Compare course requirements, equipment access and portfolios with a teacher or provider"],
+      "education_requirement": "Confirm age, prior education and course entry conditions with the provider.",
+      "considerations": ["Check access to the equipment or software you will need and whether an academic arts elective also suits your goals."],
+      "source": "navttc_qualifications"
+    },
+    {
+      "id": "school-digital-business-project-pk",
+      "title": "Digital enterprise portfolio project",
+      "field": "Business",
+      "kind": "pathway",
+      "route_type": "Portfolio project",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Explore entrepreneurship by planning a mock digital product, creating a simple budget and writing a short customer pitch. Use an introductory course alongside formal study if suitable.",
+      "subjects": ["Business Studies", "Economics", "Computer Science", "Mathematics"],
+      "skills": ["Budgeting", "Communication", "Spreadsheets", "Research"],
+      "interests": ["Entrepreneurship", "Marketing", "Digital products", "Management"],
+      "next_steps": ["Choose a school or community problem and sketch a small project with a sample budget", "Explore current DigiSkills course options and ask a teacher or guardian to review your plan"],
+      "education_requirement": "Start with a practice project. Check the training provider's enrolment, language and device requirements if taking a course.",
+      "considerations": ["Keep the project as a learning exercise and check the age requirements of any online service you use.", "Consider Intermediate subjects alongside the project to keep formal study options open."],
+      "source": "digiskills_pk"
+    },
+    {
+      "id": "school-applied-electrical-pk",
+      "title": "Supervised electrical trade exploration",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "route_type": "Vocational training",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Investigate recognised training in basic electrical work through safe classroom practice and supervised workshops.",
+      "subjects": ["Physics", "Mathematics", "General Science"],
+      "skills": ["Problem Solving", "Technical Drawing", "Safety awareness", "Measurement"],
+      "interests": ["Electrical systems", "How things work", "Hands-on learning", "Repair"],
+      "next_steps": ["Talk to a recognised training centre about entry age, supervision and practical assessments", "Compare introductory electrical qualifications with local Inter-Tech and DAE electrical routes"],
+      "education_requirement": "Check provider entry criteria, training recognition and supervision before applying.",
+      "considerations": ["Work with training equipment under supervision and leave live electrical installation to qualified personnel."],
+      "source": "navttc_qualifications"
+    },
+    {
+      "id": "school-cbse-xi-electives-in",
+      "title": "CBSE Class XI academic and skill subject planning",
+      "field": "Education",
+      "kind": "pathway",
+      "route_type": "Senior secondary",
+      "stages": ["school"],
+      "countries": ["IN"],
+      "description": "Compare Class XI subjects in science, humanities, commerce and skill education, then shortlist combinations aligned with your interests and further study.",
+      "subjects": ["General Science", "Mathematics", "Business Studies", "History", "English"],
+      "skills": ["Research", "Planning", "Decision Making"],
+      "interests": ["Exploring options", "Science", "Business", "Reading & writing"],
+      "next_steps": ["List subjects that interest you and compare the combinations your school can offer", "Ask your school's adviser to check the combination against prerequisites for later study or training"],
+      "education_requirement": "Confirm your board, school and entry requirements for senior secondary study.",
+      "considerations": ["This reference is for CBSE. Other boards and schools offer different combinations."],
+      "source": "cbse_senior"
+    },
+    {
+      "id": "school-a-level-study-gb",
+      "title": "Post-GCSE A level subject planning",
+      "field": "Education",
+      "kind": "pathway",
+      "route_type": "Senior secondary",
+      "stages": ["school"],
+      "countries": ["GB"],
+      "description": "Compare A level subjects offered at local sixth forms and colleges. Consider interests, strengths and prerequisites for later courses.",
+      "subjects": ["English", "Mathematics", "General Science", "History", "Arts & Design"],
+      "skills": ["Research", "Planning", "Decision Making"],
+      "interests": ["Reading & writing", "Science", "Creative Arts", "Exploring options"],
+      "next_steps": ["Ask nearby sixth forms or colleges for their subject lists and entry criteria", "Check prerequisites for any further study and compare your academic and technical options"],
+      "education_requirement": "Providers set GCSE and subject-specific entry requirements.",
+      "considerations": ["The linked guidance covers England. Confirm the senior-secondary qualifications available in your local education system."],
+      "source": "england_alevel"
+    },
+    {
+      "id": "school-t-level-exploration-gb",
+      "title": "Post-GCSE T Level exploration in England",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "route_type": "Technical secondary",
+      "stages": ["school"],
+      "countries": ["GB"],
+      "description": "Explore a classroom-based technical qualification that includes an industry placement, and compare options such as digital, health or construction pathways.",
+      "subjects": ["Mathematics", "Computer Science", "General Science", "English"],
+      "skills": ["Problem Solving", "Planning", "Teamwork"],
+      "interests": ["Hands-on learning", "Skilled trades", "Technology", "How things work"],
+      "next_steps": ["Check which T Levels local providers offer and ask about the placement requirements", "Compare course content and progression routes with A levels and apprenticeships"],
+      "education_requirement": "Check local English college entry requirements for the T Level you are considering.",
+      "considerations": ["T Levels are available in England. Elsewhere in the UK, ask your provider about local technical qualifications.", "Plan for the placement location and time commitment."],
+      "source": "england_tlevel"
+    },
+    {
+      "id": "school-senior-credit-planning-ca",
+      "title": "Canadian senior secondary credit planning",
+      "field": "Education",
+      "kind": "pathway",
+      "route_type": "Senior secondary",
+      "stages": ["school"],
+      "countries": ["CA"],
+      "description": "Plan senior secondary credits with your school. Compare academic electives and available applied learning or specialist options for your interests.",
+      "subjects": ["English", "Mathematics", "General Science", "Social Studies"],
+      "skills": ["Planning", "Research", "Decision Making"],
+      "interests": ["Exploring options", "Hands-on learning", "Science", "Business"],
+      "next_steps": ["Check your diploma credit requirements with your school counsellor", "Compare elective combinations with prerequisites for any college, university or training programme you are considering"],
+      "education_requirement": "Confirm the graduation and prerequisite requirements for your province or territory.",
+      "considerations": ["The linked requirements are for Ontario. Check the policy that applies to your province and entry cohort."],
+      "source": "ontario_ossd"
+    },
+    {
+      "id": "school-illustration-exploration",
+      "title": "Illustration and visual communication foundation",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore how drawings, typography, and layouts can guide someone through information.",
+      "subjects": [
+        "Arts & Design",
+        "English",
+        "Computer Science"
+      ],
+      "skills": [
+        "Design",
+        "Creativity",
+        "Portfolio building",
+        "Presentation"
+      ],
+      "interests": [
+        "Illustration",
+        "Visual storytelling",
+        "Creativity",
+        "Design"
+      ],
+      "next_steps": [
+        "Draw a short illustrated how-to guide for an everyday task",
+        "Compare visual arts, media or design choices for your next school stage"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "bls_graphic"
+    },
+    {
+      "id": "school-mechanical-exploration",
+      "title": "Mechanical and workshop study exploration",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore how machines move and how workshop teams use drawings, measurements, and safety checks.",
+      "subjects": [
+        "Mathematics",
+        "General Science",
+        "Physics"
+      ],
+      "skills": [
+        "Technical Drawing",
+        "Problem Solving",
+        "Safety awareness",
+        "Teamwork"
+      ],
+      "interests": [
+        "How things work",
+        "Mechanical systems",
+        "Designing solutions",
+        "Technology"
+      ],
+      "next_steps": [
+        "Model a simple linkage with paper or a classroom kit",
+        "Ask about supervised workshop subjects or local technical study options"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "bls_millwright"
+    },
+    {
+      "id": "school-law-civics",
+      "title": "Law and civics subject exploration",
+      "field": "Law & Public Services",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore how laws, public institutions, and debate relate to school-level humanities and civic learning.",
+      "subjects": [
+        "Civics",
+        "Social Studies",
+        "History",
+        "English"
+      ],
+      "skills": [
+        "Research",
+        "Critical Thinking",
+        "Presentation"
+      ],
+      "interests": [
+        "Law",
+        "Justice & policy",
+        "Debate",
+        "Reading & writing"
+      ],
+      "next_steps": [
+        "Compare civics and humanities subjects for your next school stage",
+        "Read a public school policy and explain two viewpoints in simple language"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-engineering-science",
+      "title": "Science and engineering subject route",
+      "field": "Engineering",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore the mathematics and physical science behind machines, structures, and energy systems.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "Chemistry"
+      ],
+      "skills": [
+        "Problem Solving",
+        "Applied Mathematics",
+        "Technical Drawing"
+      ],
+      "interests": [
+        "How things work",
+        "Mathematics",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Compare your local senior-secondary science subject combinations",
+        "Build or sketch a simple bridge and record what changes its strength"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-life-science",
+      "title": "Life and health sciences subject route",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Build a foundation for exploring living systems and community health through school-level science.",
+      "subjects": [
+        "Biology",
+        "Chemistry",
+        "General Science"
+      ],
+      "skills": [
+        "Scientific research",
+        "Data recording",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Biology & health",
+        "Science",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Compare biology and chemistry options for the next school stage",
+        "Try a supervised observation project and record your findings"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-computing",
+      "title": "Computing and digital technology subject route",
+      "field": "Technology",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore how programming, digital products, and basic computer systems work.",
+      "subjects": [
+        "Computer Science",
+        "Mathematics",
+        "English"
+      ],
+      "skills": [
+        "Programming",
+        "Problem Solving",
+        "Communication"
+      ],
+      "interests": [
+        "Software & apps",
+        "Technology",
+        "Digital products"
+      ],
+      "next_steps": [
+        "Compare computing and mathematics subjects at local schools or colleges",
+        "Create a simple interactive quiz using a beginner-friendly tool"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-business",
+      "title": "Commerce and enterprise subject route",
+      "field": "Business",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Learn how budgeting, trading, and small organizations work through school-level commerce activities.",
+      "subjects": [
+        "Mathematics",
+        "Accounting",
+        "Business Studies",
+        "Economics"
+      ],
+      "skills": [
+        "Financial literacy",
+        "Excel",
+        "Presentation"
+      ],
+      "interests": [
+        "Entrepreneurship",
+        "Finance",
+        "Management"
+      ],
+      "next_steps": [
+        "Review locally available commerce or business subject combinations",
+        "Make a budget and a break-even estimate for a school event"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-geography",
+      "title": "Geography and sustainability subject route",
+      "field": "Environment & Agriculture",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore maps, local environments, and how communities use natural resources.",
+      "subjects": [
+        "Geography",
+        "General Science",
+        "Mathematics",
+        "Social Studies"
+      ],
+      "skills": [
+        "Data recording",
+        "Research",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Sustainability",
+        "Research",
+        "Science"
+      ],
+      "next_steps": [
+        "Compare geography and environmental subjects at your next school stage",
+        "Make a map of local green spaces or a simple household water-use chart"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-visual-media",
+      "title": "Visual arts and media foundation",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Try communicating a message through drawing, layout, illustration, or short visual stories.",
+      "subjects": [
+        "Arts & Design",
+        "English",
+        "Computer Science"
+      ],
+      "skills": [
+        "Design",
+        "Creativity",
+        "Portfolio building"
+      ],
+      "interests": [
+        "Visual storytelling",
+        "Creativity",
+        "Media"
+      ],
+      "next_steps": [
+        "Compare art, design or media electives",
+        "Create two posters for different audiences and explain your design choices"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-social-policy",
+      "title": "Humanities and civic studies route",
+      "field": "Humanities & Social Impact",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore how history, language, and civic life shape communities and public decisions.",
+      "subjects": [
+        "Social Studies",
+        "History",
+        "Civics",
+        "English"
+      ],
+      "skills": [
+        "Research",
+        "Writing",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Society & culture",
+        "Justice & policy",
+        "Reading & writing"
+      ],
+      "next_steps": [
+        "Compare local humanities subject combinations",
+        "Summarize two perspectives on a non-sensitive issue from your community"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-teaching",
+      "title": "Education and peer mentoring foundation",
+      "field": "Education",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore supporting other learners through school clubs, tutoring, and simple learning activities.",
+      "subjects": [
+        "English",
+        "Social Studies",
+        "Mathematics"
+      ],
+      "skills": [
+        "Communication",
+        "Lesson planning",
+        "Presentation"
+      ],
+      "interests": [
+        "Teaching",
+        "Helping People",
+        "Communication"
+      ],
+      "next_steps": [
+        "Ask a teacher about supervised peer mentoring",
+        "Design a one-page explanation of a topic you know well"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-hospitality",
+      "title": "Food and hospitality skills foundation",
+      "field": "Hospitality & Tourism",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Try beginner planning, customer communication, food hygiene basics, and hospitality projects.",
+      "subjects": [
+        "General Science",
+        "Business Studies",
+        "English"
+      ],
+      "skills": [
+        "Teamwork",
+        "Communication",
+        "Safety awareness"
+      ],
+      "interests": [
+        "Helping People",
+        "Management",
+        "Creativity"
+      ],
+      "next_steps": [
+        "Ask about supervised school or community hospitality activities",
+        "Plan a mock event budget and a hygiene checklist"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-built-environment",
+      "title": "Built environment and drawing foundation",
+      "field": "Architecture & Construction",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Practice scale, space planning, and visual explanations for buildings and public spaces.",
+      "subjects": [
+        "Mathematics",
+        "Arts & Design",
+        "Physics"
+      ],
+      "skills": [
+        "Technical Drawing",
+        "CAD / Design",
+        "Design"
+      ],
+      "interests": [
+        "Built environment",
+        "Design",
+        "How things work"
+      ],
+      "next_steps": [
+        "Draw a room to scale and explain one accessibility design choice",
+        "Compare beginner design and technical education options"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-dae-exploration",
+      "title": "Matric to DAE study route",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "route_type": "Diploma",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Compare Pakistan Diploma of Associate Engineering options in areas such as civil, electrical, mechanical, and computing technology.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "Computer Science"
+      ],
+      "skills": [
+        "Technical Drawing",
+        "Problem Solving",
+        "Safety awareness"
+      ],
+      "interests": [
+        "How things work",
+        "Technology",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Compare local DAE disciplines through NAVTTC and the relevant technical education board",
+        "Ask the institute about admissions and practical facilities"
+      ],
+      "education_requirement": "Confirm the institute's SSC or equivalent subject, age and entry requirements for your chosen DAE discipline.",
+      "considerations": ["Compare the DAE discipline's practical training and further-study options with Inter-Tech and academic Intermediate."],
+      "source": "navttc_dae"
+    },
+    {
+      "id": "school-matric-tech",
+      "title": "Matric-Tech vocational exploration",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "route_type": "Technical secondary",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Explore technical subjects within secondary schooling in places where the Matric-Tech programme is available.",
+      "subjects": [
+        "General Science",
+        "Mathematics",
+        "Computer Science"
+      ],
+      "skills": [
+        "Problem Solving",
+        "Safety awareness",
+        "Communication"
+      ],
+      "interests": [
+        "How things work",
+        "Technology",
+        "Creativity"
+      ],
+      "next_steps": [
+        "Review NAVTTC's Matric-Tech information",
+        "Ask your school about programmes and supervised practical activities available locally"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "navttc_matric"
+    },
+    {
+      "id": "school-cbse-skill-subjects",
+      "title": "Secondary skill education exploration",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["IN"],
+      "description": "Compare skill education options listed by CBSE and find subjects your school actually offers.",
+      "subjects": [
+        "Computer Science",
+        "Mathematics",
+        "General Science"
+      ],
+      "skills": [
+        "Communication",
+        "Problem Solving",
+        "Teamwork"
+      ],
+      "interests": [
+        "Technology",
+        "Designing solutions",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Review the CBSE skill education curriculum for your class",
+        "Compare practical learning and subject options with your school"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "cbse"
+    },
+    {
+      "id": "school-vet-au",
+      "title": "Secondary school VET exploration",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["AU"],
+      "description": "Explore combining school study in Australia with vocational learning in a trade or service area.",
+      "subjects": [
+        "Mathematics",
+        "English",
+        "General Science"
+      ],
+      "skills": [
+        "Teamwork",
+        "Safety awareness",
+        "Communication"
+      ],
+      "interests": [
+        "How things work",
+        "Helping People",
+        "Technology"
+      ],
+      "next_steps": [
+        "Ask your school careers adviser about local secondary VET delivery",
+        "Compare travel, timetable, and supervision arrangements"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "au_vet"
+    },
+    {
+      "id": "school-language-services",
+      "title": "Writing and language skills foundation",
+      "field": "Media & Communication",
+      "kind": "pathway",
+      "stages": ["school"],
+      "countries": ["global"],
+      "description": "Explore explaining ideas clearly across audiences through editing, translation practice, or school media.",
+      "subjects": [
+        "English",
+        "Urdu",
+        "History",
+        "Social Studies"
+      ],
+      "skills": [
+        "Writing",
+        "Communication",
+        "Presentation"
+      ],
+      "interests": [
+        "Reading & writing",
+        "Storytelling",
+        "Society & culture"
+      ],
+      "next_steps": [
+        "Write two short versions of a club announcement for different audiences",
+        "Check local language, humanities, or media subject options"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "school-intermediate-pk",
+      "title": "Matric to Intermediate study planning",
+      "field": "Education",
+      "kind": "pathway",
+      "route_type": "Intermediate",
+      "stages": ["school"],
+      "countries": ["PK"],
+      "description": "Compare the Intermediate subject groups offered by your board and college, focusing on the subjects you want to build on.",
+      "subjects": [
+        "Mathematics",
+        "English",
+        "Computer Science",
+        "Biology",
+        "Business Studies"
+      ],
+      "skills": [
+        "Research",
+        "Communication",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Research",
+        "Problem Solving",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Compare official prospectuses for local Intermediate colleges",
+        "Ask about subject combinations, equivalence if relevant, and progression routes"
+      ],
+      "education_requirement": "Secondary-school exploration. Check local subject choices and course entry requirements.",
+      "source": "ibcc"
+    },
+    {
+      "id": "senior-illustration-visual-communication",
+      "title": "Illustration and visual communication study route",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Compare illustration, visual communication, and graphic design study through portfolio experiments in layout, typography, and storytelling.",
+      "subjects": [
+        "Arts & Design",
+        "English",
+        "Computer Science"
+      ],
+      "skills": [
+        "Design",
+        "Portfolio building",
+        "Creative tools",
+        "Presentation"
+      ],
+      "interests": [
+        "Illustration",
+        "Visual storytelling",
+        "Design",
+        "Creativity"
+      ],
+      "next_steps": [
+        "Create two illustrated layouts for the same message",
+        "Compare application portfolios and project options across local providers"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "bls_graphic"
+    },
+    {
+      "id": "senior-community-development",
+      "title": "Community development and public service study route",
+      "field": "Humanities & Social Impact",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Explore studies that combine public services, community development, and support for people navigating local organizations.",
+      "subjects": [
+        "English",
+        "History",
+        "Economics",
+        "Business Studies"
+      ],
+      "skills": [
+        "Research",
+        "Communication",
+        "Critical Thinking",
+        "Presentation"
+      ],
+      "interests": [
+        "Social impact",
+        "Helping People",
+        "Society & culture",
+        "Justice & policy"
+      ],
+      "next_steps": [
+        "Create a directory of public services for a fictional newcomer",
+        "Compare community studies, public administration, and service learning options"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "bls_social"
+    },
+    {
+      "id": "senior-engineering-entry",
+      "title": "Engineering programme preparation",
+      "field": "Engineering",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Prepare for study in areas such as materials, energy, manufacturing, or transport engineering.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "Chemistry"
+      ],
+      "skills": [
+        "Applied Mathematics",
+        "Technical Drawing",
+        "CAD / Design"
+      ],
+      "interests": [
+        "How things work",
+        "Mathematics",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Compare programme entry subjects and project opportunities",
+        "Build a small testable design and keep measurements"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-computing-entry",
+      "title": "Computing and information systems study route",
+      "field": "Technology",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Compare computing, information systems, network support, and software development study routes.",
+      "subjects": [
+        "Computer Science",
+        "Mathematics",
+        "Statistics"
+      ],
+      "skills": [
+        "Programming",
+        "Web Development",
+        "Database"
+      ],
+      "interests": [
+        "Software & apps",
+        "Digital products",
+        "Cybersecurity"
+      ],
+      "next_steps": [
+        "Try one programming project and one network simulation",
+        "Compare accredited programmes and foundation options locally"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-health-allied-entry",
+      "title": "Allied health study exploration",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Compare supervised training paths in areas such as imaging, rehabilitation, clinical support, or health records.",
+      "subjects": [
+        "Biology",
+        "Chemistry",
+        "Physics"
+      ],
+      "skills": [
+        "Scientific research",
+        "Data recording",
+        "Ethics"
+      ],
+      "interests": [
+        "Biology & health",
+        "Helping People",
+        "Science"
+      ],
+      "next_steps": [
+        "Compare the relevant regulator and institutions for two professions",
+        "Ask about clinical placement and course prerequisites"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-food-agriculture-entry",
+      "title": "Food technology and agriculture study route",
+      "field": "Environment & Agriculture",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Explore food quality, crop science, processing, and agricultural technology as related study choices.",
+      "subjects": [
+        "Biology",
+        "Chemistry",
+        "Mathematics"
+      ],
+      "skills": [
+        "Scientific research",
+        "Data recording",
+        "Problem Solving"
+      ],
+      "interests": [
+        "Science",
+        "Sustainability",
+        "Research"
+      ],
+      "next_steps": [
+        "Compare local agriculture and food technology programmes",
+        "Keep a small food-waste or plant growth observation log"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-finance-logistics-entry",
+      "title": "Commerce, finance and logistics study route",
+      "field": "Business",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Compare business studies that lead toward finance operations, procurement, inventory, or supply chain work.",
+      "subjects": [
+        "Economics",
+        "Business Studies",
+        "Statistics",
+        "Mathematics"
+      ],
+      "skills": [
+        "Excel",
+        "Financial literacy",
+        "Project Management"
+      ],
+      "interests": [
+        "Finance",
+        "Management",
+        "Entrepreneurship"
+      ],
+      "next_steps": [
+        "Build an inventory or budget spreadsheet",
+        "Compare business and logistics programmes with internships or placements"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-creative-portfolio",
+      "title": "Creative production portfolio route",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Build entry-level creative samples for design, animation, audio, publishing, or visual media training.",
+      "subjects": [
+        "Arts & Design",
+        "English",
+        "Computer Science"
+      ],
+      "skills": [
+        "Portfolio building",
+        "Design",
+        "Content creation"
+      ],
+      "interests": [
+        "Visual storytelling",
+        "Media",
+        "Creativity"
+      ],
+      "next_steps": [
+        "Compare portfolio requirements for two training routes",
+        "Finish a small brief and explain how you revised it"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-public-service",
+      "title": "Public policy and community studies route",
+      "field": "Humanities & Social Impact",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Compare studies related to public service, development work, social research, or community projects.",
+      "subjects": [
+        "English",
+        "History",
+        "Economics",
+        "Social Studies"
+      ],
+      "skills": [
+        "Research",
+        "Presentation",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Justice & policy",
+        "Social impact",
+        "Society & culture"
+      ],
+      "next_steps": [
+        "Read an introductory local policy brief",
+        "Compare undergraduate, further education, or community volunteering routes"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-law-library",
+      "title": "Law, libraries and information studies exploration",
+      "field": "Humanities & Social Impact",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Explore pathways that involve detailed reading, reliable sources, evidence handling, and public-facing information.",
+      "subjects": [
+        "English",
+        "History",
+        "Economics"
+      ],
+      "skills": [
+        "Research",
+        "Writing",
+        "Ethics"
+      ],
+      "interests": [
+        "Reading & writing",
+        "Justice & policy",
+        "Research"
+      ],
+      "next_steps": [
+        "Compare local legal studies and information studies programmes",
+        "Write a one-page briefing using three credible references"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-spatial-design",
+      "title": "Spatial design and planning preparation",
+      "field": "Architecture & Construction",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Explore sustainable buildings, landscape design, and urban planning through an introductory spatial project.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "Arts & Design",
+        "Geography"
+      ],
+      "skills": [
+        "Technical Drawing",
+        "CAD / Design",
+        "Presentation"
+      ],
+      "interests": [
+        "Built environment",
+        "Sustainability",
+        "Design"
+      ],
+      "next_steps": [
+        "Map one street or public space and review how people use it",
+        "Check subject and portfolio expectations for local programmes"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-data-statistics",
+      "title": "Statistics and data studies preparation",
+      "field": "Data",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Explore quantitative study routes through practical summaries of non-personal data.",
+      "subjects": [
+        "Mathematics",
+        "Statistics",
+        "Economics",
+        "Computer Science"
+      ],
+      "skills": [
+        "Excel",
+        "Data Analysis",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Mathematics",
+        "Data & AI",
+        "Research"
+      ],
+      "next_steps": [
+        "Summarize a public dataset with a chart and a short interpretation",
+        "Compare statistics, economics, and data programmes"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-event-tourism",
+      "title": "Tourism and events study route",
+      "field": "Hospitality & Tourism",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["global"],
+      "description": "Explore the logistics, customer communication, and planning behind visitor experiences and small events.",
+      "subjects": [
+        "English",
+        "Geography",
+        "Business Studies"
+      ],
+      "skills": [
+        "Communication",
+        "Teamwork",
+        "Project Management"
+      ],
+      "interests": [
+        "Helping People",
+        "Management",
+        "Communication"
+      ],
+      "next_steps": [
+        "Create a small event or visitor itinerary budget",
+        "Compare hospitality and tourism training with supervised placements"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "isco"
+    },
+    {
+      "id": "senior-registered-apprenticeship-us",
+      "title": "Registered Apprenticeship exploration",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["US"],
+      "description": "Compare U.S. Registered Apprenticeship opportunities across several industries and check each sponsor's entry requirements.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "Business Studies"
+      ],
+      "skills": [
+        "Safety awareness",
+        "Problem Solving",
+        "Communication"
+      ],
+      "interests": [
+        "How things work",
+        "Technology",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Browse official apprenticeship opportunities by industry",
+        "Compare individual sponsor requirements and training structure"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "us_apprentice"
+    },
+    {
+      "id": "senior-apprenticeship-gb",
+      "title": "Apprenticeship exploration in England",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["GB"],
+      "description": "Compare industry apprenticeship programmes listed for England and their local advertised requirements.",
+      "subjects": [
+        "English",
+        "Mathematics",
+        "Business Studies"
+      ],
+      "skills": [
+        "Teamwork",
+        "Communication",
+        "Problem Solving"
+      ],
+      "interests": [
+        "How things work",
+        "Technology",
+        "Management"
+      ],
+      "next_steps": [
+        "Use the official apprenticeship portal to compare programmes",
+        "Check whether the location, training level, and employer criteria fit"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "england_apprentice"
+    },
+    {
+      "id": "senior-apprenticeship-ca",
+      "title": "Provincial skilled trades training exploration",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["senior_secondary"],
+      "countries": ["CA"],
+      "description": "Explore apprenticeship routes in Canada and check how trade certification works in your province or territory.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "English"
+      ],
+      "skills": [
+        "Technical Drawing",
+        "Safety awareness",
+        "Teamwork"
+      ],
+      "interests": [
+        "How things work",
+        "Designing solutions",
+        "Technology"
+      ],
+      "next_steps": [
+        "Check trades and apprenticeship authorities in your province or territory",
+        "Talk to a local programme or employer about entry and sponsorship"
+      ],
+      "education_requirement": "Senior-secondary preparation. Check the provider's entry requirements before applying.",
+      "source": "canada_apprentice"
+    },
+    {
+      "id": "diploma-mechanical-fitting",
+      "title": "Mechanical fitting and equipment maintenance pathway",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore alignment, inspection, and supervised servicing of mechanical components and production equipment.",
+      "subjects": [
+        "Workshop Practice",
+        "Technical Drawing",
+        "Applied Mathematics",
+        "Applied Physics"
+      ],
+      "skills": [
+        "Equipment maintenance",
+        "Safety awareness",
+        "Technical Drawing",
+        "Problem Solving"
+      ],
+      "interests": [
+        "Mechanical systems",
+        "How things work",
+        "Designing solutions",
+        "Technology"
+      ],
+      "next_steps": [
+        "Make an inspection and lubrication checklist for a workshop training model",
+        "Compare supervised mechanical maintenance placements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "bls_millwright"
+    },
+    {
+      "id": "diploma-electrical-installation",
+      "title": "Electrical and electronic equipment installation pathway",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore supervised setup, testing, and troubleshooting of electrical and electronic equipment.",
+      "subjects": [
+        "Electrical Fundamentals",
+        "Workshop Practice",
+        "Applied Physics",
+        "Technical Drawing"
+      ],
+      "skills": [
+        "Equipment maintenance",
+        "Safety awareness",
+        "Problem Solving",
+        "Data recording"
+      ],
+      "interests": [
+        "Electrical systems",
+        "How things work",
+        "Technology",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Label components and document diagnostics on a low-voltage training unit with an instructor",
+        "Check local certification and supervision requirements for installation work"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "bls_electronics"
+    },
+    {
+      "id": "diploma-guest-services",
+      "title": "Hospitality guest services operations pathway",
+      "field": "Hospitality & Tourism",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Practice supervised reservation workflows, guest communications, and everyday lodging service coordination.",
+      "subjects": [
+        "Communication",
+        "Computer Applications",
+        "Project Work",
+        "Applied Mathematics"
+      ],
+      "skills": [
+        "Communication",
+        "Teamwork",
+        "Excel",
+        "Data recording"
+      ],
+      "interests": [
+        "Hospitality",
+        "Helping People",
+        "Management",
+        "Communication"
+      ],
+      "next_steps": [
+        "Track reservations and common guest requests for a fictional hotel",
+        "Compare supervised hospitality placements and their customer-service training"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "bls_lodging"
+    },
+    {
+      "id": "diploma-automation-maintenance",
+      "title": "Automation maintenance technician pathway",
+      "field": "Engineering",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Prepare for supervised troubleshooting of sensors, industrial controls, and automated equipment.",
+      "subjects": [
+        "Electrical Fundamentals",
+        "Applied Mathematics",
+        "Workshop Practice",
+        "Project Work"
+      ],
+      "skills": [
+        "Safety awareness",
+        "Technical Drawing",
+        "Problem Solving",
+        "Sensor testing"
+      ],
+      "interests": [
+        "How things work",
+        "Technology",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Make a fault log for a lab-scale control circuit",
+        "Look for supervised PLC or industrial maintenance placements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-cad-bim",
+      "title": "CAD and BIM technician pathway",
+      "field": "Architecture & Construction",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Translate marked-up plans into technical drawings and basic building information models.",
+      "subjects": [
+        "Technical Drawing",
+        "Applied Mathematics",
+        "Computer Applications",
+        "Project Work"
+      ],
+      "skills": [
+        "CAD / Design",
+        "Technical Drawing",
+        "Attention to detail",
+        "Communication"
+      ],
+      "interests": [
+        "Built environment",
+        "Design",
+        "Mathematics"
+      ],
+      "next_steps": [
+        "Create a drawing set for a small model project",
+        "Compare junior drafting and BIM placement requirements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-water-quality",
+      "title": "Water quality sampling technician pathway",
+      "field": "Environment & Agriculture",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore field sampling, test recordkeeping, and supervised monitoring of water or wastewater systems.",
+      "subjects": [
+        "Applied Mathematics",
+        "Project Work",
+        "Communication",
+        "Chemistry"
+      ],
+      "skills": [
+        "Data recording",
+        "Safety awareness",
+        "Sampling",
+        "Excel"
+      ],
+      "interests": [
+        "Sustainability",
+        "Science",
+        "Research"
+      ],
+      "next_steps": [
+        "Learn the basics of sample identification and chain of custody",
+        "Ask a local utility or laboratory about supervised placements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-hvac",
+      "title": "Refrigeration and HVAC service technician pathway",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Prepare for supervised diagnostics and maintenance of cooling, refrigeration, and air-handling equipment.",
+      "subjects": [
+        "Workshop Practice",
+        "Electrical Fundamentals",
+        "Applied Physics",
+        "Technical Drawing"
+      ],
+      "skills": [
+        "Safety awareness",
+        "Problem Solving",
+        "Technical Drawing",
+        "Equipment maintenance"
+      ],
+      "interests": [
+        "How things work",
+        "Technology",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Build a preventive maintenance checklist for a training unit",
+        "Check local refrigerant handling and electrical certification rules"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-cnc",
+      "title": "CNC machining and inspection technician pathway",
+      "field": "Engineering",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore how technical drawings, computer-controlled manufacturing, and measurement fit together on a production floor.",
+      "subjects": [
+        "Technical Drawing",
+        "Applied Mathematics",
+        "Workshop Practice",
+        "Computer Applications"
+      ],
+      "skills": [
+        "CAD / Design",
+        "Safety awareness",
+        "Technical Drawing",
+        "Quality control"
+      ],
+      "interests": [
+        "How things work",
+        "Mathematics",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Model a simple part and produce an inspection sheet",
+        "Ask about supervised machining and measurement placements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-solar",
+      "title": "Solar installation and maintenance trainee pathway",
+      "field": "Energy & Utilities",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Prepare for supervised work on equipment layout, basic system checks, and maintenance records for solar installations.",
+      "subjects": [
+        "Electrical Fundamentals",
+        "Applied Physics",
+        "Technical Drawing",
+        "Workshop Practice"
+      ],
+      "skills": [
+        "Safety awareness",
+        "Technical Drawing",
+        "Problem Solving",
+        "Data recording"
+      ],
+      "interests": [
+        "Sustainability",
+        "How things work",
+        "Technology"
+      ],
+      "next_steps": [
+        "Compare relevant electrical safety training requirements",
+        "Sketch a low-voltage training setup with an instructor"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-av-support",
+      "title": "Audiovisual and broadcast support technician pathway",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Support event and production teams by setting up sound, playback, and signal equipment under supervision.",
+      "subjects": [
+        "Electrical Fundamentals",
+        "Computer Applications",
+        "Project Work",
+        "Communication"
+      ],
+      "skills": [
+        "Problem Solving",
+        "Creative tools",
+        "Teamwork",
+        "Equipment maintenance"
+      ],
+      "interests": [
+        "Media",
+        "Visual storytelling",
+        "Technology"
+      ],
+      "next_steps": [
+        "Make a signal-flow diagram and run an equipment checklist",
+        "Look for a school, studio, or venue production placement"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-it-support",
+      "title": "Network and IT support technician pathway",
+      "field": "Technology",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Build experience setting up devices, documenting faults, and supporting users and local networks.",
+      "subjects": [
+        "Computer Applications",
+        "Electrical Fundamentals",
+        "Communication",
+        "Project Work"
+      ],
+      "skills": [
+        "Problem Solving",
+        "Communication",
+        "Cybersecurity basics",
+        "Network troubleshooting"
+      ],
+      "interests": [
+        "Technology",
+        "Cybersecurity",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Set up a small test network and document two faults and fixes",
+        "Review junior support placements and their practical requirements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-health-records",
+      "title": "Health records and information support pathway",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore accurate data entry, record workflows, and confidentiality practices in supervised healthcare settings.",
+      "subjects": [
+        "Computer Applications",
+        "Communication",
+        "Applied Mathematics",
+        "Project Work"
+      ],
+      "skills": [
+        "Data recording",
+        "Ethics",
+        "Excel",
+        "Attention to detail"
+      ],
+      "interests": [
+        "Helping People",
+        "Biology & health",
+        "Technology"
+      ],
+      "next_steps": [
+        "Practice data quality checks using fictional records",
+        "Review local training and privacy requirements for health information roles"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-inventory",
+      "title": "Inventory systems and warehouse coordination pathway",
+      "field": "Business",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore stock movements, inventory checks, and warehouse system workflows in distribution or manufacturing.",
+      "subjects": [
+        "Computer Applications",
+        "Applied Mathematics",
+        "Communication",
+        "Project Work"
+      ],
+      "skills": [
+        "Excel",
+        "Data recording",
+        "Communication",
+        "Safety awareness"
+      ],
+      "interests": [
+        "Management",
+        "Problem Solving",
+        "Technology"
+      ],
+      "next_steps": [
+        "Build a sample stock reconciliation report",
+        "Ask about inventory control, dispatch, or distribution placements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-food-control",
+      "title": "Food production quality technician pathway",
+      "field": "Hospitality & Tourism",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Prepare for supervised checks related to food process records, sanitation, and product consistency.",
+      "subjects": [
+        "Workshop Practice",
+        "Project Work",
+        "Applied Mathematics",
+        "Communication",
+        "Chemistry"
+      ],
+      "skills": [
+        "Quality control",
+        "Safety awareness",
+        "Data recording",
+        "Teamwork"
+      ],
+      "interests": [
+        "Science",
+        "How things work",
+        "Management"
+      ],
+      "next_steps": [
+        "Draft a food production quality record using fictional data",
+        "Compare local food safety training and supervised placements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-fashion-production",
+      "title": "Garment pattern and production technician pathway",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore garment samples, pattern preparation, sizing checks, and production documentation.",
+      "subjects": [
+        "Technical Drawing",
+        "Workshop Practice",
+        "Project Work",
+        "Applied Mathematics"
+      ],
+      "skills": [
+        "Technical Drawing",
+        "Design",
+        "Quality control",
+        "Portfolio building"
+      ],
+      "interests": [
+        "Design",
+        "Creativity",
+        "How things work"
+      ],
+      "next_steps": [
+        "Build a small pattern and document fit changes",
+        "Compare garment production, pattern cutting, or sampling placements"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "isco"
+    },
+    {
+      "id": "diploma-gis-survey",
+      "title": "Surveying and GIS technician pathway",
+      "field": "Architecture & Construction",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["global"],
+      "description": "Explore field measurements, map editing, and the quality checks that support land or infrastructure surveys.",
+      "subjects": [
+        "Technical Drawing",
+        "Applied Mathematics",
+        "Computer Applications",
+        "Project Work"
+      ],
+      "skills": [
+        "GIS",
+        "Data recording",
+        "Technical Drawing",
+        "Attention to detail"
+      ],
+      "interests": [
+        "Built environment",
+        "Mathematics",
+        "Technology"
+      ],
+      "next_steps": [
+        "Map a small area with public data and record coordinate assumptions",
+        "Ask a surveying office about supervised field experience"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "onet_gis"
+    },
+    {
+      "id": "diploma-dae-drone",
+      "title": "DAE drone application technology progression",
+      "field": "Engineering",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["PK"],
+      "description": "Explore field-support, maintenance, mapping, and data-handling options related to Pakistan's drone technology curriculum.",
+      "subjects": [
+        "Computer Applications",
+        "Electrical Fundamentals",
+        "Applied Physics",
+        "Project Work"
+      ],
+      "skills": [
+        "Safety awareness",
+        "Data recording",
+        "CAD / Design",
+        "Problem Solving"
+      ],
+      "interests": [
+        "Technology",
+        "How things work",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Review the NAVTTC DAE drone technology curriculum",
+        "Check civil aviation rules and approved supervised training before any flights"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "navttc_dae"
+    },
+    {
+      "id": "diploma-dae-footwear",
+      "title": "DAE footwear manufacturing progression",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["diploma"],
+      "countries": ["PK"],
+      "description": "Explore footwear sampling, materials, cutting, assembly, and production quality work connected to technical training in Pakistan.",
+      "subjects": [
+        "Technical Drawing",
+        "Workshop Practice",
+        "Applied Mathematics",
+        "Project Work"
+      ],
+      "skills": [
+        "Design",
+        "Technical Drawing",
+        "Quality control",
+        "Safety awareness"
+      ],
+      "interests": [
+        "Design",
+        "How things work",
+        "Creativity"
+      ],
+      "next_steps": [
+        "Review NAVTTC's footwear technology curriculum",
+        "Ask local manufacturers about workshop placements and production roles"
+      ],
+      "education_requirement": "Relevant vocational or technical study and supervised practice. Check employer and licensing requirements locally.",
+      "source": "navttc_dae"
+    },
+    {
+      "id": "undergrad-digital-archives",
+      "title": "Digital archives and preservation preparation",
+      "field": "Education",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explore supervised work organizing digital archives, creating metadata, cataloging collections, and checking digital preservation workflows.",
+      "subjects": [
+        "Research Methods",
+        "Communication",
+        "Data Analysis",
+        "Design"
+      ],
+      "skills": [
+        "Metadata",
+        "Cataloging",
+        "Digital preservation",
+        "Research"
+      ],
+      "interests": [
+        "Digital Archives",
+        "Preservation",
+        "Society & culture",
+        "Reading & writing"
+      ],
+      "next_steps": [
+        "Describe a small public-domain collection with metadata and a preservation checklist",
+        "Compare archive internships and accredited postgraduate archival study where required"
+      ],
+      "education_requirement": "Bachelor-level preparation and supervised placements. Professional archivist posts may require postgraduate archival or library studies and experience, depending on the employer and country.",
+      "source": "bls_archives"
+    },
+    {
+      "id": "undergrad-software-development",
+      "title": "Software development",
+      "field": "Technology",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Design, implement, and maintain applications that meet user requirements and integrate with data and other systems.",
+      "subjects": [
+        "Programming",
+        "Mathematics",
+        "Project Management",
+        "Design"
+      ],
+      "skills": [
+        "Programming",
+        "Web Development",
+        "Database",
+        "SQL",
+        "Python"
+      ],
+      "interests": [
+        "Software & apps",
+        "Digital products",
+        "Problem Solving",
+        "Technology"
+      ],
+      "next_steps": [
+        "Build and test a small working application with realistic requirements",
+        "Compare junior development and internship requirements in the platform you used"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "bls_software"
+    },
+    {
+      "id": "undergrad-public-service-support",
+      "title": "Community services and outreach coordinator pathway",
+      "field": "Humanities & Social Impact",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explore supervised roles that connect people with services, coordinate outreach, and document programme activities.",
+      "subjects": [
+        "Communication",
+        "Research Methods",
+        "Project Management",
+        "Data Analysis"
+      ],
+      "skills": [
+        "Communication",
+        "Research",
+        "Teamwork",
+        "Ethics"
+      ],
+      "interests": [
+        "Helping People",
+        "Social impact",
+        "Society & culture",
+        "Communication"
+      ],
+      "next_steps": [
+        "Map publicly available referral options for a fictional client situation",
+        "Compare outreach positions and their local training, safeguarding, and supervision requirements"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "bls_social"
+    },
+    {
+      "id": "undergrad-events-operations",
+      "title": "Conference and events operations planner pathway",
+      "field": "Hospitality & Tourism",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explore venue coordination, supplier schedules, accessible guest logistics, and budgets for events.",
+      "subjects": [
+        "Project Management",
+        "Communication",
+        "Finance & Economics",
+        "Design"
+      ],
+      "skills": [
+        "Project Management",
+        "Excel",
+        "Communication",
+        "Presentation"
+      ],
+      "interests": [
+        "Hospitality",
+        "Management",
+        "Helping People",
+        "Creativity"
+      ],
+      "next_steps": [
+        "Prepare a venue comparison and operational plan for a fictional conference",
+        "Compare planning and venue operations internships or placements"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "bls_events"
+    },
+    {
+      "id": "undergrad-reliability-engineering",
+      "title": "Reliability engineering analyst pathway",
+      "field": "Engineering",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explore equipment performance, root-cause investigation, and preventive maintenance planning for engineering teams.",
+      "subjects": [
+        "Mathematics",
+        "Data Analysis",
+        "Project Management",
+        "Research Methods"
+      ],
+      "skills": [
+        "Applied Mathematics",
+        "Data Analysis",
+        "Problem Solving",
+        "Technical Drawing"
+      ],
+      "interests": [
+        "Engineering",
+        "How things work",
+        "Designing solutions"
+      ],
+      "next_steps": [
+        "Analyze a sample equipment fault log and document a risk-reduction proposal",
+        "Compare internships or junior roles in reliability, testing, and maintenance"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-legal-operations",
+      "title": "Legal operations support pathway",
+      "field": "Law & Public Services",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explore research, document workflows, and process improvement that support legal or compliance teams.",
+      "subjects": [
+        "Research Methods",
+        "Communication",
+        "Project Management",
+        "Data Analysis"
+      ],
+      "skills": [
+        "Legal writing",
+        "Research",
+        "Ethics",
+        "Data documentation"
+      ],
+      "interests": [
+        "Law",
+        "Justice & policy",
+        "Reading & writing"
+      ],
+      "next_steps": [
+        "Create a workflow and fictional case document index",
+        "Ask local employers which support roles and credentials apply"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-gis-analyst",
+      "title": "Geospatial data analyst",
+      "field": "Data",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Use spatial data to explain patterns in transport, environmental change, or the provision of services.",
+      "subjects": [
+        "Programming",
+        "Data Analysis",
+        "Research Methods",
+        "Mathematics",
+        "Geography"
+      ],
+      "skills": [
+        "GIS",
+        "Data Analysis",
+        "SQL",
+        "Python"
+      ],
+      "interests": [
+        "Sustainability",
+        "Research",
+        "Data & AI"
+      ],
+      "next_steps": [
+        "Build a small spatial analysis using public data and document its limits",
+        "Compare junior roles in utilities, planning, and environmental organizations"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "onet_gis"
+    },
+    {
+      "id": "undergrad-software-quality",
+      "title": "Software quality assurance analyst",
+      "field": "Technology",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Design tests and investigate defects to make software releases more reliable and usable.",
+      "subjects": [
+        "Programming",
+        "Data Analysis",
+        "Communication",
+        "Project Management"
+      ],
+      "skills": [
+        "Programming",
+        "Problem Solving",
+        "SQL",
+        "Test design"
+      ],
+      "interests": [
+        "Software & apps",
+        "Digital products",
+        "Problem Solving"
+      ],
+      "next_steps": [
+        "Create test cases and defect reports for a small public application",
+        "Automate one repeatable test and document coverage"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-accessibility",
+      "title": "Digital accessibility specialist",
+      "field": "Design & Media",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Evaluate and improve the ability of people with disabilities to use websites and digital products.",
+      "subjects": [
+        "Design",
+        "Programming",
+        "Communication",
+        "Research Methods"
+      ],
+      "skills": [
+        "Web Development",
+        "User research",
+        "Accessibility testing",
+        "Communication"
+      ],
+      "interests": [
+        "User experience",
+        "Social impact",
+        "Digital products"
+      ],
+      "next_steps": [
+        "Audit a public demo using accessibility guidance and keyboard navigation",
+        "Show how you fixed and retested one issue"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "w3c_accessibility"
+    },
+    {
+      "id": "undergrad-data-steward",
+      "title": "Data stewardship analyst",
+      "field": "Data",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Document datasets, monitor quality, and help teams manage how non-personal and sensitive information is used.",
+      "subjects": [
+        "Data Analysis",
+        "Programming",
+        "Research Methods",
+        "Project Management"
+      ],
+      "skills": [
+        "SQL",
+        "Data Analysis",
+        "Data documentation",
+        "Ethics"
+      ],
+      "interests": [
+        "Data & AI",
+        "Research",
+        "Problem Solving"
+      ],
+      "next_steps": [
+        "Create a data dictionary and quality checks for a public dataset",
+        "Compare roles in business intelligence, research operations, and data governance"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-industrial-design",
+      "title": "Industrial design technologist",
+      "field": "Design & Media",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Develop prototypes and technical concepts for products with attention to user needs, materials, and manufacture.",
+      "subjects": [
+        "Design",
+        "Project Management",
+        "Mathematics",
+        "Research Methods"
+      ],
+      "skills": [
+        "CAD / Design",
+        "Technical Drawing",
+        "User research",
+        "Portfolio building"
+      ],
+      "interests": [
+        "Design",
+        "Creativity",
+        "How things work"
+      ],
+      "next_steps": [
+        "Build and test a simple prototype around a user need",
+        "Show sketches, material choices, and revised design decisions in a portfolio"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-environmental-monitoring",
+      "title": "Environmental monitoring analyst",
+      "field": "Environment & Agriculture",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Analyze measurements and help teams document changing air, water, land, or habitat conditions.",
+      "subjects": [
+        "Research Methods",
+        "Data Analysis",
+        "Mathematics",
+        "Project Management"
+      ],
+      "skills": [
+        "Scientific research",
+        "Data recording",
+        "GIS",
+        "Data Analysis"
+      ],
+      "interests": [
+        "Sustainability",
+        "Science",
+        "Research"
+      ],
+      "next_steps": [
+        "Analyze a public environmental dataset and explain the sampling limitations",
+        "Compare junior monitoring roles and required field skills"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-precision-agriculture",
+      "title": "Precision agriculture specialist",
+      "field": "Environment & Agriculture",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Use maps, sensor readings, and field records to support decisions about crop production and resource use.",
+      "subjects": [
+        "Data Analysis",
+        "Mathematics",
+        "Research Methods",
+        "Programming"
+      ],
+      "skills": [
+        "GIS",
+        "Data Analysis",
+        "Scientific research",
+        "Communication"
+      ],
+      "interests": [
+        "Sustainability",
+        "Technology",
+        "Science"
+      ],
+      "next_steps": [
+        "Compare public imagery and field records for one crop question",
+        "Document measurement limitations and ask about agricultural internships"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-health-informatics",
+      "title": "Health informatics analyst",
+      "field": "Health & Science",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Support health information systems, reporting, data quality, and workflow reviews using appropriate privacy controls.",
+      "subjects": [
+        "Data Analysis",
+        "Research Methods",
+        "Programming",
+        "Communication"
+      ],
+      "skills": [
+        "SQL",
+        "Data Analysis",
+        "Ethics",
+        "Communication"
+      ],
+      "interests": [
+        "Biology & health",
+        "Data & AI",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Design a fictional clinic dashboard and document privacy assumptions",
+        "Compare junior digital health and health information postings"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-clinical-research",
+      "title": "Clinical research coordinator pathway",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explore supervised study coordination, protocol tracking, and accurate documentation in research settings.",
+      "subjects": [
+        "Research Methods",
+        "Data Analysis",
+        "Communication",
+        "Project Management"
+      ],
+      "skills": [
+        "Scientific research",
+        "Data recording",
+        "Ethics",
+        "Project Management"
+      ],
+      "interests": [
+        "Biology & health",
+        "Research",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Work through a fictional study coordination brief",
+        "Compare entry roles and required research ethics and oversight training"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-technical-writer",
+      "title": "Technical writer",
+      "field": "Media & Communication",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explain technical information through instructions, knowledge bases, and product documentation.",
+      "subjects": [
+        "Communication",
+        "Programming",
+        "Design",
+        "Research Methods"
+      ],
+      "skills": [
+        "Writing",
+        "Communication",
+        "Research",
+        "Technical documentation"
+      ],
+      "interests": [
+        "Reading & writing",
+        "Storytelling",
+        "Technology"
+      ],
+      "next_steps": [
+        "Write and user-test a quick-start guide for an open tool",
+        "Revise the guide based on the test and show both versions"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-instructional-design",
+      "title": "Learning experience designer",
+      "field": "Education",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Design learning activities and materials around learner needs and measure whether they support the intended outcomes.",
+      "subjects": [
+        "Design",
+        "Research Methods",
+        "Communication",
+        "Project Management"
+      ],
+      "skills": [
+        "Lesson planning",
+        "User research",
+        "Creative tools",
+        "Presentation"
+      ],
+      "interests": [
+        "Teaching",
+        "Creativity",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Prototype a short learning activity and ask a peer to try it",
+        "Compare instructional design portfolios and entry roles"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-procurement",
+      "title": "Procurement and supplier analyst",
+      "field": "Business",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Compare suppliers, purchasing data, and sourcing processes with attention to cost, quality, and risk.",
+      "subjects": [
+        "Finance & Economics",
+        "Data Analysis",
+        "Project Management",
+        "Communication"
+      ],
+      "skills": [
+        "Excel",
+        "Data Analysis",
+        "Financial literacy",
+        "Communication"
+      ],
+      "interests": [
+        "Management",
+        "Finance",
+        "Problem Solving"
+      ],
+      "next_steps": [
+        "Build a supplier comparison for a fictional purchasing brief",
+        "Compare entry roles in procurement, logistics, and vendor operations"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-fraud-operations",
+      "title": "Fraud operations analyst",
+      "field": "Business",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Review transaction or account patterns, document suspicious activity, and support clearly defined investigations.",
+      "subjects": [
+        "Data Analysis",
+        "Finance & Economics",
+        "Programming",
+        "Communication"
+      ],
+      "skills": [
+        "Excel",
+        "SQL",
+        "Critical Thinking",
+        "Data Analysis"
+      ],
+      "interests": [
+        "Finance",
+        "Research",
+        "Problem Solving"
+      ],
+      "next_steps": [
+        "Use fictional transactions to build a review report and explain false positives",
+        "Compare fraud operations and financial crime support postings"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-evaluation-associate",
+      "title": "Monitoring and evaluation associate",
+      "field": "Humanities & Social Impact",
+      "kind": "occupation",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Support public or community programmes by designing indicators and summarizing evidence about delivery and outcomes.",
+      "subjects": [
+        "Research Methods",
+        "Data Analysis",
+        "Communication",
+        "Project Management"
+      ],
+      "skills": [
+        "Research",
+        "Data Analysis",
+        "Presentation",
+        "Ethics"
+      ],
+      "interests": [
+        "Social impact",
+        "Research",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Write an evaluation framework for a fictional community programme",
+        "Compare research and monitoring roles in public and non-profit organizations"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-transport-planning",
+      "title": "Transport planning analyst pathway",
+      "field": "Architecture & Construction",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Study travel patterns and help evaluate infrastructure and public transport options.",
+      "subjects": [
+        "Data Analysis",
+        "Research Methods",
+        "Mathematics",
+        "Project Management"
+      ],
+      "skills": [
+        "GIS",
+        "Data Analysis",
+        "Communication",
+        "Technical Drawing"
+      ],
+      "interests": [
+        "Built environment",
+        "Sustainability",
+        "Mathematics"
+      ],
+      "next_steps": [
+        "Map public transit access using published schedule or route data",
+        "Compare junior roles and locally required planning credentials"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "undergrad-renewable-projects",
+      "title": "Renewable energy project analyst pathway",
+      "field": "Energy & Utilities",
+      "kind": "pathway",
+      "stages": ["undergraduate"],
+      "countries": ["global"],
+      "description": "Explore how technical estimates, project documentation, and energy performance fit together in renewable projects.",
+      "subjects": [
+        "Mathematics",
+        "Data Analysis",
+        "Project Management",
+        "Finance & Economics"
+      ],
+      "skills": [
+        "Applied Mathematics",
+        "Excel",
+        "Project Management",
+        "Data Analysis"
+      ],
+      "interests": [
+        "Sustainability",
+        "How things work",
+        "Management"
+      ],
+      "next_steps": [
+        "Make an energy yield and cost comparison using public assumptions",
+        "Compare entry roles in energy design and project development"
+      ],
+      "education_requirement": "Relevant undergraduate study and practical experience. Check role-specific education and credential requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-biostatistics",
+      "title": "Biostatistics specialist",
+      "field": "Health & Science",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Develop statistical analyses for health research and explain assumptions to research and clinical teams.",
+      "subjects": [
+        "Advanced Data Analysis",
+        "Research Methods",
+        "Specialisation Modules",
+        "Academic Writing"
+      ],
+      "skills": [
+        "Statistics",
+        "Data Analysis",
+        "Python",
+        "Scientific research"
+      ],
+      "interests": [
+        "Biology & health",
+        "Research",
+        "Mathematics"
+      ],
+      "next_steps": [
+        "Prepare a reproducible analysis with anonymized public health data",
+        "Compare postgraduate methods requirements and research team roles"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-health-economics",
+      "title": "Health economics evaluation specialist",
+      "field": "Health & Science",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Assess costs, outcomes, and trade-offs for health services and policy decisions.",
+      "subjects": [
+        "Advanced Data Analysis",
+        "Research Methods",
+        "Academic Writing",
+        "Specialisation Modules"
+      ],
+      "skills": [
+        "Data Analysis",
+        "Research",
+        "Financial literacy",
+        "Presentation"
+      ],
+      "interests": [
+        "Biology & health",
+        "Justice & policy",
+        "Research"
+      ],
+      "next_steps": [
+        "Review an open cost-effectiveness study and reproduce one clearly documented calculation",
+        "Compare roles in research, health services, and policy evaluation"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-climate-risk",
+      "title": "Climate risk analytics specialist",
+      "field": "Environment & Agriculture",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Assess exposure and vulnerability using environmental scenarios, geospatial evidence, and uncertainty estimates.",
+      "subjects": [
+        "Advanced Data Analysis",
+        "Research Methods",
+        "Specialisation Modules",
+        "Project Management"
+      ],
+      "skills": [
+        "GIS",
+        "Data Analysis",
+        "Scientific research",
+        "Data documentation"
+      ],
+      "interests": [
+        "Sustainability",
+        "Science",
+        "Research"
+      ],
+      "next_steps": [
+        "Build a small risk assessment with public hazard and exposure data",
+        "Explain uncertainty and compare climate risk roles in different sectors"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-operations-research",
+      "title": "Operations research specialist",
+      "field": "Data",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Use optimization and simulation to improve decisions under constraints in logistics, services, or resource allocation.",
+      "subjects": [
+        "Advanced Data Analysis",
+        "Research Methods",
+        "Specialisation Modules",
+        "Project Management"
+      ],
+      "skills": [
+        "Applied Mathematics",
+        "Python",
+        "Data Analysis",
+        "Statistics"
+      ],
+      "interests": [
+        "Mathematics",
+        "Problem Solving",
+        "Management"
+      ],
+      "next_steps": [
+        "Model a small constrained scheduling problem and compare solutions",
+        "Document assumptions and test sensitivity to inputs"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-ai-evaluation",
+      "title": "AI evaluation and assurance specialist",
+      "field": "Technology",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Evaluate model performance, failure patterns, and documentation against the needs of real users and organizations.",
+      "subjects": [
+        "Advanced Data Analysis",
+        "Research Methods",
+        "Specialisation Modules",
+        "Professional Practice"
+      ],
+      "skills": [
+        "Python",
+        "Statistics",
+        "Data Analysis",
+        "Ethics"
+      ],
+      "interests": [
+        "Data & AI",
+        "Research",
+        "Social impact"
+      ],
+      "next_steps": [
+        "Create an evaluation set with clear success criteria and consented or synthetic data",
+        "Record limitations and compare several evaluation methods"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-policy-evaluation",
+      "title": "Public policy evaluation specialist",
+      "field": "Humanities & Social Impact",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Design and review methods for estimating the effects and delivery of policies or public programmes.",
+      "subjects": [
+        "Research Methods",
+        "Advanced Data Analysis",
+        "Academic Writing",
+        "Project Management"
+      ],
+      "skills": [
+        "Research",
+        "Statistics",
+        "Data Analysis",
+        "Academic writing"
+      ],
+      "interests": [
+        "Justice & policy",
+        "Research",
+        "Social impact"
+      ],
+      "next_steps": [
+        "Write a short evaluation plan for a public programme",
+        "Review data availability, confounding, ethics, and dissemination plans"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-energy-systems",
+      "title": "Energy systems modelling specialist",
+      "field": "Energy & Utilities",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Compare power or energy system scenarios using demand, cost, reliability, and emissions assumptions.",
+      "subjects": [
+        "Advanced Data Analysis",
+        "Specialisation Modules",
+        "Research Methods",
+        "Project Management"
+      ],
+      "skills": [
+        "Applied Mathematics",
+        "Python",
+        "Data Analysis",
+        "Scientific research"
+      ],
+      "interests": [
+        "Sustainability",
+        "How things work",
+        "Mathematics"
+      ],
+      "next_steps": [
+        "Build a small reproducible energy scenario model",
+        "Compare assumptions with published datasets and technical literature"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-conservation",
+      "title": "Collections conservation research pathway",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Explore research-led preservation of cultural collections and materials through supervised training and documentation.",
+      "subjects": [
+        "Research Methods",
+        "Specialisation Modules",
+        "Academic Writing",
+        "Professional Practice"
+      ],
+      "skills": [
+        "Scientific research",
+        "Data recording",
+        "Documentation",
+        "Ethics"
+      ],
+      "interests": [
+        "Society & culture",
+        "Design",
+        "Research"
+      ],
+      "next_steps": [
+        "Compare accredited conservation study and supervised placements",
+        "Review open case studies on documenting condition and treatment decisions"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-learning-analytics",
+      "title": "Learning analytics specialist",
+      "field": "Education",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Analyze how people use learning activities while considering accessibility, privacy, and measurement quality.",
+      "subjects": [
+        "Advanced Data Analysis",
+        "Research Methods",
+        "Academic Writing",
+        "Professional Practice"
+      ],
+      "skills": [
+        "Data Analysis",
+        "Research",
+        "Lesson planning",
+        "Ethics"
+      ],
+      "interests": [
+        "Teaching",
+        "Data & AI",
+        "Social impact"
+      ],
+      "next_steps": [
+        "Design a study with aggregated or synthetic learning activity data",
+        "Review fairness, privacy, and practical impact of selected metrics"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-regulatory-affairs",
+      "title": "Regulatory affairs specialist pathway",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Explore roles that coordinate scientific evidence, technical documentation, and regulatory submission processes.",
+      "subjects": [
+        "Academic Writing",
+        "Professional Practice",
+        "Specialisation Modules",
+        "Project Management"
+      ],
+      "skills": [
+        "Scientific research",
+        "Writing",
+        "Ethics",
+        "Project Management"
+      ],
+      "interests": [
+        "Biology & health",
+        "Justice & policy",
+        "Research"
+      ],
+      "next_steps": [
+        "Compare regulator-issued guidance for one product category",
+        "Build a fictional evidence checklist and check local entry requirements"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-information-governance",
+      "title": "Information governance specialist",
+      "field": "Business",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Design processes that improve data accountability, retention, quality, and access across an organization.",
+      "subjects": [
+        "Professional Practice",
+        "Research Methods",
+        "Leadership",
+        "Project Management"
+      ],
+      "skills": [
+        "Data documentation",
+        "Ethics",
+        "Data Analysis",
+        "Communication"
+      ],
+      "interests": [
+        "Justice & policy",
+        "Technology",
+        "Management"
+      ],
+      "next_steps": [
+        "Draft a data lifecycle map and responsibility matrix for a fictional organization",
+        "Compare privacy, records, and governance responsibilities in local roles"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "postgrad-human-factors",
+      "title": "Human factors research specialist",
+      "field": "Engineering",
+      "kind": "occupation",
+      "stages": ["postgraduate"],
+      "countries": ["global"],
+      "description": "Study how people interact with tools, teams, and complex systems and use evidence to improve their design.",
+      "subjects": [
+        "Research Methods",
+        "Advanced Data Analysis",
+        "Specialisation Modules",
+        "Academic Writing"
+      ],
+      "skills": [
+        "User research",
+        "Statistics",
+        "Data Analysis",
+        "Scientific research"
+      ],
+      "interests": [
+        "How things work",
+        "User experience",
+        "Research"
+      ],
+      "next_steps": [
+        "Plan a small usability study with appropriate consent and clear measures",
+        "Compare research pathways in product design, transport, and service delivery"
+      ],
+      "education_requirement": "Relevant advanced study or comparable specialist experience. Check the specific role and local requirements.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-health",
+      "title": "Explore health and life sciences",
+      "field": "Health & Science",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Try introductory activities to see whether learning about living systems, public health, or healthcare support interests you.",
+      "subjects": [
+        "Biology",
+        "Chemistry",
+        "General Science"
+      ],
+      "skills": [
+        "Data recording",
+        "Communication",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Biology & health",
+        "Science",
+        "Helping People"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Write two questions about a public health topic and find official sources that address them"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-civics",
+      "title": "Explore law, civics and public services",
+      "field": "Law & Public Services",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Try a beginner reading and evidence activity related to how rules and organizations affect the public.",
+      "subjects": [
+        "Social Studies",
+        "History",
+        "English"
+      ],
+      "skills": [
+        "Research",
+        "Writing",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Law",
+        "Justice & policy",
+        "Society & culture"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Compare two official guides about a public service and explain the difference"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-spatial",
+      "title": "Explore architecture and the built environment",
+      "field": "Architecture & Construction",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Try planning a space or drawing a layout to compare interests in buildings, design, and accessibility.",
+      "subjects": [
+        "Mathematics",
+        "Arts & Design",
+        "Geography"
+      ],
+      "skills": [
+        "Design",
+        "Technical Drawing",
+        "Problem Solving"
+      ],
+      "interests": [
+        "Architecture",
+        "Built environment",
+        "Design"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Sketch a shared space that meets the needs of several people"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-technical",
+      "title": "Explore engineering and practical trades",
+      "field": "Skilled Trades",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Try small safe projects to learn whether hands-on troubleshooting, design, or maintenance appeals to you.",
+      "subjects": [
+        "Mathematics",
+        "Physics",
+        "General Science"
+      ],
+      "skills": [
+        "Problem Solving",
+        "Safety awareness",
+        "Technical Drawing"
+      ],
+      "interests": [
+        "How things work",
+        "Designing solutions",
+        "Technology"
+      ],
+      "next_steps": [
+        "Review your current education stage in Profile Setup",
+        "Try a beginner design or repair simulation with appropriate guidance"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-digital",
+      "title": "Explore digital and data work",
+      "field": "Technology",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Try a simple website, spreadsheet, or data visualization to learn which kind of digital problem you enjoy.",
+      "subjects": [
+        "Computer Science",
+        "Mathematics",
+        "Statistics"
+      ],
+      "skills": [
+        "Programming",
+        "Excel",
+        "Problem Solving"
+      ],
+      "interests": [
+        "Software & apps",
+        "Technology",
+        "Data & AI"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Complete one introductory digital project and record what you enjoyed"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-service",
+      "title": "Explore community and service work",
+      "field": "Humanities & Social Impact",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Consider roles involving communication, organizing activities, and supporting other people.",
+      "subjects": [
+        "English",
+        "Social Studies",
+        "Business Studies"
+      ],
+      "skills": [
+        "Communication",
+        "Teamwork",
+        "Presentation"
+      ],
+      "interests": [
+        "Helping People",
+        "Social impact",
+        "Communication"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Explore a supervised community or school activity and reflect on the work"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-creative",
+      "title": "Explore creative and communication work",
+      "field": "Design & Media",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Try a short creative brief to compare design, writing, and media interests.",
+      "subjects": [
+        "Arts & Design",
+        "English",
+        "Computer Science"
+      ],
+      "skills": [
+        "Design",
+        "Writing",
+        "Portfolio building"
+      ],
+      "interests": [
+        "Creativity",
+        "Visual storytelling",
+        "Media"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Create a short sample and ask for constructive feedback"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-science",
+      "title": "Explore science and environment work",
+      "field": "Environment & Agriculture",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Try a simple observation or public-data activity to explore questions about science, land, or water.",
+      "subjects": [
+        "General Science",
+        "Biology",
+        "Geography"
+      ],
+      "skills": [
+        "Data recording",
+        "Research",
+        "Critical Thinking"
+      ],
+      "interests": [
+        "Science",
+        "Research",
+        "Sustainability"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Collect observations or public measurements and summarize one finding"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    },
+    {
+      "id": "explore-business",
+      "title": "Explore business and operations work",
+      "field": "Business",
+      "kind": "pathway",
+      "stages": ["exploring"],
+      "countries": ["global"],
+      "description": "Use a mock budget, inventory, or event plan to learn whether organizing resources appeals to you.",
+      "subjects": [
+        "Mathematics",
+        "Business Studies",
+        "Economics"
+      ],
+      "skills": [
+        "Excel",
+        "Financial literacy",
+        "Project Management"
+      ],
+      "interests": [
+        "Entrepreneurship",
+        "Finance",
+        "Management"
+      ],
+      "next_steps": [
+        "Confirm your education stage in Profile Setup",
+        "Create a sample budget and describe a trade-off you made"
+      ],
+      "education_requirement": "Open exploration. Confirm your current education stage to see more specific routes.",
+      "source": "isco"
+    }
+  ]
+}

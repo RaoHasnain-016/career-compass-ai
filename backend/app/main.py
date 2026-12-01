@@ -29,6 +29,7 @@ from app.routes import (
     auth_routes,
     profile_routes,
     career_routes,
+    career_discovery_routes,
     recommendation_routes,
     resource_routes,
     roadmap_routes,
@@ -150,6 +151,7 @@ def db_test():
 app.include_router(auth_routes.router)
 app.include_router(profile_routes.router)
 app.include_router(career_routes.router)
+app.include_router(career_discovery_routes.router)
 app.include_router(recommendation_routes.router)
 app.include_router(resource_routes.router)
 app.include_router(roadmap_routes.router)

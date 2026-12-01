@@ -152,6 +152,7 @@ function Recommendations() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("recommended");
   const [modelRankingAvailable, setModelRankingAvailable] = useState(false);
+  const [discoveryPath, setDiscoveryPath] = useState(null);
   const [changingRanking, setChangingRanking] = useState(false);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -173,6 +174,7 @@ function Recommendations() {
 
       setRecommendations(recommendationData.recommendations);
       setModelRankingAvailable(recommendationData.modelRankingAvailable);
+      setDiscoveryPath(recommendationData.discoveryPath);
       setSortBy((current) => current === "model" ? "recommended" : current);
 
       const ids = savedData
@@ -469,9 +471,10 @@ function Recommendations() {
                 Career paths based on your academic profile,
                 interests, skills, and performance.
               </p>
+              {!discoveryPath && <Link className="rec-discovery-link" to="/career-discovery">Explore Career Discovery <span aria-hidden="true">→</span></Link>}
             </div>
 
-            <div className="rec-heading-actions">
+            {!discoveryPath && <div className="rec-heading-actions">
               <select
                 aria-label="Sort recommendations"
                 aria-busy={changingRanking}
@@ -506,7 +509,7 @@ function Recommendations() {
               <button type="button" className="report-btn" onClick={handleDownloadReport} disabled={!recommendations.length || changingRanking}>
                 <FaDownload /> Download Report
               </button>
-            </div>
+            </div>}
           </div>
 
           {error && <div className="rec-error" role="alert">{error}</div>}
@@ -517,7 +520,14 @@ function Recommendations() {
             </p>
           )}
 
-          {recommendations.length === 0 ? (
+          {discoveryPath ? (
+            <div className="rec-empty-state">
+              <FaCompass aria-hidden="true" />
+              <h2>Explore your study pathways</h2>
+              <p>Find intermediate streams and other next steps that fit your current education stage, interests, and subjects.</p>
+              <div><Link to={discoveryPath}>Analyze my profile</Link></div>
+            </div>
+          ) : recommendations.length === 0 ? (
             <div className="rec-empty-state">
               <FaRobot />
               <h2>No recommendations yet</h2>

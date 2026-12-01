@@ -287,22 +287,66 @@ class ChatbotRouteTests(unittest.TestCase):
         self.ask_provider.assert_not_called()
         self.db.query.assert_not_called()
 
-    def test_comparison_uses_saved_facts_without_a_model(self):
+    def matric_computing_profile(self):
+        return SimpleNamespace(
+            academic_level="Matric", country="Pakistan", class_degree="Class 10",
+            skills=["Programming", "Problem Solving"], favorite_subjects=["Computer Science", "Mathematics"],
+            interests=["Software & apps", "Digital products"], study_preference="Career direction: Technology",
+        )
+
+    def test_comparison_uses_current_stage_matched_options_without_a_model(self):
         self.db.refresh.side_effect = lambda message: setattr(message, "message_id", uuid4())
-        context = json.dumps({
-            "profile": {"academic_level": "Matric"},
-            "recommendations": [
-                {"title": "Data Analyst", "match_score": 82, "matched_subjects": ["Mathematics"]},
-                {"title": "Graphic Designer", "match_score": 73, "missing_skills": ["Typography"]},
-            ],
-        })
-        with patch.object(chatbot_routes, "build_chatbot_context", return_value=context):
-            response = self.ask(message="Hi, compare my top two careers.")
-        self.assertEqual(response["reply_mode"], "profile_analysis")
-        self.assertIn("Data Analyst", response["response"])
-        self.assertIn("Graphic Designer", response["response"])
-        self.assertIn("Mathematics", response["response"])
-        self.assertIn("Typography", response["response"])
+        self.db.query.return_value.first.return_value = self.matric_computing_profile()
+        with patch.object(chatbot_routes, "ask_local_chatbot", side_effect=chatbot_routes.LocalChatError("busy")):
+            response = self.ask(message="Compare my top two pathways.")
+        self.assertEqual(response["reply_mode"], "career_guidance")
+        self.assertEqual(response["source_topic"], "career_recommendations")
+        self.assertEqual(len(response["sources"]), 2)
+        self.assertTrue(all(row["title"] in response["response"] and row["url"] for row in response["sources"]))
+        self.assertNotIn("Data Analyst", response["response"])
+        self.assertIn("ICS", response["response"])
+        self.ask_provider.assert_not_called()
+        self.db.rollback.assert_called_once()
+
+    def test_matchmesh_local_model_receives_grounded_context_after_read_transaction(self):
+        self.db.refresh.side_effect = lambda message: setattr(message, "message_id", uuid4())
+        self.db.query.return_value.first.return_value = self.matric_computing_profile()
+
+        def local_reply(question, context):
+            self.db.rollback.assert_called_once()
+            data = json.loads(context)
+            self.assertIn("ICS", question)
+            self.assertEqual(data["profile"]["education_stage"], "school")
+            self.assertEqual([item["id"] for item in data["career_options"]], ["school-ics-pk"])
+            self.assertTrue(data["career_options"][0]["next_steps"])
+            self.assertNotIn("profile_id", context)
+            return "steps"
+
+        with patch.object(chatbot_routes, "ask_local_chatbot", side_effect=local_reply) as local:
+            response = self.ask(message="Tell me about ICS.")
+        self.assertEqual(response["reply_mode"], "career_llm")
+        self.assertEqual(response["sources"][0]["id"], "school-ics-pk")
+        self.assertIn("ICS", response["response"])
+        self.assertIn("A practical first step", response["response"])
+        local.assert_called_once()
+        self.ask_provider.assert_not_called()
+
+    def test_career_recommendation_without_profile_requests_details_locally(self):
+        with patch.object(chatbot_routes, "ask_local_chatbot") as local:
+            response = self.ask(message="Which pathways fit my profile?")
+        self.assertEqual(response["reply_mode"], "career_guidance")
+        self.assertIn("Profile Setup", response["response"])
+        self.assertEqual(response["sources"], [])
+        local.assert_not_called()
+        self.ask_provider.assert_not_called()
+
+    def test_local_career_answer_cannot_add_an_unretrieved_catalog_option(self):
+        self.db.query.return_value.first.return_value = self.matric_computing_profile()
+        with patch.object(chatbot_routes, "ask_local_chatbot", return_value="Try ICS or become a Biostatistics specialist."):
+            response = self.ask(message="Tell me about ICS.")
+        self.assertEqual(response["reply_mode"], "career_guidance")
+        self.assertNotIn("Biostatistics specialist", response["response"])
+        self.assertEqual([row["id"] for row in response["sources"]], ["school-ics-pk"])
         self.ask_provider.assert_not_called()
 
     def test_pilot_is_opt_in_and_keeps_database_connection_out_of_generation(self):

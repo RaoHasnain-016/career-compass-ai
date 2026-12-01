@@ -1,3 +1,5 @@
+import json
+import logging
 import os
 from types import SimpleNamespace
 from uuid import UUID
@@ -34,6 +36,7 @@ from app.services.chatbot_knowledge_service import (
 )
 from app.services.general_chat_service import answer_general_question
 from app.services.local_chat_service import LocalChatError, ask_local_chatbot, local_chat_pilot_available
+from app.services.matchmesh_chat_service import render_matchmesh_focus, retrieve_matchmesh_chat
 from app.services.resource_service import find_missing_skills
 from app.services.student_updates_service import UpdateAudience, academic_fields, education_stage, load_audience
 from app.services.video_learning_service import recommend_video_courses
@@ -43,6 +46,7 @@ router = APIRouter(
     prefix="/chatbot",
     tags=["AI Chatbot"]
 )
+logger = logging.getLogger(__name__)
 
 
 def get_current_db_user(firebase_user, db: Session):
@@ -84,7 +88,22 @@ def save_chat_reply(db, user_id, question, reply, evidence=None):
         result["sources"] = evidence["items"]
         result["source_status"] = evidence["status"]
         result["sources_checked_at"] = evidence["checked_at"]
+        result["source_topic"] = evidence.get("topic")
     return result
+
+
+def answer_matchmesh_chat(question, match):
+    options = match.context["career_options"]
+    if match.context["career_task"]["status"] == "ready" and options:
+        try:
+            focus = ask_local_chatbot(question, json.dumps(match.context, ensure_ascii=False))
+            answer = render_matchmesh_focus(match, focus)
+            return ChatbotReply(answer, "career_llm")
+        except LocalChatError:
+            pass
+        except Exception as exc:
+            logger.warning("Local career generation failed (%s).", type(exc).__name__)
+    return ChatbotReply(match.fallback, "career_guidance")
 
 
 @router.post("/ask")
@@ -129,12 +148,43 @@ def ask_chatbot(
         .first()
     )
 
+    local_chat = CHATBOT_PROVIDER == "local"
+    pilot_requested = request.mode == "pilot"
+    pilot_available = pilot_requested and local_chat_pilot_available()
+    live_enabled = os.getenv("CHATBOT_LIVE_KNOWLEDGE", "").strip().lower() in {"true", "1"}
+    topic = knowledge_topic(question) if local_chat or live_enabled or pilot_available else None
+    if topic:
+        stage = education_stage(profile.academic_level) if profile is not None else "exploring"
+        audience = load_audience(db, user_id) if live_enabled and profile is not None else None
+        if audience and request.career_id and selected_career:
+            audience = UpdateAudience(
+                audience.stage, audience.country, tuple(academic_fields(selected_career.field)), selected_career.title,
+            )
+        db.rollback()
+        evidence = (
+            from_thread.run(retrieve_chat_evidence, topic, audience) if audience else
+            empty_evidence(topic, stage, "offline" if profile is not None else "profile_needed")
+        )
+        reply = ChatbotReply(evidence_only_answer(evidence, question), "official_sources")
+        return save_chat_reply(db, user_id, question, reply, evidence)
+
+    recent = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.user_id == user_id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(3)
+        .all()
+    )
+    chat_history = list(reversed(recent))
+    if match := retrieve_matchmesh_chat(question, profile, history=chat_history):
+        db.rollback()
+        return save_chat_reply(db, user_id, question, answer_matchmesh_chat(question, match), match.evidence)
+
     recommendation_query = (
         db.query(Recommendation)
         .filter(Recommendation.user_id == user.user_id)
         .order_by(Recommendation.match_score.desc())
     )
-    local_chat = CHATBOT_PROVIDER == "local"
     if local_chat and ranker_configured() and profile is not None:
         ranked, _ = rank_recommendations(profile, recommendation_query.all())
         recommendations = ranked[:3]
@@ -197,27 +247,6 @@ def ask_chatbot(
         .all()
     )
 
-    chat_history = (
-        db.query(ChatMessage)
-        .filter(ChatMessage.user_id == user.user_id)
-        .order_by(ChatMessage.created_at.desc())
-        .limit(3)
-        .all()
-    )
-
-    pilot_requested = request.mode == "pilot"
-    pilot_available = pilot_requested and local_chat_pilot_available()
-    live_enabled = os.getenv("CHATBOT_LIVE_KNOWLEDGE", "").strip().lower() in {"true", "1"}
-    topic = knowledge_topic(question) if local_chat or live_enabled or pilot_available else None
-    audience = None
-    if topic and live_enabled and profile is not None:
-        audience = load_audience(db, user_id)
-        if request.career_id and selected_career:
-            audience = UpdateAudience(
-                audience.stage, audience.country, tuple(academic_fields(selected_career.field)), selected_career.title,
-            )
-    stage = education_stage(profile.academic_level) if profile is not None else "exploring"
-
     context = build_chatbot_context(
         user=user,
         profile=profile,
@@ -227,21 +256,14 @@ def ask_chatbot(
         learning_resources=learning_resources,
         video_courses=video_courses,
         saved_careers=saved_careers,
-        chat_history=list(reversed(chat_history)),
+        chat_history=chat_history,
     )
 
     # Return the read connection before any publisher or model request.
     db.rollback()
 
-    evidence = None
     try:
-        if topic:
-            evidence = (
-                from_thread.run(retrieve_chat_evidence, topic, audience) if audience else
-                empty_evidence(topic, stage, "offline" if profile is not None else "profile_needed")
-            )
-            ai_response = ChatbotReply(evidence_only_answer(evidence, question), "official_sources")
-        elif (analysis := answer_profile_analysis(question, context)) is not None:
+        if (analysis := answer_profile_analysis(question, context)) is not None:
             ai_response = ChatbotReply(analysis, "profile_analysis")
         elif pilot_requested:
             if not pilot_available or len(question) > 1600:
@@ -255,7 +277,7 @@ def ask_chatbot(
     except (ChatbotServiceError, LocalChatError):
         ai_response = answer_from_saved_guidance(question, context, fallback=True)
 
-    return save_chat_reply(db, user_id, question, ai_response, evidence)
+    return save_chat_reply(db, user_id, question, ai_response)
 
 
 @router.get("/history")
