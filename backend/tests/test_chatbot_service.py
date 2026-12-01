@@ -318,7 +318,7 @@ class ChatbotRouteTests(unittest.TestCase):
             self.assertIn("ICS", question)
             self.assertEqual(data["profile"]["education_stage"], "school")
             self.assertEqual([item["id"] for item in data["career_options"]], ["school-ics-pk"])
-            self.assertTrue(data["career_options"][0]["next_steps"])
+            self.assertEqual(set(data["career_options"][0]), {"id", "title", "route_type"})
             self.assertNotIn("profile_id", context)
             return "steps"
 

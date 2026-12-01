@@ -99,7 +99,15 @@ def answer_matchmesh_chat(question, match):
         try:
             if answer := ask_bedrock_career(match):
                 return ChatbotReply(answer, "bedrock_career_llm")
-            focus = ask_local_chatbot(question, json.dumps(match.context, ensure_ascii=False))
+            context = {
+                "career_task": match.context["career_task"],
+                "profile": match.context["profile"],
+                "career_options": [
+                    {"id": option["id"], "title": option["title"], "route_type": option["route_type"]}
+                    for option in options
+                ],
+            }
+            focus = ask_local_chatbot(question, json.dumps(context, ensure_ascii=False))
             answer = render_matchmesh_focus(match, focus)
             return ChatbotReply(answer, "career_llm")
         except LocalChatError:
