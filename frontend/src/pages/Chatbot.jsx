@@ -75,6 +75,7 @@ const replyModeLabels = {
   profile_guidance: "Career Compass guidance",
   official_sources: "Official-source lookup",
   career_llm: "Career model with pathway evidence",
+  bedrock_career_llm: "AWS Bedrock · GPT-OSS 20B",
   career_guidance: "Pathway-based guidance",
 };
 

@@ -10,6 +10,8 @@ Set `LOCAL_CHAT_MODEL_PATH` to a local `.gguf` checkpoint. On Windows with the p
 
 For CPU experiments, the official [Qwen2.5-0.5B-Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/blob/6dd44a1/qwen2.5-0.5b-instruct-q4_k_m.gguf) is a smaller checkpoint than the Qwen3 4B model below. Test recommendations, comparisons and follow-ups on synthetic profiles before enabling a checkpoint for students. Local inference and fallback can both be tested without live student accounts.
 
+On the Sydney EC2 deployment, `MATCHMESH_BEDROCK_ENABLED=1` enables in-region GPT-OSS 20B inference for career recommendations. The service uses its EC2 role to invoke the model. MatchMesh supplies the eligible pathway facts and verifies the model's selected references before composing the reply. Enable this flag after checking model access and usage limits. Chat uses the local runtime or catalog guidance when Bedrock is unavailable. [Regional model availability](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-20b.html) · [AWS pricing](https://aws.amazon.com/bedrock/pricing/)
+
 ## 1. Prepare the dataset
 
 Start with `backend/ml/data/pilot_profiles.json` and its annotation guide. The pilot contains 44 synthetic profiles in 22 groups and 222 explicit judgments covering the 19 seeded careers. Its labels are synthetic. Ask an educator or adviser to independently review candidate careers on a 0–3 scale and save a separate, versioned dataset. Use anonymous IDs, keep similar profiles together, and record which examples are synthetic or reviewed.

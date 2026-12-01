@@ -19,6 +19,7 @@ from app.models.resource_model import LearningResource
 from app.models.saved_career_model import SavedCareer
 from app.models.chat_model import ChatMessage
 from app.schemas.chatbot_schema import ChatbotRequest
+from app.services.bedrock_career_service import ask_bedrock_career
 from app.services.casual_chat_service import answer_casual_chat
 from app.services.career_knowledge_base import answer_from_knowledge_base
 from app.services.chatbot_analysis_service import answer_profile_analysis
@@ -96,6 +97,8 @@ def answer_matchmesh_chat(question, match):
     options = match.context["career_options"]
     if match.context["career_task"]["status"] == "ready" and options:
         try:
+            if answer := ask_bedrock_career(match):
+                return ChatbotReply(answer, "bedrock_career_llm")
             focus = ask_local_chatbot(question, json.dumps(match.context, ensure_ascii=False))
             answer = render_matchmesh_focus(match, focus)
             return ChatbotReply(answer, "career_llm")

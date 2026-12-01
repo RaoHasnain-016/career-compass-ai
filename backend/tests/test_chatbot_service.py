@@ -340,6 +340,18 @@ class ChatbotRouteTests(unittest.TestCase):
         local.assert_not_called()
         self.ask_provider.assert_not_called()
 
+    def test_bedrock_career_answer_uses_retrieved_options_and_reports_its_mode(self):
+        self.db.query.return_value.first.return_value = self.matric_computing_profile()
+        with (
+            patch.object(chatbot_routes, "ask_bedrock_career", return_value="Compare ICS and DAE with your college.") as bedrock,
+            patch.object(chatbot_routes, "ask_local_chatbot") as local,
+        ):
+            response = self.ask(message="Compare ICS and DAE.")
+        self.assertEqual(response["reply_mode"], "bedrock_career_llm")
+        self.assertEqual([item["id"] for item in response["sources"]], ["school-ics-pk", "school-dae-exploration"])
+        self.assertEqual(bedrock.call_args.args[0].context["profile"]["education_stage"], "school")
+        local.assert_not_called()
+
     def test_local_career_answer_cannot_add_an_unretrieved_catalog_option(self):
         self.db.query.return_value.first.return_value = self.matric_computing_profile()
         with patch.object(chatbot_routes, "ask_local_chatbot", return_value="Try ICS or become a Biostatistics specialist."):
