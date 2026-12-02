@@ -23,20 +23,25 @@ from app.services.bedrock_career_service import ask_bedrock_career
 from app.services.casual_chat_service import answer_casual_chat
 from app.services.career_knowledge_base import answer_from_knowledge_base
 from app.services.chatbot_analysis_service import answer_profile_analysis
+from app.services.chat_intent_service import predict_chat_signal
 from app.services.chatbot_service import (
     CHATBOT_PROVIDER,
     ChatbotReply,
     ChatbotServiceError,
+    answer_learning_resources,
     answer_from_saved_guidance,
     build_chatbot_context,
     ask_career_chatbot,
+    learning_resource_format,
 )
 from app.services.career_ranker import rank_recommendations, ranker_configured
 from app.services.chatbot_knowledge_service import (
     empty_evidence, evidence_only_answer, knowledge_topic, retrieve_chat_evidence,
 )
 from app.services.general_chat_service import answer_general_question
-from app.services.local_chat_service import LocalChatError, ask_local_chatbot, local_chat_pilot_available
+from app.services.local_chat_service import (
+    LocalChatError, ask_local_chatbot, ask_local_general_chatbot, local_chat_pilot_available, reply_language,
+)
 from app.services.matchmesh_chat_service import render_matchmesh_focus, retrieve_matchmesh_chat
 from app.services.resource_service import find_missing_skills
 from app.services.student_updates_service import UpdateAudience, academic_fields, education_stage, load_audience
@@ -160,10 +165,11 @@ def ask_chatbot(
     )
 
     local_chat = CHATBOT_PROVIDER == "local"
+    use_local_general = local_chat or bool(os.getenv("LOCAL_CHAT_MODEL_PATH", "").strip())
     pilot_requested = request.mode == "pilot"
     pilot_available = pilot_requested and local_chat_pilot_available()
     live_enabled = os.getenv("CHATBOT_LIVE_KNOWLEDGE", "").strip().lower() in {"true", "1"}
-    topic = knowledge_topic(question) if local_chat or live_enabled or pilot_available else None
+    topic = knowledge_topic(question) if use_local_general or live_enabled or pilot_available else None
     if topic:
         stage = education_stage(profile.academic_level) if profile is not None else "exploring"
         audience = load_audience(db, user_id) if live_enabled and profile is not None else None
@@ -187,7 +193,12 @@ def ask_chatbot(
         .all()
     )
     chat_history = list(reversed(recent))
-    if match := retrieve_matchmesh_chat(question, profile, history=chat_history):
+    signal = predict_chat_signal(question)
+    resource_tab = learning_resource_format(question, signal.intent)
+    match = retrieve_matchmesh_chat(
+        question, profile, history=chat_history, intent_hint=signal.intent, learned_language=signal.language,
+    )
+    if match and (resource_tab is None or match.context["career_task"]["intent"] == "compare"):
         db.rollback()
         return save_chat_reply(db, user_id, question, answer_matchmesh_chat(question, match), match.evidence)
 
@@ -270,8 +281,13 @@ def ask_chatbot(
         chat_history=chat_history,
     )
 
+    previous_turn = {"question": recent[0].question, "response": recent[0].response} if recent else None
     # Return the read connection before any publisher or model request.
     db.rollback()
+
+    if resource_tab:
+        reply, evidence = answer_learning_resources(question, resource_tab, reply_language(question, signal.language), context)
+        return save_chat_reply(db, user_id, question, reply, evidence)
 
     try:
         if (analysis := answer_profile_analysis(question, context)) is not None:
@@ -283,10 +299,13 @@ def ask_chatbot(
             ai_response = ChatbotReply(answer, "conversation_pilot")
         else:
             ai_response = answer_from_saved_guidance(question, context)
-            if ai_response is None:
+            if ai_response is None and use_local_general:
+                answer = ask_local_general_chatbot(question, previous_turn=previous_turn, language=signal.language)
+                ai_response = ChatbotReply(answer, "local_llm")
+            elif ai_response is None:
                 ai_response = ask_career_chatbot(user_message=question, context=context)
     except (ChatbotServiceError, LocalChatError):
-        ai_response = answer_from_saved_guidance(question, context, fallback=True)
+        ai_response = answer_from_saved_guidance(question, context, fallback=True, learned_language=signal.language)
 
     return save_chat_reply(db, user_id, question, ai_response)
 

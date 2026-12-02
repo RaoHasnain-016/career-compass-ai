@@ -1,0 +1,486 @@
+.pathway-section {
+  --pathway-blue: #0b5dab;
+  --pathway-muted: #485b73;
+  --pathway-line: #dbe5ef;
+  --pathway-light: #f5f9fd;
+  min-width: 0;
+  margin-bottom: 32px;
+  padding: clamp(16px, 2.4vw, 30px);
+  border: 1px solid var(--pathway-line);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.pathway-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.pathway-section h2,
+.pathway-section h3,
+.pathway-section h4,
+.pathway-section p {
+  margin: 0;
+}
+
+.pathway-section h2 {
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  line-height: 1.22;
+  letter-spacing: -.025em;
+}
+
+.pathway-section p {
+  color: var(--pathway-muted);
+  line-height: 1.58;
+}
+
+.pathway-section-heading p,
+.pathway-plan-header > p {
+  margin-top: 7px;
+}
+
+.pathway-profile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.pathway-profile div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pathway-profile dt {
+  color: var(--pathway-muted);
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+.pathway-profile dd {
+  margin: 3px 0 0;
+  font-size: .875rem;
+  font-weight: 750;
+}
+
+.pathway-explorer {
+  display: grid;
+  grid-template-columns: minmax(210px, .8fr) minmax(0, 2fr);
+  gap: clamp(12px, 2vw, 24px);
+  align-items: start;
+}
+
+.pathway-picker,
+.pathway-plan {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pathway-picker h3 {
+  margin-bottom: 9px;
+  font-size: .875rem;
+  font-weight: 750;
+}
+
+.pathway-choice-list,
+.pathway-timeline,
+.pathway-branches > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pathway-choice-list button,
+.pathway-branch > summary {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--pathway-line);
+  border-radius: 10px;
+  background: #fff;
+  color: #253751;
+  text-align: left;
+  font-size: .875rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.pathway-choice-list button[aria-pressed="true"] {
+  border-color: #80acda;
+  background: #eaf4ff;
+  color: #164b82;
+}
+
+.pathway-choice-list button:not([aria-pressed="true"]):hover,
+.pathway-branch > summary:hover,
+.pathway-alternative-menu > summary:hover {
+  background: var(--pathway-light);
+}
+
+.pathway-choice-list small,
+.pathway-branch small,
+.pathway-timeline-content > small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pathway-blue);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.pathway-choice-list button > svg:last-child,
+.pathway-branch > summary > svg {
+  color: var(--pathway-blue);
+  font-size: .75rem;
+}
+
+.pathway-alternative-menu {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pathway-line);
+}
+
+.pathway-alternative-menu > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  color: #68431a;
+  font-size: .875rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.pathway-alternative-menu[open] > summary {
+  margin-bottom: 4px;
+}
+
+.pathway-alternative-menu[open] > summary > svg:last-child,
+.pathway-branch[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.pathway-alternative-menu > summary::-webkit-details-marker,
+.pathway-branch > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pathway-plan {
+  border: 1px solid var(--pathway-line);
+  border-radius: 14px;
+  background: var(--pathway-light);
+  padding: clamp(12px, 2vw, 24px);
+}
+
+.pathway-plan-header {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--pathway-line);
+}
+
+.pathway-plan-header h3 {
+  font-size: clamp(1.15rem, 1.65vw, 1.45rem);
+  line-height: 1.3;
+  scroll-margin-top: 88px;
+}
+
+.pathway-section :is(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--pathway-blue);
+  outline-offset: 3px;
+}
+
+.pathway-condition-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #79521c;
+  font-size: .8rem;
+  font-weight: 750;
+}
+
+.pathway-condition {
+  margin-top: 12px;
+  padding: 1px 11px 10px;
+  border-left: 3px solid #c58722;
+  border-radius: 6px;
+  background: #fff8eb;
+}
+
+.pathway-timeline {
+  gap: 0;
+}
+
+.pathway-timeline-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 11px;
+}
+
+.pathway-timeline-step:not(:last-child) {
+  padding-bottom: 14px;
+}
+
+.pathway-timeline-step:not(:last-child)::before {
+  position: absolute;
+  inset: 28px auto 0 13px;
+  border-left: 2px solid #acc9e4;
+  content: "";
+}
+
+.pathway-step-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid #add0f0;
+  border-radius: 50%;
+  background: #e9f4ff;
+  color: var(--pathway-blue);
+  font-size: .75rem;
+}
+
+.pathway-timeline-content {
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--pathway-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.pathway-timeline-content h4 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.pathway-stage-detail {
+  padding-top: 5px;
+  font-size: .875rem;
+}
+
+.pathway-facts {
+  margin-top: 9px;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.pathway-facts strong {
+  font-size: .8rem;
+}
+
+.pathway-facts ul,
+.pathway-sources ul {
+  margin: 5px 0 0;
+  padding-left: 17px;
+  color: var(--pathway-muted);
+}
+
+.pathway-facts li + li,
+.pathway-sources li + li {
+  margin-top: 3px;
+}
+
+.pathway-skill-list ul,
+.pathway-outcome-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0;
+  list-style: none;
+}
+
+.pathway-skill-list li,
+.pathway-outcome-list li {
+  margin-top: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eaf4ff;
+  color: #234d75;
+}
+
+.pathway-skill-list li + li,
+.pathway-outcome-list li + li {
+  margin-top: 0;
+}
+
+.pathway-outcome-list li {
+  background: #e9f6ee;
+  color: #1c5b41;
+}
+
+.pathway-branches {
+  margin-top: 12px;
+}
+
+.pathway-branches > p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #253751;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.pathway-branches > ul {
+  padding-left: 8px;
+  border-left: 2px solid #acc9e4;
+}
+
+.pathway-branch {
+  min-width: 0;
+  border: 1px solid var(--pathway-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.pathway-branch > summary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 0;
+  list-style: none;
+}
+
+.pathway-branch[open] > summary {
+  background: var(--pathway-light);
+  border-radius: 10px 10px 0 0;
+}
+
+.pathway-branch > .pathway-stage-detail {
+  padding: 7px 10px 10px;
+}
+
+.pathway-sources {
+  margin-top: 6px;
+  color: var(--pathway-blue);
+  font-size: .8rem;
+}
+
+.pathway-sources summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pathway-sources a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--pathway-blue);
+}
+
+.pathway-sources a svg {
+  font-size: .65rem;
+}
+
+.pathway-state {
+  margin-bottom: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--pathway-line);
+  border-radius: 10px;
+  background: var(--pathway-light);
+}
+
+.pathway-evidence-note {
+  border-left: 3px solid #a76d2c;
+}
+
+.pathway-state :is(a, button),
+.pathway-section-footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--pathway-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pathway-section-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 8px;
+}
+
+.pathway-section-footer p {
+  font-size: .8rem;
+}
+
+@media (max-width: 1100px) {
+  .pathway-explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pathway-choice-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  }
+
+  .pathway-choice-list li,
+  .pathway-choice-list button {
+    height: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .pathway-plan-header h3 {
+    scroll-margin-top: 16px;
+  }
+
+  .pathway-timeline-step {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .pathway-step-icon {
+    width: 22px;
+    height: 22px;
+    font-size: .66rem;
+  }
+
+  .pathway-timeline-step:not(:last-child)::before {
+    inset: 22px auto 0 10px;
+  }
+
+  .pathway-timeline-content {
+    padding-inline: 8px;
+  }
+
+  .pathway-branch > .pathway-stage-detail,
+  .pathway-branch > summary {
+    padding-inline: 6px;
+  }
+
+  .pathway-branches > ul {
+    padding-left: 4px;
+  }
+}
+
+.pathway-stage-resources {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: start;
+  color: var(--pathway-ink, #154979);
+  font-weight: 700;
+  min-height: 2.75rem;
+}

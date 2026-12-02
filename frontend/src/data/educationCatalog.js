@@ -1,3 +1,5 @@
+import { diplomaProgrammeChoices, profileStagePrompts, stageFieldChoices } from "./profileStageChoices.js";
+
 const sharedSubjects = [
   "English", "Mathematics", "Biology", "Chemistry", "Physics",
   "Computer Science", "Economics", "Business Studies", "Statistics",
@@ -53,19 +55,14 @@ export function educationOptionsFor(country) {
 }
 
 export function studentStageFor(level = "") {
-  const value = level.toLowerCase();
-
-  if (/(matric|secondary|gcse|class 9|middle|high school)/.test(value) && !/(senior|sixth|a level)/.test(value)) {
-    return "school";
-  }
-  if (/(intermediate|senior secondary|sixth form|a level|high school senior|class 11|class 12)/.test(value)) {
-    return "senior_secondary";
-  }
-  if (/(diploma|dae|technical|vocational|vet|polytechnic|associate degree|short-cycle|post-secondary|college diploma)/.test(value)) {
-    return "diploma";
-  }
-  if (/(bachelor|undergraduate)/.test(value)) return "undergraduate";
-  if (/(master|graduate|postgraduate)/.test(value)) return "postgraduate";
+  const value = String(level ?? "").trim().toLowerCase();
+  if (Object.hasOwn(profileStagePrompts, value)) return value;
+  if (/\b(matric\w*|ssc|(?:class|grade)\s+(?:9|10)|o[ -]?levels?)\b/.test(value)) return "school";
+  if (/\b(diploma|dae|technical|vocational|vet|polytechnic|associate degree|short.cycle|post.secondary)\b/.test(value)) return "diploma";
+  if (/\b(intermediate|(?:senior|upper|higher) secondary|sixth form|a.level|high school senior|(?:class|grade) (?:11|12)|hssc|f\.?sc|ics|i\.?com)\b/.test(value)) return "senior_secondary";
+  if (/\b(secondary|gcse|middle|high school)\b/.test(value)) return "school";
+  if (/\b(bachelor\w*|undergraduate)\b|^graduation$/.test(value)) return "undergraduate";
+  if (/\b(master\w*|graduate|post[ -]?grad(?:uate|uation)?|doctoral|phd)\b/.test(value)) return "postgraduate";
   return "exploring";
 }
 
@@ -214,9 +211,6 @@ const directionCatalog = {
   },
 };
 
-const transferableInterests = ["Problem Solving", "Communication", "Creativity", "Helping People", "Research"];
-const transferableSkills = ["Communication", "Problem Solving", "Critical Thinking", "Presentation", "Teamwork"];
-
 const directionAliases = {
   "Advanced technical role": "Technology",
   "Management & leadership": "Business",
@@ -225,12 +219,51 @@ const directionAliases = {
   "Social Impact": "Social Sciences",
 };
 
-export function interestsFor(direction = "") {
-  const matches = directionCatalog[directionAliases[direction] || direction]?.interests || [];
-  return [...new Set([...matches, ...transferableInterests])];
+const fieldAliases = {
+  ...directionAliases,
+  Health: "Health & Science",
+  "Creative Arts": "Design",
+  "Design & Media": "Design",
+  "Humanities & Social Impact": "Social Sciences",
+};
+
+const programmeFields = [
+  ["Architecture", /\b(architecture|built environment|urban planning)\b/i],
+  ["Health & Science", /\b(health|pre.medical|biology|biomedical|medicine|nursing|pharmacy)\b/i],
+  ["Data", /\b(data science|statistics|artificial intelligence|analytics)\b/i],
+  ["Technology", /\b(ics|it|computing|computer|software|mathematics & computing)\b/i],
+  ["Engineering", /\b(engineering|civil|electrical|mechanical|electronics|construction)\b/i],
+  ["Business", /\b(icom|commerce|business|finance|economics|accounting|mba)\b/i],
+  ["Law", /\b(law|legal|llb)\b/i],
+  ["Education", /\b(education|teaching)\b/i],
+  ["Media & Communication", /\b(media|journalism|communication)\b/i],
+  ["Social Sciences", /\b(humanities|psychology|sociology|social sciences)\b/i],
+  ["Design", /\b(design|arts|creative)\b/i],
+  ["Research", /\b(science|research|physics|chemistry|mathematics)\b/i],
+];
+
+function programmeField(value) {
+  return programmeFields.find(([, pattern]) => pattern.test(value))?.[0];
 }
 
-export function skillsFor(direction = "") {
-  const matches = directionCatalog[directionAliases[direction] || direction]?.skills || [];
-  return [...new Set([...matches, ...transferableSkills])];
+export function profileChoicesFor({ academic_level, education_stream, class_degree, career_direction }) {
+  const stage = studentStageFor(academic_level);
+  const prompts = profileStagePrompts[stage];
+  const direction = fieldAliases[career_direction] || career_direction;
+  const subjectField = programmeField(education_stream) || programmeField(class_degree);
+  const programme = stage === "diploma" && Object.hasOwn(diplomaProgrammeChoices, education_stream)
+    ? diplomaProgrammeChoices[education_stream]
+    : null;
+  const fields = [...new Set([direction, subjectField])].filter(Boolean);
+  const choices = [
+    programme,
+    ...fields.map((field) => stageFieldChoices[field]?.[stage] || (stage === "exploring" ? directionCatalog[field] : null)),
+  ].filter(Boolean);
+
+  return {
+    interests: [...new Set([...choices.flatMap((choice) => choice.interests), ...prompts.commonInterests])],
+    skills: [...new Set([...choices.flatMap((choice) => choice.skills), ...prompts.commonSkills])],
+    interestPrompt: prompts.interests,
+    skillPrompt: prompts.skills,
+  };
 }

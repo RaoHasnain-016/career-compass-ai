@@ -83,6 +83,29 @@ class MatchMeshChatTests(unittest.TestCase):
             with self.subTest(question=question):
                 self.assertIsNone(retrieve_matchmesh_chat(question, self.profile))
 
+    def test_learned_wording_keeps_stage_evidence_and_language(self):
+        question = "Agla mor mere liye konsa theek rahega?"
+        self.assertIsNone(retrieve_matchmesh_chat(question, self.profile))
+        reply = retrieve_matchmesh_chat(question, self.profile, intent_hint="career_suggest", learned_language="ur-Latn")
+        self.assertEqual(reply.language, "ur-Latn")
+        self.assertEqual(reply.context["career_task"]["intent"], "suggest")
+        self.assertTrue(all(row["id"].startswith("school-") for row in reply.evidence["items"]))
+        self.assertTrue(reply.evidence["items"])
+        self.assertIsNone(retrieve_matchmesh_chat("Admissions deadline?", self.profile, intent_hint="career_suggest"))
+
+    def test_learned_hint_keeps_assignment_writing_in_general_chat(self):
+        reply = retrieve_matchmesh_chat(
+            "Can you suggest one short name for my plant science project?", self.profile,
+            intent_hint="career_suggest",
+        )
+        self.assertIsNone(reply)
+
+    def test_learned_comparison_resolves_against_previous_grounded_options(self):
+        history = [SimpleNamespace(question="What should I study after Matric?", response="Explore ICS and Matric to DAE study route.")]
+        reply = retrieve_matchmesh_chat("How do they stack up?", self.profile, history=history, intent_hint="career_compare")
+        self.assertEqual(reply.context["career_task"], {"intent": "compare", "status": "ready"})
+        self.assertEqual([row["id"] for row in reply.evidence["items"]], ["school-ics-pk", "school-dae-exploration"])
+
     def test_model_focus_changes_emphasis_without_changing_the_retrieved_options(self):
         reply = retrieve_matchmesh_chat("Compare ICS and DAE.", self.profile)
         requirements = render_matchmesh_focus(reply, "requirements")

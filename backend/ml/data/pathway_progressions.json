@@ -1,0 +1,764 @@
+{
+  "sources": {
+    "fast": {"title":"FAST-NUCES computing admission criteria","url":"https://www.nu.edu.pk/Admissions/EligibilityCriteria"},
+    "nust": {"title":"NUST undergraduate programme eligibility","url":"https://nust.edu.pk/admissions/undergraduates/eligibility-criteria-for-ug-programmes/"},
+    "dae": {"title":"NUST DAE programme alignment","url":"https://nust.edu.pk/admissions/undergraduates/dae-eligibility-criteria/"},
+    "pmdc": {"title":"PM&DC medical and dental admission requirements","url":"https://pmdc.pk/home/FAQs"},
+    "navttc": {"title":"NAVTTC DAE curricula","url":"https://navttc.gov.pk/track/conventional/"}
+  },
+  "local_equivalents": {"PK":{"school-computing":"school-ics-pk","school-engineering-science":"school-fsc-pre-engineering-pk","school-life-science":"school-fsc-pre-medical-pk","school-business":"school-icom-pk","school-social-policy":"school-fa-humanities-pk","school-visual-media":"school-fa-fine-arts-pk"}},
+  "alternatives": {
+    "PK": [
+      {"stage":"school","root":"school-fsc-pre-medical-pk","field":"Health & Science","title":"If Biology and health science become a stronger interest","description":"Explore a health or life-sciences pathway while you can still compare Intermediate subject combinations.","related_to":["school-ics-pk","school-computing","school-fsc-pre-engineering-pk","school-life-science","school-allied-health-hssc-pk","school-dae-exploration"],"focus_subjects":["Biology","Chemistry"],"requirements":["Work on Biology and Chemistry with a teacher and use a short practice assessment to track progress.","Ask your college which SSC subjects, marks and deadlines apply to joining FSc Pre-Medical.","For medicine or dentistry, verify the full HSSC subject combination, minimum marks and MDCAT requirements."]},
+      {"stage":"school","root":"school-ics-pk","field":"Technology","title":"If you build confidence in Mathematics and computing","description":"Consider a computing Intermediate route alongside your current study options.","related_to":["school-fsc-pre-medical-pk","school-fsc-pre-engineering-pk","school-general-science-pk","school-dae-exploration"],"focus_subjects":["Mathematics","Computer Science"],"requirements":["Practise algebra and logic and build a small programming project.","Confirm whether your board and college offer an ICS combination accepted by the computing degrees you may consider."]},
+      {"stage":"senior_secondary","root":"senior-computing-entry","field":"Technology","title":"If you want to switch toward computing","description":"Compare the Mathematics requirement and any approved bridging route at your intended institution.","related_to":["senior-health-allied-entry","senior-food-agriculture-entry"],"requirements":["Check if HSSC Mathematics or an approved additional mathematics qualification is required before applying.","Ask your target institution whether it allows an approved deficiency course. The policy varies by university and programme."]}
+    ],
+    "global": [
+      {"stage":"diploma","root":"diploma-it-support","field":"Technology","title":"If you add practical networking experience","description":"Consider network and IT support alongside your existing technical specialization.","related_to":["diploma-electrical-installation","diploma-automation-maintenance","diploma-av-support"],"requirements":["Practise configuring and troubleshooting a small network in a supervised lab.","Document a reproducible troubleshooting task and compare it with the skills local employers ask for."]},
+      {"stage":"undergraduate","root":"undergrad-data-steward","field":"Data","title":"If you strengthen data quality and governance skills","description":"Explore roles that combine information systems with responsibility for reliable data.","related_to":["undergrad-software-development","undergrad-software-quality","undergrad-health-informatics"],"requirements":["Use a public dataset to practise SQL validation and create a data dictionary.","Compare portfolio, degree and sector-specific requirements for data stewardship roles."]},
+      {"stage":"postgraduate","root":"postgrad-operations-research","field":"Data","title":"If you develop optimization and modelling skills","description":"Explore operations research through a scheduling or resource-allocation project.","related_to":["postgrad-climate-risk","postgrad-ai-evaluation","postgrad-energy-systems"],"requirements":["Demonstrate that you can formulate an optimization problem, compare methods and explain trade-offs.","Check the quantitative and sector experience required for your target role."]}
+    ]
+  },
+  "nodes": {
+    "software-practice": {
+      "title": "Software development and quality",
+      "stage": "career",
+      "detail": "Use a finished project to demonstrate design, testing and delivery.",
+      "skills": [
+        "Version control",
+        "Automated testing",
+        "API development"
+      ],
+      "requirements": [
+        "Build a portfolio and verify the entry requirements listed by employers in your area."
+      ],
+      "outcomes": [
+        "Junior software developer",
+        "Software quality assurance analyst",
+        "Web application developer"
+      ]
+    },
+    "data-practice": {
+      "title": "Data and AI work",
+      "stage": "career",
+      "detail": "Build a small project with documented data and evaluation so others can check your conclusions.",
+      "skills": [
+        "SQL",
+        "Model evaluation",
+        "Data visualization"
+      ],
+      "requirements": [
+        "Build a portfolio and verify the entry requirements listed by employers in your area."
+      ],
+      "outcomes": [
+        "Data analyst",
+        "Data quality analyst",
+        "Junior AI or data engineering roles"
+      ]
+    },
+    "security-practice": {
+      "title": "Security and infrastructure work",
+      "stage": "career",
+      "detail": "Build experience in defensive labs and learn to document operational issues.",
+      "skills": [
+        "Network troubleshooting",
+        "Log analysis",
+        "Incident documentation"
+      ],
+      "requirements": [
+        "Verify employer requirements and use systems you are allowed to work on."
+      ],
+      "outcomes": [
+        "Junior security operations analyst",
+        "Network support technician",
+        "Security compliance assistant"
+      ]
+    },
+    "bs-cs-pk": {
+      "title": "BS Computer Science",
+      "stage": "undergraduate",
+      "detail": "Explore computing foundations before choosing a specialization. Compare labs, electives and internship access.",
+      "skills": [
+        "Programming",
+        "Data Structures",
+        "Discrete Mathematics"
+      ],
+      "requirements": [
+        "Complete Intermediate or its equivalent. Check HSSC Mathematics, minimum marks, and entrance test requirements for your campus."
+      ],
+      "sources": [
+        "fast"
+      ],
+      "branches": [
+        "software-practice",
+        "data-practice",
+        "security-practice"
+      ]
+    },
+    "bs-se-pk": {
+      "title": "BS Software Engineering",
+      "stage": "undergraduate",
+      "detail": "Practise building, testing and maintaining software with a team.",
+      "skills": [
+        "Software Design",
+        "Software Testing",
+        "Git"
+      ],
+      "requirements": [
+        "Complete Intermediate or its equivalent. Check HSSC Mathematics, minimum marks, and entrance test requirements for your campus."
+      ],
+      "sources": [
+        "fast"
+      ],
+      "branches": [
+        "software-practice"
+      ]
+    },
+    "bs-data-ai-pk": {
+      "title": "BS Data Science or BS Artificial Intelligence",
+      "stage": "undergraduate",
+      "detail": "Compare statistics-heavy and model-focused programmes. Take a small data project through collection, analysis and evaluation.",
+      "skills": [
+        "Probability",
+        "Statistics",
+        "Python",
+        "Linear Algebra"
+      ],
+      "requirements": [
+        "Complete Intermediate or its equivalent. Check HSSC Mathematics, minimum marks, and entrance test requirements for your campus."
+      ],
+      "sources": [
+        "fast"
+      ],
+      "branches": [
+        "data-practice"
+      ]
+    },
+    "bs-security-pk": {
+      "title": "BS Cyber Security",
+      "stage": "undergraduate",
+      "detail": "Compare computing and security curricula with supervised labs. Explore how systems are built and monitored.",
+      "skills": [
+        "Computer Networks",
+        "Operating Systems",
+        "Security Fundamentals"
+      ],
+      "requirements": [
+        "Complete Intermediate or its equivalent. Check HSSC Mathematics, minimum marks, and entrance test requirements for your campus."
+      ],
+      "sources": [
+        "fast"
+      ],
+      "branches": [
+        "security-practice"
+      ]
+    },
+    "engineering-practice": {
+      "title": "Engineering and technical design",
+      "stage": "career",
+      "detail": "Use supervised projects and work placements to explore design, testing or maintenance.",
+      "skills": [
+        "Technical documentation",
+        "Measurement",
+        "Design verification"
+      ],
+      "requirements": [
+        "Check the role's degree, supervised experience and registration requirements where applicable."
+      ],
+      "outcomes": [
+        "Graduate engineering trainee",
+        "Engineering project coordinator",
+        "Design and testing support"
+      ]
+    },
+    "engineering-degree-pk": {
+      "title": "Engineering degree options",
+      "stage": "undergraduate",
+      "detail": "Compare branches such as electrical, mechanical and civil engineering based on the kind of systems you enjoy building or improving.",
+      "skills": [
+        "Calculus",
+        "Physics",
+        "Technical Drawing"
+      ],
+      "requirements": [
+        "Verify the exact SSC and HSSC subject combination, entrance test and programme accreditation. Some ICS combinations must include Physics and may require a remedial course."
+      ],
+      "sources": [
+        "nust"
+      ],
+      "branches": [
+        "engineering-practice"
+      ]
+    },
+    "dae-degree-pk": {
+      "title": "Degree progression after a relevant DAE",
+      "stage": "undergraduate",
+      "detail": "Only compare degree programmes that list your exact DAE specialization and qualification for the current intake.",
+      "skills": [
+        "Applied mathematics",
+        "Technical drawing",
+        "Project documentation"
+      ],
+      "requirements": [
+        "Match the title on your diploma to the university's eligibility list and confirm equivalence, marks and entrance requirements."
+      ],
+      "sources": [
+        "dae"
+      ],
+      "branches": [
+        "engineering-practice"
+      ]
+    },
+    "hospitality-study": {
+      "title": "Hospitality or culinary training",
+      "stage": "diploma",
+      "detail": "Compare local food preparation, service and hospitality programmes by their supervised practice and work placement options.",
+      "skills": ["Food hygiene", "Menu planning", "Customer service"],
+      "requirements": ["Check the provider's minimum school qualification, training recognition, and practical placement requirements."],
+      "branches": ["hospitality-practice"]
+    },
+    "hospitality-practice": {
+      "title": "Hospitality and food service",
+      "stage": "career",
+      "detail": "Use practical training to explore kitchen operations, guest services and event support.",
+      "skills": ["Service operations", "Teamwork", "Food safety"],
+      "requirements": ["Check training and food handling requirements for the specific role."],
+      "outcomes": ["Food service assistant", "Guest services assistant", "Events operations assistant"]
+    },
+    "footwear-practice": {
+      "title": "Footwear production and quality",
+      "stage": "career",
+      "detail": "Use workshop projects to show a sample, its measurements and how you checked it against a product brief.",
+      "skills": ["Pattern interpretation", "Production records", "Quality inspection"],
+      "requirements": ["Check local employer requirements for equipment training, safety and supervised production experience."],
+      "outcomes": ["Footwear production trainee", "Sample room assistant", "Production quality assistant"]
+    },
+    "technical-practice": {
+      "title": "Technician and applied technology work",
+      "stage": "career",
+      "detail": "Compare supervised workshops and placements in your specialization. Keep a record of your projects and equipment training.",
+      "skills": [
+        "Troubleshooting",
+        "Safety procedures",
+        "Technical documentation"
+      ],
+      "requirements": [
+        "Check the trade or employer's qualifications, safety training and any registration requirements."
+      ],
+      "outcomes": [
+        "IT support technician",
+        "Equipment maintenance technician",
+        "Technical operations assistant"
+      ]
+    },
+    "dae-training-pk": {
+      "title": "Choose a DAE specialization",
+      "stage": "diploma",
+      "detail": "Compare computing, electrical, electronics or mechanical options by workshop facilities and the tasks you want to do.",
+      "skills": [
+        "Technical drawing",
+        "Applied mathematics",
+        "Project documentation"
+      ],
+      "requirements": [
+        "Verify SSC requirements, approved specializations and board recognition with the provider."
+      ],
+      "sources": [
+        "navttc"
+      ],
+      "branches": [
+        "technical-practice",
+        "dae-degree-pk"
+      ]
+    },
+    "research-practice": {
+      "title": "Life science and laboratory work",
+      "stage": "career",
+      "detail": "Explore entry roles in research support, quality and data collection. Use supervised placements to see which environment you prefer.",
+      "skills": [
+        "Scientific writing",
+        "Data recording",
+        "Research methods"
+      ],
+      "requirements": [
+        "Check employer requirements and any separate registration or postgraduate training required for a specific role."
+      ],
+      "outcomes": [
+        "Life science research assistant",
+        "Laboratory quality assistant",
+        "Clinical research coordinator"
+      ]
+    },
+    "life-science-degree-pk": {
+      "title": "BS Biotechnology or related life sciences",
+      "stage": "undergraduate",
+      "detail": "Compare biotechnology and other life-science degrees by their laboratory and research components.",
+      "skills": [
+        "Biology",
+        "Chemistry",
+        "Data interpretation"
+      ],
+      "requirements": [
+        "Confirm which HSSC science combinations the exact programme accepts, plus marks and test requirements."
+      ],
+      "sources": [
+        "nust"
+      ],
+      "branches": [
+        "research-practice"
+      ]
+    },
+    "clinical-practice-pk": {
+      "title": "Medical or dental practice",
+      "stage": "career",
+      "detail": "Work toward the supervised training and registration steps required by the regulator for your qualification.",
+      "skills": [
+        "Clinical communication",
+        "Patient safety",
+        "Evidence appraisal"
+      ],
+      "requirements": [
+        "Check the latest PM&DC requirements for recognized training, house job where applicable, and registration before practising."
+      ],
+      "outcomes": [
+        "Medical practice after required registration",
+        "Dental practice after required registration"
+      ],
+      "sources": [
+        "pmdc"
+      ]
+    },
+    "medical-degree-pk": {
+      "title": "MBBS or BDS",
+      "stage": "undergraduate",
+      "detail": "Compare recognized programmes and entry requirements before committing to a clinical route.",
+      "skills": [
+        "Biology",
+        "Chemistry",
+        "Scientific reading"
+      ],
+      "requirements": [
+        "Complete recognized HSSC or equivalent with Biology and Chemistry and the required Physics or Mathematics subject. Verify minimum marks, pass MDCAT and meet programme selection criteria."
+      ],
+      "sources": [
+        "pmdc"
+      ],
+      "branches": [
+        "clinical-practice-pk"
+      ]
+    },
+    "business-practice": {
+      "title": "Business, finance and operations",
+      "stage": "career",
+      "detail": "Use a budget, operations case study or customer research project to show practical work.",
+      "skills": [
+        "Spreadsheets",
+        "Reporting",
+        "Business communication"
+      ],
+      "requirements": [
+        "Build a portfolio and verify the entry requirements listed by employers in your area."
+      ],
+      "outcomes": [
+        "Accounts assistant",
+        "Business operations associate",
+        "Procurement or logistics analyst"
+      ]
+    },
+    "business-degree-pk": {
+      "title": "BBA, Accounting and Finance, or Economics",
+      "stage": "undergraduate",
+      "detail": "Compare management, financial reporting and quantitative economics courses. Use a case project to explore each pathway.",
+      "skills": [
+        "Accounting",
+        "Statistics",
+        "Spreadsheet modelling"
+      ],
+      "requirements": [
+        "Check programme-specific HSSC, Mathematics or entrance-test requirements before selecting a degree."
+      ],
+      "sources": [
+        "nust"
+      ],
+      "branches": [
+        "business-practice"
+      ]
+    },
+    "policy-practice": {
+      "title": "Community, communications and public service",
+      "stage": "career",
+      "detail": "Build a work sample from community research, public writing or communications. Explore entry roles with local organizations.",
+      "skills": [
+        "Research",
+        "Writing",
+        "Stakeholder communication"
+      ],
+      "requirements": [
+        "Build a portfolio and verify the entry requirements listed by employers in your area."
+      ],
+      "outcomes": [
+        "Community outreach coordinator",
+        "Public service programme assistant",
+        "Communications associate"
+      ]
+    },
+    "humanities-degree-pk": {
+      "title": "Social sciences, public administration or law",
+      "stage": "undergraduate",
+      "detail": "Compare social-science degrees and law. The programmes lead to different kinds of work and professional requirements.",
+      "skills": [
+        "Critical Reading",
+        "Writing",
+        "Research"
+      ],
+      "requirements": [
+        "Check institution-specific HSSC and test criteria. For a law programme, confirm the current HEC Law Admission Test and regulator requirements."
+      ],
+      "sources": [
+        "nust"
+      ],
+      "branches": [
+        "policy-practice"
+      ]
+    },
+    "design-practice": {
+      "title": "Design and visual communication",
+      "stage": "career",
+      "detail": "Show a few projects with the brief, iterations and final work. Seek feedback and check the skills listed by employers.",
+      "skills": [
+        "Visual communication",
+        "Portfolio building",
+        "User research"
+      ],
+      "requirements": [
+        "Build a portfolio and verify the entry requirements listed by employers in your area."
+      ],
+      "outcomes": [
+        "Visual designer",
+        "Digital accessibility associate",
+        "Media production assistant"
+      ]
+    },
+    "design-study": {
+      "title": "Design, media or spatial study",
+      "stage": "undergraduate",
+      "detail": "Compare portfolio-based study and applied creative routes by reviewing studios, projects and graduate work.",
+      "skills": [
+        "Drawing",
+        "Design process",
+        "Portfolio building"
+      ],
+      "requirements": [
+        "Check local qualification, portfolio, aptitude and subject requirements for the exact programme."
+      ],
+      "branches": [
+        "design-practice"
+      ]
+    },
+    "computing-study": {
+      "title": "Computer science, software or information systems",
+      "stage": "undergraduate",
+      "detail": "Compare broader computer science with programmes focused on building software, supporting systems or analysing data.",
+      "skills": [
+        "Programming",
+        "Mathematics",
+        "Data Structures"
+      ],
+      "requirements": [
+        "Check which secondary qualifications and mathematics courses the local institution accepts."
+      ],
+      "branches": [
+        "software-practice",
+        "data-practice",
+        "security-practice"
+      ]
+    },
+    "engineering-study": {
+      "title": "Engineering and applied science programmes",
+      "stage": "undergraduate",
+      "detail": "Compare engineering disciplines by the problems they solve and the supervised project and placement options.",
+      "skills": [
+        "Physics",
+        "Mathematics",
+        "Technical drawing"
+      ],
+      "requirements": [
+        "Confirm required subjects, accreditation and admissions criteria with local institutions."
+      ],
+      "branches": [
+        "engineering-practice"
+      ]
+    },
+    "business-study": {
+      "title": "Business, economics or accounting study",
+      "stage": "undergraduate",
+      "detail": "Compare programme modules to decide whether financial reporting, markets or operations fits your goals.",
+      "skills": [
+        "Numeracy",
+        "Business Studies",
+        "Spreadsheets"
+      ],
+      "requirements": [
+        "Check local qualification and mathematics requirements."
+      ],
+      "branches": [
+        "business-practice"
+      ]
+    },
+    "science-study": {
+      "title": "Life, environmental or health science study",
+      "stage": "undergraduate",
+      "detail": "Compare fieldwork, laboratory and health-science degrees. Look at actual modules and the experience required for later roles.",
+      "skills": [
+        "Scientific research",
+        "Statistics",
+        "Data recording"
+      ],
+      "requirements": [
+        "Verify local science prerequisites. Check separate professional rules for regulated health roles."
+      ],
+      "branches": [
+        "research-practice"
+      ]
+    },
+    "policy-study": {
+      "title": "Social science, education or communications study",
+      "stage": "undergraduate",
+      "detail": "Compare courses by the kinds of research, writing and community work they include.",
+      "skills": [
+        "Writing",
+        "Research",
+        "Communication"
+      ],
+      "requirements": [
+        "Check subject, training and admission requirements with local providers."
+      ],
+      "branches": [
+        "policy-practice"
+      ]
+    },
+    "computing-subjects": {
+      "title": "Plan computing and mathematics subjects",
+      "stage": "senior_secondary",
+      "detail": "Compare approved mathematics, programming and digital technology electives with an adviser.",
+      "skills": [
+        "Mathematics",
+        "Computing",
+        "Problem Solving"
+      ],
+      "requirements": [
+        "Check local subject availability and which qualifications meet university prerequisites."
+      ],
+      "branches": [
+        "computing-study"
+      ]
+    },
+    "science-subjects": {
+      "title": "Plan senior secondary science subjects",
+      "stage": "senior_secondary",
+      "detail": "Compare mathematics and physical-science routes with life-science combinations before choosing electives.",
+      "skills": [
+        "Mathematics",
+        "Physics",
+        "Scientific reasoning"
+      ],
+      "requirements": [
+        "Verify the science combinations required by the programmes you may apply to."
+      ],
+      "branches": [
+        "engineering-study",
+        "science-study"
+      ]
+    },
+    "business-subjects": {
+      "title": "Plan commerce and numeracy subjects",
+      "stage": "senior_secondary",
+      "detail": "Try a budget or market-research project before choosing commerce and mathematics electives.",
+      "skills": [
+        "Accounting",
+        "Numeracy",
+        "Spreadsheets"
+      ],
+      "requirements": [
+        "Check the subject combinations offered by your local school and accepted by future programmes."
+      ],
+      "branches": [
+        "business-study"
+      ]
+    },
+    "humanities-subjects": {
+      "title": "Plan humanities and creative subjects",
+      "stage": "senior_secondary",
+      "detail": "Compare subject combinations in writing, social studies and creative work. Begin collecting project samples.",
+      "skills": [
+        "Reading",
+        "Writing",
+        "Creative practice"
+      ],
+      "requirements": [
+        "Ask an adviser which subjects and portfolio qualifications later programmes require."
+      ],
+      "branches": [
+        "policy-study",
+        "design-study"
+      ]
+    },
+    "computing-postgrad-pk": {
+      "title": "Optional MS in a computing specialization",
+      "stage": "postgraduate",
+      "detail": "Compare master's programmes if you want advanced technical or research work. Consider job and portfolio options alongside further study.",
+      "skills": [
+        "Research methods",
+        "Algorithm design",
+        "Technical writing"
+      ],
+      "requirements": [
+        "Verify that your undergraduate degree, grades and admission test meet the programme's current criteria."
+      ],
+      "sources": [
+        "fast"
+      ],
+      "branches": [
+        "data-practice",
+        "security-practice"
+      ]
+    },
+    "research-practice-advanced": {
+      "title": "Specialist analysis and applied research",
+      "stage": "career",
+      "detail": "Prepare a reproducible project or supervised research sample to demonstrate specialist reasoning and communication.",
+      "skills": [
+        "Research design",
+        "Evaluation",
+        "Technical communication"
+      ],
+      "requirements": [
+        "Check postgraduate, supervised practice or sector-specific prerequisites for your target role."
+      ],
+      "outcomes": [
+        "Research associate",
+        "Specialist analyst",
+        "Programme evaluation associate"
+      ]
+    }
+  },
+  "links": {
+    "PK": {
+      "school-intermediate-pk": ["computing-subjects","science-subjects","business-subjects","humanities-subjects"],
+      "school-ics-pk": ["bs-cs-pk","bs-se-pk","bs-data-ai-pk","bs-security-pk"],
+      "school-general-science-pk": ["bs-cs-pk","bs-se-pk","bs-data-ai-pk","bs-security-pk"],
+      "senior-computing-entry": ["bs-cs-pk","bs-se-pk","bs-data-ai-pk","bs-security-pk"],
+      "senior-data-statistics": ["bs-cs-pk","bs-se-pk","bs-data-ai-pk","bs-security-pk"],
+      "school-fsc-pre-engineering-pk": ["engineering-degree-pk","bs-cs-pk"],
+      "senior-engineering-entry": ["engineering-degree-pk","bs-cs-pk"],
+      "school-fsc-pre-medical-pk": ["life-science-degree-pk","medical-degree-pk"],
+      "school-allied-health-hssc-pk": ["science-study"],
+      "senior-health-allied-entry": ["science-study"],
+      "senior-food-agriculture-entry": ["science-study"],
+      "school-icom-pk": ["business-degree-pk"],
+      "senior-finance-logistics-entry": ["business-degree-pk"],
+      "school-fa-humanities-pk": ["humanities-degree-pk"],
+      "senior-community-development": ["humanities-degree-pk"],
+      "senior-public-service": ["humanities-degree-pk"],
+      "senior-law-library": ["humanities-degree-pk"],
+      "school-fa-fine-arts-pk": ["design-study"],
+      "school-dae-exploration": ["technical-practice","dae-degree-pk"],
+      "school-inter-tech-pk": ["technical-practice","dae-training-pk"],
+      "school-matric-tech": ["dae-training-pk","technical-practice"],
+      "school-applied-electrical-pk": ["dae-training-pk","technical-practice"],
+      "diploma-it-support": ["technical-practice","dae-degree-pk"],
+      "diploma-mechanical-fitting": ["technical-practice","dae-degree-pk"],
+      "diploma-electrical-installation": ["technical-practice","dae-degree-pk"],
+      "diploma-automation-maintenance": ["technical-practice","dae-degree-pk"],
+      "diploma-dae-drone": ["technical-practice","dae-degree-pk"],
+      "diploma-dae-footwear": ["footwear-practice"],
+      "undergrad-software-development": ["computing-postgrad-pk"],
+      "undergrad-software-quality": ["computing-postgrad-pk"]
+    },
+    "global": {
+      "school-hospitality": ["hospitality-study"],
+      "school-computing": ["computing-subjects"],
+      "school-engineering-science": ["science-subjects"],
+      "school-life-science": ["science-subjects"],
+      "school-geography": ["science-subjects"],
+      "school-built-environment": ["science-subjects"],
+      "school-business": ["business-subjects"],
+      "school-office-skills-pk": ["business-subjects"],
+      "school-digital-business-project-pk": ["business-subjects"],
+      "school-law-civics": ["humanities-subjects"],
+      "school-social-policy": ["humanities-subjects"],
+      "school-language-services": ["humanities-subjects"],
+      "school-teaching": ["humanities-subjects"],
+      "school-visual-media": ["humanities-subjects"],
+      "school-illustration-exploration": ["humanities-subjects"],
+      "school-cbse-xi-electives-in": ["computing-study","engineering-study","business-study","policy-study"],
+      "school-a-level-study-gb": ["computing-study","engineering-study","business-study","policy-study"],
+      "school-senior-credit-planning-ca": ["computing-study","engineering-study","business-study","policy-study"],
+      "school-mechanical-exploration": ["technical-practice"],
+      "school-cbse-skill-subjects": ["technical-practice"],
+      "school-vet-au": ["technical-practice"],
+      "school-t-level-exploration-gb": ["technical-practice"],
+      "senior-registered-apprenticeship-us": ["technical-practice"],
+      "senior-apprenticeship-gb": ["technical-practice"],
+      "senior-apprenticeship-ca": ["technical-practice"],
+      "senior-computing-entry": ["computing-study"],
+      "senior-data-statistics": ["computing-study"],
+      "senior-engineering-entry": ["engineering-study"],
+      "senior-health-allied-entry": ["science-study"],
+      "senior-food-agriculture-entry": ["science-study"],
+      "senior-finance-logistics-entry": ["business-study"],
+      "senior-event-tourism": ["business-study"],
+      "senior-community-development": ["policy-study"],
+      "senior-public-service": ["policy-study"],
+      "senior-law-library": ["policy-study"],
+      "senior-illustration-visual-communication": ["design-study"],
+      "senior-creative-portfolio": ["design-study"],
+      "senior-spatial-design": ["design-study"],
+      "school-graphic-media-certificate-pk": ["design-study"],
+      "diploma-mechanical-fitting": ["technical-practice"],
+      "diploma-electrical-installation": ["technical-practice"],
+      "diploma-automation-maintenance": ["technical-practice"],
+      "diploma-cad-bim": ["technical-practice"],
+      "diploma-hvac": ["technical-practice"],
+      "diploma-cnc": ["technical-practice"],
+      "diploma-solar": ["technical-practice"],
+      "diploma-av-support": ["technical-practice"],
+      "diploma-it-support": ["technical-practice"],
+      "diploma-gis-survey": ["technical-practice"],
+      "diploma-inventory": ["business-practice"],
+      "diploma-guest-services": ["business-practice"],
+      "diploma-food-control": ["business-practice"],
+      "school-culinary-certificate-pk": ["hospitality-practice"],
+      "diploma-health-records": ["research-practice"],
+      "diploma-water-quality": ["research-practice"],
+      "diploma-fashion-production": ["design-practice"],
+      "undergrad-public-service-support": ["policy-practice"],
+      "undergrad-legal-operations": ["policy-practice"],
+      "undergrad-technical-writer": ["policy-practice"],
+      "undergrad-instructional-design": ["policy-practice"],
+      "undergrad-evaluation-associate": ["policy-practice"],
+      "undergrad-digital-archives": ["policy-practice"],
+      "undergrad-reliability-engineering": ["engineering-practice"],
+      "undergrad-transport-planning": ["engineering-practice"],
+      "undergrad-renewable-projects": ["engineering-practice"],
+      "undergrad-events-operations": ["business-practice"],
+      "undergrad-procurement": ["business-practice"],
+      "undergrad-fraud-operations": ["business-practice"],
+      "undergrad-clinical-research": ["research-practice"],
+      "undergrad-precision-agriculture": ["research-practice"],
+      "undergrad-environmental-monitoring": ["research-practice"],
+      "postgrad-biostatistics": ["research-practice-advanced"],
+      "postgrad-health-economics": ["research-practice-advanced"],
+      "postgrad-climate-risk": ["research-practice-advanced"],
+      "postgrad-operations-research": ["research-practice-advanced"],
+      "postgrad-ai-evaluation": ["research-practice-advanced"],
+      "postgrad-policy-evaluation": ["research-practice-advanced"],
+      "postgrad-energy-systems": ["research-practice-advanced"],
+      "postgrad-conservation": ["research-practice-advanced"],
+      "postgrad-learning-analytics": ["research-practice-advanced"],
+      "postgrad-regulatory-affairs": ["research-practice-advanced"],
+      "postgrad-information-governance": ["research-practice-advanced"],
+      "postgrad-human-factors": ["research-practice-advanced"]
+    }
+  }
+}

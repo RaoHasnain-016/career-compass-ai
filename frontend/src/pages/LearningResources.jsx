@@ -1,155 +1,215 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { FaBookOpen, FaExternalLinkAlt, FaPlayCircle, FaRobot, FaSearch } from "react-icons/fa";
+import { FaBookOpen, FaExternalLinkAlt, FaPlayCircle, FaSearch } from "react-icons/fa";
 import StudentLayout from "../layouts/StudentLayout";
-import { getRecommendedResources, getRecommendedVideos } from "../services/resourceService";
+import { getPathwayResources, getRecommendedResources, getRecommendedVideos } from "../services/resourceService";
 import { getTopRecommendedCareerId } from "../services/roadmapService";
 import "../styles/resources-page.css";
 
-function normalizeItem(item, type) {
+const formats = [
+  { id: "video", label: "Videos", heading: "Video lessons" },
+  { id: "article", label: "Articles", heading: "Articles and guides" },
+  { id: "course", label: "Courses", heading: "Courses" },
+  { id: "other", label: "Other", heading: "Other learning resources" },
+];
+const youtubeHosts = new Set(["www.youtube.com", "youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com", "youtube-nocookie.com"]);
+const loadingFeed = { status: "loading" };
+const emptyResults = { resources: loadingFeed, videos: loadingFeed, pathway: false };
+const allFilters = { search: "", skill: "", difficulty: "", source: "" };
+const emptyList = [];
+
+function textKey(value) {
+  return String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function resourceFormat(item, hostname, video) {
+  const declaredType = textKey(item.resource_type);
+  if (video || youtubeHosts.has(hostname) || /\b(videos?|playlist|webinar)\b/.test(declaredType)) return "video";
+  if (/\b(articles?|guides?|documentation|books?|readings?)\b/.test(declaredType)) return "article";
+  if (/\b(courses?|certificates?|classes?)\b/.test(declaredType)) return "course";
+  return "other";
+}
+
+function normalizeItem(item, focusSkills, video = false) {
+  let url;
+  try {
+    url = new URL(item.url || item.video_url);
+  } catch {
+    return null;
+  }
+  if (!["https:", "http:"].includes(url.protocol)) return null;
+
+  const category = resourceFormat(item, url.hostname, video);
+  const skill = item.skill || "";
   return {
-    id: item.resource_id || item.video_resource_id || item.youtube_video_id || item.title,
-    title: item.title || "Learning Resource",
+    id: item.resource_id || item.video_resource_id || item.youtube_video_id || url.href,
+    title: item.title || "Learning resource",
     source: item.channel_title || item.platform || item.source || "Resource",
-    url: item.url || item.video_url || "#",
-    skill: item.skill || "Career Skill",
-    difficulty: item.difficulty || "Beginner",
-    type,
-    starter: item.source_type === "starter",
-    thumbnail: item.thumbnail_url || "",
+    url: url.href,
+    skill,
+    difficulty: item.difficulty || "",
+    category,
+    label: category === "video" ? "Video" : item.resource_type || "Resource",
+    focusSkill: focusSkills.has(textKey(skill)),
+    thumbnail: video ? item.thumbnail_url : "",
     description: item.description || "",
   };
 }
 
-function ResourceCards({ items }) {
-  if (!items.length) return null;
+function resourceItems(resources, videos, missingSkills) {
+  const focusSkills = new Set(missingSkills.map(textKey));
+  const items = [
+    ...videos.map((item) => normalizeItem(item, focusSkills, true)),
+    ...resources.map((item) => normalizeItem(item, focusSkills)),
+  ].filter(Boolean);
 
+  items.sort((first, second) => Number(second.focusSkill) - Number(first.focusSkill));
+  const seen = new Set();
+  return items.filter((item) => {
+    if (seen.has(item.url)) return false;
+    seen.add(item.url);
+    return true;
+  });
+}
+
+function ResourceCards({ items }) {
   return (
     <div className="resource-card-grid">
       {items.map((item) => (
-        <a key={item.id} className="resource-result-card" href={item.url} target="_blank" rel="noreferrer">
-          <div className="resource-thumb">
-            {item.type === "Video" ? <FaPlayCircle aria-hidden="true" /> : <FaBookOpen aria-hidden="true" />}
-            {item.thumbnail && (
-              <img
-                src={item.thumbnail}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                onError={(event) => { event.currentTarget.hidden = true; }}
-              />
-            )}
-            <span>{item.starter ? "Starter lesson" : item.type}</span>
-          </div>
-          <div>
-            <small>{item.source}</small>
+        <a key={`${item.id}:${item.url}`} className="resource-result-card" href={item.url} target="_blank" rel="noreferrer">
+          {item.category === "video" && item.thumbnail && (
+            <div className="resource-thumb">
+              <FaPlayCircle aria-hidden="true" />
+              <img src={item.thumbnail} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
+            </div>
+          )}
+          <div className="resource-card-body">
+            <p className="resource-card-source">
+              {item.category === "video" ? <FaPlayCircle aria-hidden="true" /> : <FaBookOpen aria-hidden="true" />}
+              <span>{item.label} · {item.source}</span>
+            </p>
             <h3>{item.title}</h3>
-            <p>{item.skill} · {item.difficulty}</p>
+            {(item.skill || item.difficulty) && (
+              <p className="resource-card-skills">
+                {[item.skill, item.difficulty].filter(Boolean).join(" · ")}
+                {item.focusSkill && <span>Skill to build</span>}
+              </p>
+            )}
           </div>
-          <FaExternalLinkAlt aria-hidden="true" />
+          <FaExternalLinkAlt className="resource-card-external" aria-hidden="true" />
         </a>
       ))}
     </div>
   );
 }
 
-export default function LearningResources() {
-  const [searchParams] = useSearchParams();
-  const location = useLocation();
-  const requestedCareerId = searchParams.get("careerId") || location.state?.careerId || "";
+function YouTubeTopics({ title, skills }) {
+  return (
+    <section className="resource-topic-list" aria-labelledby="resource-youtube-heading">
+      <h2 id="resource-youtube-heading">Search YouTube by topic</h2>
+      <ul>
+        {(skills.length ? skills : [title]).map((topic) => (
+          <li key={topic}>
+            <a
+              href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(
+                skills.length ? topic + " beginner tutorial" : topic + " introduction",
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {topic} <FaExternalLinkAlt aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-  const [resources, setResources] = useState(null);
-  const [videos, setVideos] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [difficulty, setDifficulty] = useState("All");
-  const [source, setSource] = useState("All");
-  const [loading, setLoading] = useState(true);
-  const [videoLoading, setVideoLoading] = useState(false);
-  const [error, setError] = useState("");
+function ResourceLibrary({ requestedCareerId, pathwayId, stageId, requestedFormat }) {
+  const [result, setResult] = useState(emptyResults);
+  const [attempt, setAttempt] = useState(0);
+  const [format, setFormat] = useState(requestedFormat);
+  const [filters, setFilters] = useState(allFilters);
 
   useEffect(() => {
     let active = true;
-    setResources(null);
-    setVideos(null);
-    setSource("All");
-    setDifficulty("All");
-    setLoading(true);
-    setVideoLoading(false);
-    setError("");
+    setResult(emptyResults);
+
+    function updateFeed(feed, value) {
+      if (active) setResult((current) => ({ ...current, [feed]: value }));
+    }
+
+    function feedFrom(promise, feed) {
+      return promise.then((data) => {
+        updateFeed(feed, { status: "ready", data });
+      }).catch((error) => {
+        updateFeed(feed, { status: "error", code: error?.status });
+      });
+    }
 
     async function loadResources() {
       try {
-        const careerId = requestedCareerId || (await getTopRecommendedCareerId());
-        if (!active || !careerId) return;
-        setVideoLoading(true);
+        const careerId = pathwayId || stageId ? "" : requestedCareerId || await getTopRecommendedCareerId();
+        if (!active) return;
 
-        const results = await Promise.allSettled([
-          getRecommendedResources(careerId).then((data) => {
-            if (active) setResources(data);
-          }),
-          getRecommendedVideos(careerId).then((data) => {
-            if (active) setVideos(data);
-          }).finally(() => {
-            if (active) setVideoLoading(false);
-          }),
-        ]);
-        if (results.every((result) => result.status === "rejected")) {
-          throw results[0].reason;
+        if (!careerId) {
+          const data = await getPathwayResources({ pathwayId, stageId, live: false });
+          if (!active) return;
+          const feed = { status: "ready", data };
+          const needsVideoLookup = Boolean(data.career && data.requiredSkills.length && !data.videos.length);
+          setResult({
+            resources: feed, videos: needsVideoLookup ? emptyResults.videos : feed, pathway: true,
+          });
+          if (needsVideoLookup) await feedFrom(getPathwayResources({ pathwayId, stageId }), "videos");
+          return;
         }
-      } catch (failure) {
-        if (active) setError(failure?.message || "Resources could not be loaded.");
-      } finally {
-        if (active) setLoading(false);
+
+        await Promise.all([
+          feedFrom(getRecommendedResources(careerId), "resources"),
+          feedFrom(getRecommendedVideos(careerId), "videos"),
+        ]);
+      } catch (error) {
+        if (active) {
+          const feed = { status: "error", code: error?.status };
+          setResult({ resources: feed, videos: feed, pathway: Boolean(pathwayId || stageId) });
+        }
       }
     }
 
-    loadResources();
+    void loadResources();
     return () => { active = false; };
-  }, [requestedCareerId]);
+  }, [attempt, requestedCareerId, pathwayId, stageId]);
 
-  const career = resources?.career || videos?.career;
-  const missingSkills = resources?.missingSkills || videos?.missingSkills || [];
-  const requiredSkills = resources?.requiredSkills || videos?.requiredSkills || [];
-  const videoTopics = [...new Set([...missingSkills, ...requiredSkills].map((skill) => String(skill || "").trim().toLowerCase()))]
-    .filter(Boolean).slice(0, 5);
-  const items = useMemo(() => [
-    ...(videos?.videos || []).map((item) => normalizeItem(item, "Video")),
-    ...(resources?.resources || []).map((item) => normalizeItem(item, "Article or course")),
-  ], [resources, videos]);
-
-  const sources = ["All", ...new Set(items.map((item) => item.source))];
-  const difficulties = ["All", ...new Set(items.map((item) => item.difficulty))];
-  const query = searchQuery.trim().toLowerCase();
-  const filteredItems = items.filter((item) =>
-    (difficulty === "All" || item.difficulty === difficulty) &&
-    (source === "All" || item.source === source) &&
-    [item.title, item.skill, item.source, item.description].join(" ").toLowerCase().includes(query)
+  const { resources: resourceFeed, videos: videoFeed } = result;
+  const career = resourceFeed.data?.career || videoFeed.data?.career;
+  const missingSkills = resourceFeed.data?.missingSkills || videoFeed.data?.missingSkills || emptyList;
+  const requiredSkills = resourceFeed.data?.requiredSkills || videoFeed.data?.requiredSkills || emptyList;
+  const resources = resourceFeed.data?.resources || emptyList;
+  const videos = videoFeed.data?.videos || emptyList;
+  const items = useMemo(() => resourceItems(resources, videos, missingSkills), [resources, videos, missingSkills]);
+  const filtered = items.filter((item) =>
+    (format === "all" || item.category === format)
+    && (!filters.skill || textKey(item.skill) === textKey(filters.skill))
+    && (!filters.difficulty || item.difficulty === filters.difficulty)
+    && (!filters.source || item.source === filters.source)
+    && textKey([item.title, item.skill, item.source, item.description].join(" ")).includes(textKey(filters.search))
   );
-  const videoItems = filteredItems.filter((item) => item.type === "Video");
-  const courseItems = filteredItems.filter((item) => item.type !== "Video");
+  const hasFilters = Boolean(textKey(filters.search) || filters.skill || filters.difficulty || filters.source);
+  const sources = [...new Set(items.map((item) => item.source))].sort();
+  const levels = [...new Set(items.map((item) => item.difficulty).filter(Boolean))].sort();
+  const requiredLabels = new Map(requiredSkills.map((skill) => [textKey(skill), skill]));
+  const prioritySkills = [...new Set(missingSkills.map((skill) => requiredLabels.get(textKey(skill)) || skill))];
+  const videoTopics = [...new Set([...prioritySkills, ...requiredSkills])].slice(0, 5);
+  const loading = resourceFeed.status === "loading" || videoFeed.status === "loading";
+  const selectedLoading = resourceFeed.status === "loading" || ((format === "video" || format === "all") && videoFeed.status === "loading");
+  const failure = resourceFeed.status === "error" || videoFeed.status === "error";
+  const denied = [resourceFeed, videoFeed].some((feed) => feed.code === 401 || feed.code === 403);
+  const missingPath = Boolean(pathwayId || stageId) && resourceFeed.code === 404;
+  const limitedPathway = resourceFeed.data?.status === "limited_evidence";
 
-  if (loading && !career) {
-    return (
-      <StudentLayout>
-        <div className="cc-loading">
-          <div className="cc-loader"><FaBookOpen aria-hidden="true" /></div>
-          <h2>Loading learning resources…</h2>
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  if (!career && !error) {
-    return (
-      <StudentLayout>
-        <div className="cc-empty">
-          <FaRobot aria-hidden="true" />
-          <h2>No career selected</h2>
-          <p>Generate recommendations first so resources can be matched to your skill gaps.</p>
-          <Link className="cc-btn" to="/recommendations">Open Recommendations</Link>
-        </div>
-      </StudentLayout>
-    );
+  function changeFilter(name, value) {
+    setFilters((current) => ({ ...current, [name]: value }));
   }
 
   return (
@@ -157,87 +217,129 @@ export default function LearningResources() {
       <header className="cc-page-header">
         <div>
           <h1>Learning Resources</h1>
-          <p>Free resources and videos matched to {career?.title || "your selected career"}.</p>
+          {career && <p>Free learning materials for {career.title}.</p>}
         </div>
-        <Link className="cc-btn secondary" to="/recommendations">Change Career</Link>
+        <Link className="cc-btn secondary" to="/recommendations">View recommendations</Link>
       </header>
 
-      {error && <div className="resources-error" role="alert">{error}</div>}
+      {failure && (
+        <div className="resources-error" role="alert">
+          <p>{denied ? "Sign in to see personalized resources." : missingPath ? "This pathway stage is unavailable for your profile." : career ? "Some resources could not be loaded." : "Learning resources could not be loaded."}</p>
+          {denied ? <Link to="/login">Sign in</Link> : !missingPath && <button type="button" onClick={() => setAttempt((current) => current + 1)}>Try again</button>}
+        </div>
+      )}
+
+      {!career && loading && <p className="resource-section-note" role="status">Finding learning resources for your profile…</p>}
+      {!career && !loading && !failure && (
+        <div className="cc-empty">
+          <h2>No learning plan yet</h2>
+          <p>{limitedPathway ? "Add more detail to your profile or choose another pathway in Recommendations." : "Complete your profile to find learning materials for your next step."}</p>
+          <Link className="cc-btn" to="/profile-setup">Update profile</Link>
+        </div>
+      )}
 
       {career && (
         <>
-          <section className="resource-toolbar" aria-label="Filter learning resources">
-            <div className="resource-search">
-              <FaSearch aria-hidden="true" />
-              <input
-                aria-label="Search learning resources"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search skill, source, resource..."
-              />
-            </div>
-            <label>
-              Level
-              <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
-                {difficulties.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </label>
-            <label>
-              Source
-              <select value={source} onChange={(event) => setSource(event.target.value)}>
-                {sources.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </label>
-          </section>
-
-          {missingSkills.length > 0 && (
-            <section className="cc-card resource-gap-card">
-              <h2>Skills to build</h2>
-              <div className="cc-chip-list">
-                {missingSkills.map((skill) => <span key={skill}>{skill}</span>)}
+          {prioritySkills.length > 0 && (
+            <section className="resource-focus" aria-labelledby="resource-focus-heading">
+              <h2 id="resource-focus-heading">{result.pathway ? "Skills to practice on this pathway" : "Skills to build for this career"}</h2>
+              <div className="resource-skill-filters" role="group" aria-label="Filter by skill">
+                {prioritySkills.map((skill) => (
+                  <button
+                    key={skill}
+                    type="button"
+                    aria-pressed={filters.skill === skill}
+                    onClick={() => changeFilter("skill", filters.skill === skill ? "" : skill)}
+                  >
+                    {skill}
+                  </button>
+                ))}
               </div>
             </section>
           )}
 
-          <section className="resource-section" aria-labelledby="video-lessons-heading">
-            <h2 id="video-lessons-heading"><FaPlayCircle aria-hidden="true" /> Video lessons</h2>
-            <ResourceCards items={videoItems} />
-            {videoLoading && <p className="resource-section-note" role="status">Looking up videos for this career…</p>}
-            {!videoLoading && !videoItems.length && (
-              <p className="resource-section-note">
-                {videos?.videos.length ? "No videos match your filters." : "No video recommendations are available right now."}
-              </p>
-            )}
-            <div className="resource-topic-list">
-              <h3>Search YouTube by topic</h3>
-              <ul>
-                {(videoTopics.length ? videoTopics : [career.title]).map((topic) => (
-                  <li key={topic}>
-                    <a
-                      href={`https://www.youtube.com/results?search_query=${encodeURIComponent(
-                        topic === career.title ? `${topic} career introduction` : `${topic} beginner tutorial ${career.title}`
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {topic} <FaExternalLinkAlt aria-hidden="true" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
+          <section className="resource-controls" aria-label="Filter learning resources">
+            <div className="resource-formats" role="group" aria-label="Resource format">
+              <button type="button" aria-pressed={format === "all"} onClick={() => setFormat("all")}>All</button>
+              {formats.filter(({ id }) => id !== "other" || items.some((item) => item.category === id)).map(({ id, label }) => (
+                <button type="button" key={id} aria-pressed={format === id} onClick={() => setFormat(id)}>{label}</button>
+              ))}
+            </div>
+            <div className="resource-toolbar">
+              <label className="resource-search">
+                <FaSearch aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Search learning resources"
+                  value={filters.search}
+                  onChange={(event) => changeFilter("search", event.target.value)}
+                  placeholder="Search by skill, title, or provider"
+                />
+              </label>
+              <label>
+                Level
+                <select value={filters.difficulty} onChange={(event) => changeFilter("difficulty", event.target.value)}>
+                  <option value="">All levels</option>
+                  {levels.map((level) => <option key={level}>{level}</option>)}
+                </select>
+              </label>
+              <label>
+                Source
+                <select value={filters.source} onChange={(event) => changeFilter("source", event.target.value)}>
+                  <option value="">All sources</option>
+                  {sources.map((source) => <option key={source}>{source}</option>)}
+                </select>
+              </label>
             </div>
           </section>
 
-          <section className="resource-section" aria-labelledby="course-heading">
-            <h2 id="course-heading"><FaBookOpen aria-hidden="true" /> Articles and courses</h2>
-            {courseItems.length ? <ResourceCards items={courseItems} /> : (
-              <p className="resource-section-note">
-                {loading && !resources ? "Loading articles and courses…" : "No articles or courses match this view."}
-              </p>
-            )}
-          </section>
+          <div className="resource-results-summary">
+            <p className="resource-section-note" role="status">
+              {selectedLoading ? "Loading recommendations…" : filtered.length ? filtered.length + (filtered.length === 1 ? " resource" : " resources") : ""}
+            </p>
+            {hasFilters && <button className="resource-clear-filters" type="button" onClick={() => setFilters(allFilters)}>Clear filters</button>}
+          </div>
+
+          {!selectedLoading && !filtered.length && (
+            <p className="resource-section-note resource-empty" role="status">
+              {hasFilters ? "No resources match these filters." : format === "all" ? "No resources matched this learning plan yet." : "No recommendations are available for this format yet."}
+            </p>
+          )}
+
+          {formats.map(({ id, heading }) => {
+            const group = filtered.filter((item) => item.category === id);
+            if (!group.length) return null;
+            return (
+              <section className="resource-section" key={id} aria-labelledby={"resource-heading-" + id}>
+                <h2 id={"resource-heading-" + id}>{heading}</h2>
+                <ResourceCards items={group} />
+              </section>
+            );
+          })}
+
+          {(format === "all" || format === "video") && <YouTubeTopics title={career.title} skills={filters.skill ? [filters.skill] : videoTopics} />}
         </>
       )}
     </StudentLayout>
+  );
+}
+
+export default function LearningResources() {
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const requestedCareerId = searchParams.get("careerId") || location.state?.careerId || "";
+  const pathwayId = searchParams.get("pathwayId") || "";
+  const stageId = searchParams.get("stageId") || "";
+  const format = searchParams.get("format");
+  const requestedFormat = format === "video" || format === "article" ? format : "all";
+
+  return (
+    <ResourceLibrary
+      key={JSON.stringify([requestedCareerId, pathwayId, stageId, requestedFormat])}
+      requestedCareerId={requestedCareerId}
+      pathwayId={pathwayId}
+      stageId={stageId}
+      requestedFormat={requestedFormat}
+    />
   );
 }

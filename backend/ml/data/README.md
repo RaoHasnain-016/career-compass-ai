@@ -2,13 +2,13 @@
 
 ## MatchMesh pathway ranking judgments
 
-`matchmesh_judgments.json` contains 87 fictional profiles and 640 graded judgments over all 114 entries in `marketplace_pathways.json` version 1.1.0. The profiles span six education stages, six named countries, and an unspecified country. School profiles include students choosing between Intermediate subject groups, introductory certificates, portfolios, DAE, and other realistic next steps. The dataset also includes profiles with sparse or competing interests. Each profile has at least one strongly relevant option and one poor fit within its education stage and country.
+`matchmesh_judgments.json` version 1.1.0 contains 120 fictional profiles and 865 graded judgments across the 114-entry pathway catalog. The profiles span six education stages, six named countries, and an unspecified country. School profiles include students choosing between Intermediate subject groups, introductory certificates, portfolios, DAE, and other realistic next steps. The 33 new scenario families cover additional education and career transitions as well as sparse and competing profile signals. Each profile has at least one relevant option and one weak or poor fit within its education stage and country.
 
 | Split | Scenario families | Graded profile and pathway pairs | Purpose |
 | --- | ---: | ---: | --- |
-| Training | 54 | 400 | Fit the relevance ranker |
-| Validation | 11 | 77 | Select model settings |
-| Test | 22 | 163 | Measure ranking on held-out scenario families |
+| Training | 70 | 506 | Fit the relevance ranker |
+| Validation | 18 | 124 | Select model settings |
+| Test | 32 | 235 | Measure ranking on held-out scenario families |
 
 A judgment of `3` means a strong exploration fit, `2` a credible option, `1` a weak or secondary option, and `0` a reviewed poor fit for that profile. A missing entry is unjudged. Use the source and stage notes in the catalog to interpret the pathway scope. The graded judgments concern relevance for exploration. Institutions and authorities determine admission, credential recognition, and employment requirements.
 
@@ -40,6 +40,12 @@ An absent title means the career has not been rated. Preserve that distinction w
 3. Include several realistic alternative paths and several plausible negative candidates per profile. Reviewers should record uncertain cases explicitly or leave them unjudged.
 4. Hold out whole scenario or student groups, including examples across each supported stage and region. Compare the model and rule-based baseline on the same judged candidates. Record which countries and stages have too little evidence to assess.
 5. Keep reviewed examples in a separate versioned dataset with its own provenance and approval. Synthetic-pilot metrics describe agreement with authored scenarios and cannot establish production accuracy or eligibility.
+
+## Multilingual chat routing judgments
+
+`chat_intents.json` stores one fictional scenario per row with a labeled intent and an equivalent message in English, Urdu and Roman Urdu. All three versions stay in the same split. The 140 scenario families cover greetings, check-ins, thanks, farewells, abilities, study recommendations, comparisons, detail requests, learning-resource requests, general learning questions, and questions that should go to a separate handler. Questions about deadlines, live news and other changing facts receive the `other` label so the model learns to leave them to the official-source or general fallback flow.
+
+Use a new group for genuinely different scenarios. Keep each scenario's translated and romanized forms together. Evaluate language and route selection on held-out scenario families. Review reply wording and factual correctness separately.
 
 ## Career chatbot conversation pilot
 

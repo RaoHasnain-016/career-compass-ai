@@ -21,13 +21,16 @@ _URL = re.compile(r"https?://[^\s<>\"'\])]+", re.IGNORECASE)
 _CONTROL_ONLY = re.compile(r"[\s\"'`]*(?:/no_think|/think)[\s\"'`.]*", re.IGNORECASE)
 _THINK = re.compile(r"<think>.*?</think>", re.IGNORECASE | re.DOTALL)
 _STOP_SUFFIX = re.compile(r"(?:\s*\[end of text\]|\s*<\|im_end\|>)+\s*$", re.IGNORECASE)
+_GENERAL_SENTENCE_END = re.compile(r"[.!?؟۔]+[\"'”’)\]]*(?=\s|$)")
 _ARABIC_SCRIPT = re.compile(r"[\u0621-\u064a\u066e-\u06d3\u06d5]")
 _ROMAN_URDU = re.compile(r"\b(mujhe|mujhay|konsi|kaise|chahiye|seekhni|karo|mera|meri|batao|karun|hain|parhai)\b", re.IGNORECASE)
 _REPEATED_PHRASE = re.compile(r"(?<!\w)(\w+(?:\s+\w+){0,7})(?:[\s,.;:،۔]+\1){2,}(?!\w)")
 _ENGLISH_REQUEST = re.compile(r"\b(?:in English|English please)\b|انگریزی میں", re.IGNORECASE)
+_ROMAN_URDU_REQUEST = re.compile(r"\b(?:in Roman Urdu|Roman Urdu (?:please|mein|me))\b|رومن اردو میں", re.IGNORECASE)
 _URDU_SCRIPT_REQUEST = re.compile(r"\burdu (?:script|alphabet)\b|اردو رسم الخط", re.IGNORECASE)
 _SECTIONS = (
     ("live_evidence", 4), ("career_task", 1), ("career_options", 3),
+    ("general_task", 1),
     ("profile", 1), ("selected_career", 1),
     ("recommendations", 3), ("roadmap", 4), ("learning_resources", 4),
     ("video_courses", 2), ("saved_careers", 3), ("recent_chat", 2),
@@ -50,6 +53,13 @@ _CAREER_PROMPT = (
     "Examples: 'Why does this fit me?' => fit. 'Compare ICS and DAE' => requirements. 'How do I start?' => steps. "
     "The app will display the recorded facts for the listed choices. /no_think"
 )
+_GENERAL_PROMPT = (
+    "You are the Career Compass learning assistant. Answer the student's question in {language}. "
+    "Give one or two short, useful sentences. Explain a concept, suggest a practical next step, or help draft text. "
+    "If a fact depends on a current source, a deadline, or personal eligibility, ask for the specific source or detail. "
+    "Never guess the student's profile, qualifications, dates, or links. Prior turns are context. /no_think"
+)
+_LANGUAGE_NAMES = {"en": "English", "ur": "Urdu script", "ur-Latn": "Roman Urdu (Latin letters)"}
 CAREER_FOCUSES = ("fit", "requirements", "steps")
 _CAREER_GRAMMAR = "root ::= " + " | ".join(json.dumps(focus) for focus in CAREER_FOCUSES)
 
@@ -58,12 +68,16 @@ class LocalChatError(RuntimeError):
     pass
 
 
-def reply_language(question):
+def reply_language(question, learned_language=None):
     if _ENGLISH_REQUEST.search(question):
         return "en"
+    if _ROMAN_URDU_REQUEST.search(question):
+        return "ur-Latn"
     if _ARABIC_SCRIPT.search(question) or _URDU_SCRIPT_REQUEST.search(question):
         return "ur"
-    return "ur-Latn" if _ROMAN_URDU.search(question) else "en"
+    if _ROMAN_URDU.search(question):
+        return "ur-Latn"
+    return learned_language if learned_language in _LANGUAGE_NAMES else "en"
 
 
 @dataclass(frozen=True)
@@ -182,6 +196,16 @@ def _user_message(question, evidence):
 
 def _render_messages(question, evidence):
     system_prompt = _CAREER_PROMPT if "career_task" in evidence else _SYSTEM_PROMPT
+    general_task = evidence.get("general_task")
+    if general_task:
+        language = _LANGUAGE_NAMES[reply_language(question, general_task.get("language"))]
+        system_prompt = _GENERAL_PROMPT.format(language=language)
+
+    def user_turn(text, supplied_facts):
+        if general_task:
+            return {"role": "user", "content": text.replace("<", "\uff1c") + "\n/no_think"}
+        return _user_message(text, supplied_facts)
+
     messages = [{"role": "system", "content": system_prompt}]
     for exchange in evidence.get("recent_chat", []):
         if isinstance(exchange, dict):
@@ -189,11 +213,11 @@ def _render_messages(question, evidence):
             previous_answer = exchange.get("response")
             if isinstance(previous_question, str) and isinstance(previous_answer, str):
                 messages.extend([
-                    _user_message(previous_question, {}),
+                    user_turn(previous_question, {}),
                     {"role": "assistant", "content": previous_answer.replace("<", "\uff1c")},
                 ])
     current = {key: value for key, value in evidence.items() if key != "recent_chat"}
-    return [*messages, _user_message(question, current)]
+    return [*messages, user_turn(question, current)]
 
 
 def _fit_context(runtime, settings, question, raw_context):
@@ -229,6 +253,8 @@ def _fit_context(runtime, settings, question, raw_context):
         required = 2 if task.get("intent") == "compare" else 1
         if "career_task" not in evidence or len(evidence.get("career_options", [])) < required:
             raise LocalChatError("The retrieved career options exceed the local context budget.")
+    if raw_context.get("general_task") and "general_task" not in evidence:
+        raise LocalChatError("The general question exceeds the local context budget.")
     return _render_messages(question, evidence), evidence
 
 
@@ -249,13 +275,17 @@ def _urls_in(value, key=""):
             yield from _urls_in(item, key)
 
 
-def _clean_answer(completion, evidence, question=""):
+def _clean_answer(completion, evidence, question="", *, truncated=False):
     try:
         choice = completion["choices"][0]
         answer = _STOP_SUFFIX.sub("", _THINK.sub("", choice["message"]["content"])).strip()
     except (IndexError, KeyError, TypeError):
         raise LocalChatError("The local model did not return text.") from None
-    if not answer or _CONTROL_ONLY.fullmatch(answer) or choice.get("finish_reason") == "length" or re.search(r"</?think\b|<\|", answer, re.IGNORECASE):
+    general_task = evidence.get("general_task") or {}
+    if truncated or choice.get("finish_reason") == "length":
+        sentences = list(_GENERAL_SENTENCE_END.finditer(answer)) if general_task else []
+        answer = answer[:sentences[-1].end()].rstrip() if sentences else ""
+    if not answer or _CONTROL_ONLY.fullmatch(answer) or re.search(r"</?think\b|<\|", answer, re.IGNORECASE):
         raise LocalChatError("The local model did not return a complete answer.")
     if evidence.get("career_task"):
         if answer not in CAREER_FOCUSES:
@@ -267,15 +297,13 @@ def _clean_answer(completion, evidence, question=""):
         raise LocalChatError("The local model echoed the question.")
     if _REPEATED_PHRASE.search(answer.casefold()):
         raise LocalChatError("The local model repeated part of its answer.")
+    language = reply_language(question, general_task.get("language"))
     question_letters = sum(char.isalpha() for char in question)
     urdu_letters = len(_ARABIC_SCRIPT.findall(question))
-    if urdu_letters >= 4 and urdu_letters * 2 > question_letters and not _ENGLISH_REQUEST.search(question):
-        if not _ARABIC_SCRIPT.search(answer):
-            raise LocalChatError("The local model switched away from the requested script.")
-    if (
-        _ROMAN_URDU.search(question) and not urdu_letters
-        and _ARABIC_SCRIPT.search(answer) and not _URDU_SCRIPT_REQUEST.search(question)
-    ):
+    require_urdu = bool(general_task) or _URDU_SCRIPT_REQUEST.search(question) or (urdu_letters >= 4 and urdu_letters * 2 > question_letters)
+    if require_urdu and language == "ur" and not _ARABIC_SCRIPT.search(answer):
+        raise LocalChatError("The local model switched away from the requested script.")
+    if language == "ur-Latn" and _ARABIC_SCRIPT.search(answer):
         raise LocalChatError("The local model switched away from Roman Urdu.")
 
     allowed = {url for key in _TRUSTED_LINK_SECTIONS for url in _urls_in(evidence.get(key))}
@@ -319,14 +347,21 @@ def _ask_local_cli(settings, question, context):
                 env={key: value for key, value in os.environ.items() if key.upper() in _CLI_ENV_KEYS},
                 timeout=settings.timeout_seconds, check=False,
             )
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except subprocess.TimeoutExpired as error:
+            if evidence.get("general_task") and error.stdout:
+                text = error.stdout.decode("utf-8", errors="replace") if isinstance(error.stdout, bytes) else error.stdout
+                completion = {"choices": [{"message": {"content": text}}]}
+                return _clean_answer(completion, evidence, question, truncated=True)
+            raise LocalChatError("The offline llama.cpp process did not complete.") from error
+        except OSError as error:
             raise LocalChatError("The offline llama.cpp process did not complete.") from error
     if result.returncode:
         raise LocalChatError("The offline llama.cpp process failed.")
-    if not _STOP_SUFFIX.search(result.stdout):
+    truncated = not _STOP_SUFFIX.search(result.stdout)
+    if truncated and not evidence.get("general_task"):
         raise LocalChatError("The local model did not finish its answer.")
     completion = {"choices": [{"message": {"content": result.stdout}}]}
-    return _clean_answer(completion, evidence, question)
+    return _clean_answer(completion, evidence, question, truncated=truncated)
 
 
 def ask_local_chatbot(user_message, context):
@@ -340,7 +375,12 @@ def ask_local_chatbot(user_message, context):
             raise LocalChatError("Question is empty.")
         raw_context = _json_object(context)
         career_turn = bool(raw_context.get("career_task"))
-        output_settings = replace(settings, max_tokens=12) if career_turn else settings
+        if career_turn:
+            output_settings = replace(settings, max_tokens=12)
+        elif raw_context.get("general_task"):
+            output_settings = replace(settings, max_tokens=min(settings.max_tokens, 64))
+        else:
+            output_settings = settings
         if settings.cli_path:
             return _ask_local_cli(output_settings, question, raw_context)
 
@@ -359,11 +399,28 @@ def ask_local_chatbot(user_message, context):
             stopping_criteria=StoppingCriteriaList([lambda _ids, _scores: monotonic() >= deadline]),
             **generation_options,
         )
-        if monotonic() >= deadline:
+        timed_out = monotonic() >= deadline
+        if timed_out and not evidence.get("general_task"):
             raise LocalChatError("Local generation took too long.")
-        return _clean_answer(completion, evidence, question)
+        return _clean_answer(completion, evidence, question, truncated=timed_out)
     finally:
         _RUNTIME_LOCK.release()
+
+
+def ask_local_general_chatbot(question, *, previous_turn=None, language=None):
+    """Generate a brief general reply using only the current and previous turn."""
+    context = {"general_task": {"language": reply_language(question, language)}}
+    if previous_turn:
+        context["recent_chat"] = [{
+            "question": previous_turn["question"][:240],
+            "response": previous_turn["response"][:320],
+        }]
+    try:
+        return ask_local_chatbot(question, json.dumps(context, ensure_ascii=False))
+    except LocalChatError:
+        raise
+    except Exception as error:
+        raise LocalChatError("The local conversation runtime could not generate a reply.") from error
 
 
 def build_local_knowledge_fallback(user_message, context):

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FaArrowLeft,
@@ -20,7 +20,7 @@ import {
   getStudentProfile,
   saveStudentProfile,
 } from "../services/profileService";
-import { assessmentFor, countryOptions, educationOptionsFor, interestsFor, skillsFor, subjectsFor } from "../data/educationCatalog";
+import { assessmentFor, countryOptions, educationOptionsFor, profileChoicesFor, subjectsFor } from "../data/educationCatalog";
 import "../styles/profile-setup.css";
 
 const DRAFT_KEY = "careerCompassProfileDraft";
@@ -87,8 +87,45 @@ function toggleValue(list, value) {
   return [...list, value];
 }
 
+function optionsWithSaved(options, saved) {
+  return [...new Set([...options, ...saved.filter(Boolean)])];
+}
+
+function CustomProfileOption({ kind, onAdd }) {
+  const [value, setValue] = useState("");
+
+  const addOption = () => {
+    const option = value.trim();
+    if (!option) return;
+    onAdd(option);
+    setValue("");
+  };
+
+  return (
+    <div className="custom-skill-row">
+      <input
+        type="text"
+        aria-label={`Custom ${kind}`}
+        placeholder={`Add another ${kind}`}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            addOption();
+          }
+        }}
+      />
+      <button type="button" aria-label={`Add custom ${kind}`} onClick={addOption}>
+        <FaPlus aria-hidden="true" />
+        Add
+      </button>
+    </div>
+  );
+}
+
 function parseStudyPreference(value = "") {
-  const parts = value.split("|").map((item) => item.trim());
+  const parts = (value || "").split("|").map((item) => item.trim());
 
   const parsed = {
     study_preference: parts[0] || "",
@@ -169,14 +206,36 @@ function saveDraft(form) {
   );
 }
 
+function validateProfileStep(form, targetStep) {
+  if (targetStep === 1) {
+    if (!form.age || !form.country || !form.academic_level || !form.class_degree || !form.marks_cgpa || !form.academic_scale || !form.career_direction) {
+      return "Please complete age, country, academic level, class/degree, score, score scale, and career direction.";
+    }
+    if (Number(form.age) < 10 || Number(form.age) > 80) return "Please enter a valid age.";
+    if (Number(form.marks_cgpa) <= 0) return "Please enter valid marks or CGPA.";
+  }
+  if (targetStep === 2 && form.favorite_subjects.length === 0) return "Please select at least one favorite subject.";
+  if (targetStep === 3 && form.interests.length === 0) return "Please select at least one interest.";
+  if (targetStep === 4 && form.skills.length === 0) return "Please select at least one skill.";
+  if (targetStep === 5) {
+    if (!form.study_preference) return "Please select your learning preference.";
+    if (!form.weekly_study_hours) return "Please enter weekly available study hours.";
+    if (!form.preferred_language) return "Please select preferred learning language.";
+    if (!form.career_goal_timeline) return "Please select your career goal timeline.";
+    if (!form.decision_context) return "Please select the decision you need help with.";
+  }
+  return "";
+}
+
 function ProfileSetup() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedPanel = searchParams.get("step");
 
   const [step, setStep] = useState(1);
   const stepNavigation = useRef(null);
   const [highestStep, setHighestStep] = useState(1);
   const [form, setForm] = useState(initialForm);
-  const [customSkill, setCustomSkill] = useState("");
   const [skillSearch, setSkillSearch] = useState("");
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -212,23 +271,11 @@ function ProfileSetup() {
     return Math.round((done / checks.length) * 100);
   }, [form]);
 
-  const interestOptions = useMemo(
-    () => [...new Set([...interestsFor(form.career_direction), ...form.interests])],
-    [form.career_direction, form.interests]
-  );
-
-  const skillOptions = useMemo(
-    () => [...new Set([...skillsFor(form.career_direction), ...form.skills])],
-    [form.career_direction, form.skills]
-  );
-
-  const filteredSkills = useMemo(() => {
-    const query = skillSearch.trim().toLowerCase();
-
-    if (!query) return skillOptions;
-
-    return skillOptions.filter((skill) => skill.toLowerCase().includes(query));
-  }, [skillOptions, skillSearch]);
+  const profileChoices = profileChoicesFor(form);
+  const interestOptions = optionsWithSaved(profileChoices.interests, form.interests);
+  const skillQuery = skillSearch.trim().toLowerCase();
+  const filteredSkills = optionsWithSaved(profileChoices.skills, form.skills)
+    .filter((skill) => skill.toLowerCase().includes(skillQuery));
 
   const educationCatalog = useMemo(
     () => educationOptionsFor(form.country),
@@ -244,8 +291,19 @@ function ProfileSetup() {
     () => assessmentFor(form.academic_level),
     [form.academic_level]
   );
+  const streamOptions = educationCatalog.streams[form.academic_level] || ["General / exploring options"];
+  const profileContext = [form.academic_level, form.education_stream, form.career_direction].filter(Boolean).join(" · ");
 
   useEffect(() => {
+    function openProfile(prefill, highest = 1) {
+      const requestedStep = requestedPanel === "interests" ? 3 : requestedPanel === "skills" ? 4 : 1;
+      let readyStep = 1;
+      while (readyStep < requestedStep && !validateProfileStep(prefill, readyStep)) readyStep += 1;
+      setForm(prefill);
+      setStep(readyStep);
+      setHighestStep(Math.max(highest, readyStep));
+    }
+
     async function loadProfile() {
       try {
         setLoadingProfile(true);
@@ -253,7 +311,7 @@ function ProfileSetup() {
         const profile = await getStudentProfile();
         const parsedPreference = parseStudyPreference(profile?.study_preference);
 
-        setForm({
+        openProfile({
           ...initialForm,
           age: profile?.age || "",
           country: profile?.country || parsedPreference.country,
@@ -273,14 +331,12 @@ function ProfileSetup() {
           current_institution: parsedPreference.current_institution,
           career_direction: parsedPreference.career_direction,
           decision_context: parsedPreference.decision_context,
-        });
-
-        setHighestStep(6);
+        }, 6);
       } catch {
         const draft = loadDraft();
 
         if (draft) {
-          setForm({
+          openProfile({
             ...initialForm,
             ...draft,
             favorite_subjects: safeArray(draft.favorite_subjects),
@@ -296,7 +352,7 @@ function ProfileSetup() {
     }
 
     loadProfile();
-  }, []);
+  }, [requestedPanel]);
 
   useEffect(() => {
     if (loadingProfile) return;
@@ -335,69 +391,33 @@ function ProfileSetup() {
     }));
   };
 
-  const addCustomSkill = () => {
-    const value = customSkill.trim();
-
-    if (!value) return;
-
-    if (!form.skills.includes(value)) {
-      updateField("skills", [...form.skills, value]);
-    }
-
-    setCustomSkill("");
+  const addCustomOption = (field, value, suggestions) => {
+    const normalized = value.toLowerCase();
+    const canonical = suggestions.find((option) => option.toLowerCase() === normalized) || value;
+    setError("");
+    setSuccess("");
+    setForm((previous) => previous[field].some((option) => option.toLowerCase() === normalized)
+      ? previous
+      : { ...previous, [field]: [...previous[field], canonical] });
+    if (field === "skills") setSkillSearch("");
   };
 
-  const validateStep = (targetStep = step) => {
-    if (targetStep === 1) {
-      if (!form.age || !form.country || !form.academic_level || !form.class_degree || !form.marks_cgpa || !form.academic_scale || !form.career_direction) {
-        return "Please complete age, country, academic level, class/degree, score, score scale, and career direction.";
-      }
-
-      if (Number(form.age) < 10 || Number(form.age) > 80) {
-        return "Please enter a valid age.";
-      }
-
-      if (Number(form.marks_cgpa) <= 0) {
-        return "Please enter valid marks or CGPA.";
-      }
-    }
-
-    if (targetStep === 2 && form.favorite_subjects.length === 0) {
-      return "Please select at least one favorite subject.";
-    }
-
-    if (targetStep === 3 && form.interests.length === 0) {
-      return "Please select at least one interest.";
-    }
-
-    if (targetStep === 4 && form.skills.length === 0) {
-      return "Please select at least one skill.";
-    }
-
-    if (targetStep === 5) {
-      if (!form.study_preference) {
-        return "Please select your learning preference.";
-      }
-
-      if (!form.weekly_study_hours) {
-        return "Please enter weekly available study hours.";
-      }
-
-      if (!form.preferred_language) {
-        return "Please select preferred learning language.";
-      }
-
-      if (!form.career_goal_timeline) {
-        return "Please select your career goal timeline.";
-      }
-
-      if (!form.decision_context) {
-        return "Please select the decision you need help with.";
-      }
-    }
-
-    return "";
+  const changeAcademicLevel = (level) => {
+    const { directionOptions, contextOptions } = assessmentFor(level);
+    const streams = educationCatalog.streams[level] || [];
+    setError("");
+    setSuccess("");
+    setSkillSearch("");
+    setForm((previous) => ({
+      ...previous,
+      academic_level: level,
+      education_stream: streams.includes(previous.education_stream) ? previous.education_stream : "",
+      career_direction: directionOptions.includes(previous.career_direction) ? previous.career_direction : "",
+      decision_context: contextOptions.includes(previous.decision_context) ? previous.decision_context : "",
+    }));
   };
+
+  const validateStep = (targetStep = step) => validateProfileStep(form, targetStep);
 
   const validateAllSteps = () => {
     for (let index = 1; index <= 5; index += 1) {
@@ -521,7 +541,7 @@ function ProfileSetup() {
 
   const handleFindMatches = async () => {
     if (await handleSaveProfile()) {
-      navigate("/career-discovery?view=matches", { replace: true });
+      navigate("/recommendations", { replace: true });
     }
   };
 
@@ -702,12 +722,10 @@ function ProfileSetup() {
                     <select
                       value={form.academic_level}
                       disabled={!form.country}
-                      onChange={(e) =>
-                        updateField("academic_level", e.target.value)
-                      }
+                      onChange={(e) => changeAcademicLevel(e.target.value)}
                     >
                       <option value="">{form.country ? "Select your level" : "Select country first"}</option>
-                      {educationCatalog.levels.map((level) => (
+                      {optionsWithSaved(educationCatalog.levels, [form.academic_level]).map((level) => (
                         <option key={level} value={level}>{level}</option>
                       ))}
                     </select>
@@ -780,7 +798,7 @@ function ProfileSetup() {
                       }
                     >
                       <option value="">Select your pathway</option>
-                      {(educationCatalog.streams[form.academic_level] || ["General / exploring options"]).map((stream) => (
+                      {optionsWithSaved(streamOptions, [form.education_stream]).map((stream) => (
                         <option key={stream} value={stream}>{stream}</option>
                       ))}
                     </select>
@@ -790,7 +808,9 @@ function ProfileSetup() {
                     <label>{stageAssessment.directionLabel}</label>
                     <select value={form.career_direction} onChange={(e) => updateField("career_direction", e.target.value)}>
                       <option value="">Select a direction</option>
-                      {stageAssessment.directionOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                      {optionsWithSaved(stageAssessment.directionOptions, [form.career_direction]).map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -815,7 +835,7 @@ function ProfileSetup() {
                     <p>Select subjects available in your education system that you enjoy and perform well in.</p>
 
                     <div className="chip-grid">
-                      {stageSubjects.map((subject) => (
+                      {optionsWithSaved(stageSubjects, form.favorite_subjects).map((subject) => (
                         <button
                           type="button"
                           key={`fav-${subject}`}
@@ -839,7 +859,7 @@ function ProfileSetup() {
                     <p>Select subjects where you need improvement.</p>
 
                     <div className="chip-grid">
-                      {stageSubjects.map((subject) => (
+                      {optionsWithSaved(stageSubjects, form.weak_subjects).map((subject) => (
                         <button
                           type="button"
                           key={`weak-${subject}`}
@@ -862,16 +882,16 @@ function ProfileSetup() {
 
               {step === 3 && (
                 <div>
-                  <h3 className="setup-section-title">
-                    Interests for {form.career_direction}
-                  </h3>
-                  <p className="setup-section-copy">Choose interests that fit your selected direction. You can keep transferable interests too.</p>
+                  <h3 className="setup-section-title">What would you like to explore?</h3>
+                  {profileContext && <p className="setup-choice-context">{profileContext}</p>}
+                  <p className="setup-section-copy">{profileChoices.interestPrompt}</p>
 
                   <div className="interest-grid">
                     {interestOptions.map((interest) => (
                       <motion.button
                         type="button"
                         key={interest}
+                        aria-pressed={form.interests.includes(interest)}
                         className={
                           form.interests.includes(interest)
                             ? "interest-card selected"
@@ -880,23 +900,27 @@ function ProfileSetup() {
                         whileHover={{ y: -5 }}
                         onClick={() => toggleArrayField("interests", interest)}
                       >
-                        <FaBrain />
+                        <FaBrain aria-hidden="true" />
                         <span>{interest}</span>
                       </motion.button>
                     ))}
                   </div>
+
+                  <CustomProfileOption kind="interest" onAdd={(value) => addCustomOption("interests", value, interestOptions)} />
                 </div>
               )}
 
               {step === 4 && (
                 <div>
-                  <h3 className="setup-section-title">Skills for {form.career_direction}</h3>
-                  <p className="setup-section-copy">Select current skills. These are used separately for every recommended career's skill-gap analysis.</p>
+                  <h3 className="setup-section-title">What skills do you already use?</h3>
+                  {profileContext && <p className="setup-choice-context">{profileContext}</p>}
+                  <p className="setup-section-copy">{profileChoices.skillPrompt}</p>
                   <div className="skill-search">
-                    <FaSearch />
+                    <FaSearch aria-hidden="true" />
                     <input
-                      type="text"
-                      placeholder="Search skills..."
+                      type="search"
+                      aria-label="Search suggested and selected skills"
+                      placeholder="Search skills"
                       value={skillSearch}
                       onChange={(e) => setSkillSearch(e.target.value)}
                     />
@@ -907,6 +931,7 @@ function ProfileSetup() {
                       <button
                         type="button"
                         key={skill}
+                        aria-pressed={form.skills.includes(skill)}
                         className={
                           form.skills.includes(skill) ? "chip selected" : "chip"
                         }
@@ -916,25 +941,9 @@ function ProfileSetup() {
                       </button>
                     ))}
                   </div>
+                  {filteredSkills.length === 0 && <p className="setup-section-copy">No skills match your search. Add a skill below.</p>}
 
-                  <div className="custom-skill-row">
-                    <input
-                      type="text"
-                      placeholder="Add custom skill"
-                      value={customSkill}
-                      onChange={(e) => setCustomSkill(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addCustomSkill();
-                        }
-                      }}
-                    />
-                    <button type="button" onClick={addCustomSkill}>
-                      <FaPlus />
-                      Add
-                    </button>
-                  </div>
+                  <CustomProfileOption kind="skill" onAdd={(value) => addCustomOption("skills", value, profileChoices.skills)} />
                 </div>
               )}
 
@@ -951,7 +960,9 @@ function ProfileSetup() {
                       <label>{stageAssessment.contextLabel}</label>
                       <select value={form.decision_context} onChange={(e) => updateField("decision_context", e.target.value)}>
                         <option value="">Select your current goal</option>
-                        {stageAssessment.contextOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+                        {optionsWithSaved(stageAssessment.contextOptions, [form.decision_context]).map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
                       </select>
                     </div>
                   </div>

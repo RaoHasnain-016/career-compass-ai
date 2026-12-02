@@ -38,6 +38,10 @@ _FOLLOW_UP = re.compile(
 )
 _LIVE = re.compile(r"\b(?:deadlines?|scholarships?|admissions? (?:open|dates?|deadline)|apply (?:today|this week|this month)|current vacancies|latest news)\b|آخری تاریخ|وظیفہ")
 _ROMAN = re.compile(r"\b(?:ke baad|farq|muqabla|ky[uo]n|pehl[aei]|doosr[aei]|behtar|kauns[ai]|kons[ai])\b")
+_LEARNED_INTENTS = {"career_suggest": "suggest", "career_compare": "compare", "career_detail": "detail"}
+_WRITING_TASK = re.compile(
+    r"\b(?:name|title|outline|draft|summary)\b.*\b(?:project|presentation|assignment|essay)\b"
+)
 
 _ALIASES = {
     "ics": "school-ics-pk", "intermediate in computer science": "school-ics-pk",
@@ -223,7 +227,7 @@ def render_matchmesh_focus(match, focus):
     return _format_reply(match.evidence["items"], task["intent"], task["status"], _COPY[match.language], focus)
 
 
-def retrieve_matchmesh_chat(question, profile, *, history=()):
+def retrieve_matchmesh_chat(question, profile, *, history=(), intent_hint=None, learned_language=None):
     """Return safe options and an offline answer for a career-guidance turn.
 
     History is chronological. A short follow-up may reference options actually
@@ -234,7 +238,8 @@ def retrieve_matchmesh_chat(question, profile, *, history=()):
         return None
     follow = _FOLLOW_UP.fullmatch(text)
     context_compare = _CONTEXTUAL_COMPARE.fullmatch(text)
-    last = history[-1] if history and (follow or context_compare) else None
+    learned_intent = _LEARNED_INTENTS.get(intent_hint)
+    last = history[-1] if history and (follow or context_compare or learned_intent == "compare") else None
     previous_question = _normalize(_value(last, "question"))
     previous_ids = _mentioned_ids(_value(last, "response")) if previous_question else []
     named = _mentioned_ids(_AFTER_STAGE.sub("", text))
@@ -242,11 +247,14 @@ def retrieve_matchmesh_chat(question, profile, *, history=()):
         _OPTIONS.search(previous_question) or _AFTER_STAGE.search(previous_question) or _mentioned_ids(previous_question)
         or _FIRST_STEP.fullmatch(previous_question) or _FOLLOW_UP.fullmatch(previous_question)
     )
-    intent = "compare" if context_compare and has_prior_path else _intent(text, named, follow, has_prior_path)
+    parsed_intent = "compare" if context_compare and has_prior_path else _intent(text, named, follow, has_prior_path)
+    if parsed_intent is None and _WRITING_TASK.search(text):
+        return None
+    intent = parsed_intent or learned_intent
     if intent is None:
         return None
 
-    language = reply_language(question)
+    language = reply_language(question, learned_language)
     if language == "en" and _ROMAN.search(text) and not re.search(r"\bin english\b", text):
         language = "ur-Latn"
     copy = _COPY[language]
@@ -262,7 +270,7 @@ def retrieve_matchmesh_chat(question, profile, *, history=()):
         status = "need_profile"
     elif asked_stage not in {"exploring", stage}:
         status = "stage_conflict"
-    elif context_compare and has_prior_path:
+    elif (context_compare or (parsed_intent is None and intent == "compare" and not named)) and has_prior_path:
         named = previous_ids[:2]
     elif follow and has_prior_path:
         ordinal = follow.group(1) or "first"
@@ -287,7 +295,7 @@ def retrieve_matchmesh_chat(question, profile, *, history=()):
             if goal:
                 search = marketplace.analyze_marketplace(profile, query=goal.group("goal")[:160], limit=2)
                 selected = search["results"]
-            status = "related" if selected else "unconfirmed"
+            status = "related" if selected else "unconfirmed" if parsed_intent else "clarify"
         elif ranked["method"]["status"] == "unavailable":
             status = "unavailable"
         elif not ranked["results"]:

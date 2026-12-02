@@ -47,6 +47,11 @@ const suggestedQuestions = [
     icon: <FaPlayCircle />,
   },
   {
+    label: "Articles",
+    text: "Suggest free articles for my missing skills.",
+    icon: <FaLightbulb />,
+  },
+  {
     label: "Study options",
     text: "Which universities or colleges should I consider at my current stage?",
     icon: <FaBrain />,
@@ -55,6 +60,11 @@ const suggestedQuestions = [
     label: "Say hello",
     text: "AOA",
     icon: <FaComment />,
+  },
+  {
+    label: "Study routine",
+    text: "How can I build a better study routine this week?",
+    icon: <FaClock />,
   },
 ];
 
@@ -69,7 +79,7 @@ const replyModeLabels = {
   profile_analysis: "Profile analysis",
   general_guidance: "Quick answer",
   knowledge_base: "Knowledge base",
-  local_llm: "Local model",
+  local_llm: "AI model reply",
   conversation_pilot: "Conversational pilot",
   knowledge_fallback: "Saved guidance",
   profile_guidance: "Career Compass guidance",
@@ -421,7 +431,7 @@ export default function Chatbot() {
           <p>
             {careerTitle
               ? `Focused on ${careerTitle} with your roadmap context.`
-              : "Compare study and career pathways using your profile and MatchMesh evidence."}
+              : "Ask a question, plan your studies, or compare career pathways in English, Urdu, or Roman Urdu."}
           </p>
         </div>
 
@@ -574,7 +584,7 @@ export default function Chatbot() {
               enterKeyHint="send"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask about your next career or study step…"
+              placeholder="Ask a question or explore your next step…"
               maxLength={usePilot ? 1600 : undefined}
               rows={1}
               onKeyDown={(event) => {

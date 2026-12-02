@@ -188,6 +188,7 @@ _PROFILE_QUESTIONS = {
     "explain the roadmap for my top recommendation": "roadmap",
     "show my roadmap": "roadmap",
     "suggest free resources for my missing skills": "resources",
+    "suggest free articles for my missing skills": "articles",
     "give me resources": "resources",
     "show video lessons for my missing skills": "videos",
 }
@@ -204,16 +205,50 @@ _CLARIFY_QUESTION = {
     "ur": "آپ کیا سمجھنا یا طے کرنا چاہتے ہیں؟ اپنا سوال اور ایک اہم تفصیل بتائیں، ہم اسے مرحلہ وار دیکھ سکتے ہیں۔",
     "ur-Latn": "Aap kya samajhna ya decide karna chahte hain? Sawal ke saath ek zaroori detail bata dein, phir hum usay step by step dekh sakte hain.",
 }
+_LEARNING_RESOURCE_FORMATS = {
+    "Videos": re.compile(r"\b(?:videos?|youtube|clips?|recordings?|playlists?)\b|ویڈیو", re.I),
+    "Articles": re.compile(r"\b(?:articles?|readings?|documentation|written guides?)\b|مقالہ|مضامین", re.I),
+}
+_LEARNING_RESOURCE_CUES = re.compile(
+    r"\b(?:resources?|lessons?|lectures?|materials?|courses?|guides?|links?|tutorials?|books?|websites?)\b"
+    r"|\b(?:where|kahan|kidhar)\b.{0,40}\b(?:learn|read|watch|seekh\w*|parh\w*|dekh\w*)\b|وسائل|مواد|سبق",
+    re.I,
+)
+_LEARNING_RESOURCE_REPLIES = {
+    "en": "Open Learning Resources and choose {tab} to see materials for your current study stage.",
+    "ur": "اپنی موجودہ تعلیمی سطح کے لیے مواد دیکھنے کو Learning Resources میں {tab} منتخب کریں۔",
+    "ur-Latn": "Apni maujooda taleemi satah ke mutabiq materials ke liye Learning Resources mein {tab} kholein.",
+}
 
 
-def answer_from_saved_guidance(user_message: str, context: str, *, fallback=False):
+def learning_resource_format(question, intent_hint=None):
+    saved_topic = _PROFILE_QUESTIONS.get(question.strip().casefold().rstrip(".?!"))
+    choices = [tab for tab, pattern in _LEARNING_RESOURCE_FORMATS.items() if pattern.search(question)]
+    if saved_topic not in {"resources", "videos", "articles"}:
+        if intent_hint != "career_resources" or not (choices or _LEARNING_RESOURCE_CUES.search(question)):
+            return None
+    return choices[0] if len(choices) == 1 else "All"
+
+
+def answer_learning_resources(question, tab, language, context):
+    reply = answer_from_saved_guidance(question, context)
+    if reply is None:
+        reply = ChatbotReply(_LEARNING_RESOURCE_REPLIES[language].format(tab=tab), "profile_guidance")
+    link = {"Videos": "/resources?format=video", "Articles": "/resources?format=article"}.get(tab, "/resources")
+    return reply, {
+        "topic": "learning_resources", "status": "reference", "checked_at": None,
+        "items": [{"title": "Learning Resources", "url": link, "source": "Career Compass AI"}],
+    }
+
+
+def answer_from_saved_guidance(user_message: str, context: str, *, fallback=False, learned_language=None):
     question = user_message.strip().casefold().rstrip(".?!")
     topic = _PROFILE_QUESTIONS.get(question)
     mode = "knowledge_fallback" if fallback else "profile_guidance"
     if topic is None and fallback:
         topic = next((intent for intent, pattern in _FALLBACK_QUESTIONS if re.search(pattern, question)), None)
         if topic is None:
-            return ChatbotReply(_CLARIFY_QUESTION[reply_language(user_message)], mode)
+            return ChatbotReply(_CLARIFY_QUESTION[reply_language(user_message, learned_language)], mode)
     if topic is None:
         return None
 
@@ -246,8 +281,15 @@ def answer_from_saved_guidance(user_message: str, context: str, *, fallback=Fals
             replies[topic] = f"To explore **{title}**, first compare senior-secondary subject groups and recognised technical options. Check which subjects keep that path open."
         elif stages:
             replies[topic] = f"Start with these roadmap steps for **{title}**.\n" + "\n".join(f"- {stage['title']}" for stage in stages)
-    if topic in {"resources", "videos"}:
-        resources = data["video_courses"] if topic == "videos" else [*data["learning_resources"], *data["video_courses"]]
+    if topic in {"resources", "videos", "articles"}:
+        resources = data["learning_resources"]
+        if topic == "videos":
+            resources = data["video_courses"]
+        elif topic == "articles":
+            article_types = _LEARNING_RESOURCE_FORMATS["Articles"]
+            resources = [item for item in resources if article_types.search(item.get("resource_type") or "")]
+        else:
+            resources = [*resources, *data["video_courses"]]
         items = []
         for resource in resources:
             link = resource.get("url") or ""

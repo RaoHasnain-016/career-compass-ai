@@ -39,6 +39,23 @@ export async function getRecommendedVideos(careerId) {
   };
 }
 
+export async function getPathwayResources({ pathwayId, stageId, live = true } = {}) {
+  const params = new URLSearchParams();
+  if (pathwayId) params.set("pathway_id", pathwayId);
+  if (stageId) params.set("stage_id", stageId);
+  if (!live) params.set("live", "false");
+  const query = params.toString();
+  const response = await get(`/resources/pathways${query ? `?${query}` : ""}`);
+  return {
+    status: response?.status,
+    career: response?.career || null,
+    requiredSkills: response?.required_skills || [],
+    missingSkills: response?.missing_skills || [],
+    resources: normalizeList(response, ["recommended_resources", "resources"]),
+    videos: normalizeList(response, ["video_courses", "videos"]),
+  };
+}
+
 export async function getAllResources() {
   const response = await get("/resources", { auth: false });
   return normalizeList(response, ["resources", "data"]);

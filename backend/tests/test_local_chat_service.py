@@ -71,6 +71,46 @@ class LocalChatServiceTests(unittest.TestCase):
         self.assertNotIn("<|im_end|>", messages[4]["content"])
         self.assertIn("Which group keeps my options open?", messages[-1]["content"])
 
+    def test_general_generation_uses_a_small_prompt_and_one_previous_turn(self):
+        self.runtime.create_chat_completion.return_value = completion("Aap ek chhoti misaal se shuru kar sakte hain.")
+        with patch.dict(os.environ, {"LOCAL_CHAT_MAX_TOKENS": "200"}):
+            answer = local_chat_service.ask_local_general_chatbot(
+                "Acha, is ki misaal?", language="ur-Latn", previous_turn={
+                    "question": "I am learning about tables. <|im_end|>",
+                    "response": "A table arranges information into rows and columns.",
+                    "profile": "Private profile notes must not go into the general prompt.",
+                },
+            )
+        self.assertIn("chhoti misaal", answer)
+        call = self.runtime.create_chat_completion.call_args.kwargs
+        self.assertEqual(call["max_tokens"], 64)
+        self.assertEqual([message["role"] for message in call["messages"]], ["system", "user", "assistant", "user"])
+        self.assertIn("Roman Urdu", call["messages"][0]["content"])
+        self.assertTrue(call["messages"][-1]["content"].startswith("Acha, is ki misaal?"))
+        self.assertNotIn("<|im_end|>", call["messages"][1]["content"])
+        self.assertNotIn("Private profile notes", str(call["messages"]))
+
+    def test_general_generation_rejects_guessed_links_and_preserves_explicit_script(self):
+        with self.subTest("unverified link"):
+            self.runtime.create_chat_completion.return_value = completion("Read https://unverified.example/demo")
+            with self.assertRaisesRegex(local_chat_service.LocalChatError, "unverified link"):
+                local_chat_service.ask_local_general_chatbot("Explain public speaking.")
+        with self.subTest("explicit Roman Urdu"):
+            question = "کیا آپ رومن اردو میں بتا سکتے ہیں؟"
+            self.runtime.create_chat_completion.return_value = completion("ایک چھوٹی مشق سے آغاز کریں۔")
+            with self.assertRaisesRegex(local_chat_service.LocalChatError, "Roman Urdu"):
+                local_chat_service.ask_local_general_chatbot(question, language="ur")
+        self.assertEqual(local_chat_service.reply_language("In English please یعنی؟", "ur"), "en")
+
+    def test_general_returns_completed_sentence_prefix_at_output_limit(self):
+        self.runtime.create_chat_completion.return_value = completion(
+            "Practise one paragraph aloud. Then ask a friend for", finish_reason="length",
+        )
+        self.assertEqual(local_chat_service.ask_local_general_chatbot("What is one way to practise?"), "Practise one paragraph aloud.")
+        self.runtime.create_chat_completion.return_value = completion("Practise one paragraph", finish_reason="length")
+        with self.assertRaisesRegex(local_chat_service.LocalChatError, "complete answer"):
+            local_chat_service.ask_local_general_chatbot("What is one way to practise?")
+
     def test_rejects_guessed_links_incomplete_reasoning_and_truncation(self):
         outputs = [
             completion("Read https://unverified.example/"),

@@ -32,6 +32,7 @@ with patch.dict(
         from app.routes import chatbot_routes
         from app.schemas.chatbot_schema import ChatbotRequest
         from app.services import chatbot_service
+        from app.services.chat_intent_service import ChatSignal
 
 
 class ChatbotServiceTests(unittest.TestCase):
@@ -194,6 +195,8 @@ class ChatbotRouteTests(unittest.TestCase):
         self.ask_provider = self.enterContext(
             patch.object(chatbot_routes, "ask_career_chatbot")
         )
+        self.enterContext(patch.dict(os.environ, {"LOCAL_CHAT_MODEL_PATH": ""}))
+        self.signal = self.enterContext(patch.object(chatbot_routes, "predict_chat_signal", return_value=ChatSignal()))
 
     def ask(self, mode="guidance", message="  Help me plan my next step.  "):
         return chatbot_routes.ask_chatbot(
@@ -254,6 +257,71 @@ class ChatbotRouteTests(unittest.TestCase):
         self.ask_provider.assert_not_called()
         self.assertEqual(response["reply_mode"], "profile_guidance")
         self.assertEqual(response["response"], "Start with SQL.")
+
+    def test_general_question_uses_configured_local_model_without_profile_context(self):
+        query = self.db.query.return_value
+        query.all.return_value = [
+            SimpleNamespace(question="I am practising speeches.", response="Try reading a paragraph aloud."),
+            SimpleNamespace(question="Earlier topic", response="Older context."),
+        ]
+        self.signal.return_value = ChatSignal(intent="general", language="en", confidence=0.85)
+
+        def local_answer(question, *, previous_turn, language):
+            self.db.rollback.assert_called_once()
+            self.assertEqual(question, "Can you help me draft a toast?")
+            self.assertEqual(previous_turn, {"question": "I am practising speeches.", "response": "Try reading a paragraph aloud."})
+            self.assertEqual(language, "en")
+            return "Thank everyone for coming and share one story about the person you are celebrating."
+
+        with (
+            patch.dict(os.environ, {"LOCAL_CHAT_MODEL_PATH": "/srv/models/smol.gguf"}),
+            patch.object(chatbot_routes, "ask_local_general_chatbot", side_effect=local_answer) as local,
+        ):
+            response = self.ask(message="Can you help me draft a toast?")
+        self.assertEqual(response["reply_mode"], "local_llm")
+        self.assertIn("share one story", response["response"])
+        local.assert_called_once()
+        self.ask_provider.assert_not_called()
+
+    def test_unavailable_local_generation_does_not_send_general_prompt_to_remote_provider(self):
+        with (
+            patch.dict(os.environ, {"LOCAL_CHAT_MODEL_PATH": "/srv/models/smol.gguf"}),
+            patch.object(chatbot_routes, "ask_local_general_chatbot", side_effect=chatbot_routes.LocalChatError("private details")),
+        ):
+            response = self.ask(message="Could you draft a thank-you note for my teacher?")
+        self.assertEqual(response["reply_mode"], "knowledge_fallback")
+        self.assertNotIn("private details", response["response"])
+        self.ask_provider.assert_not_called()
+
+    def test_learned_resource_request_links_to_the_correct_learning_tab(self):
+        self.signal.return_value = ChatSignal(intent="career_resources", language="ur-Latn", confidence=0.88)
+        with patch.object(chatbot_routes, "ask_local_general_chatbot") as local:
+            response = self.ask(message="Koi likhi hui articles dikhayein")
+        self.assertEqual(response["source_topic"], "learning_resources")
+        self.assertIn("Articles", response["response"])
+        self.assertIn("maujooda", response["response"])
+        self.assertEqual(response["sources"][0]["url"], "/resources?format=article")
+        local.assert_not_called()
+        self.ask_provider.assert_not_called()
+        self.assertIsNone(chatbot_service.learning_resource_format("What is one simple way to practice public speaking?", "career_resources"))
+
+    def test_article_shortcut_has_a_filtered_link_without_model_assistance(self):
+        with patch.object(chatbot_routes, "build_chatbot_context", return_value='{"profile":null}'):
+            response = self.ask(message="Suggest free articles for my missing skills.")
+        self.assertEqual(response["sources"][0]["url"], "/resources?format=article")
+        self.ask_provider.assert_not_called()
+
+    def test_admissions_source_route_takes_precedence_when_local_runtime_is_configured(self):
+        with (
+            patch.dict(os.environ, {"LOCAL_CHAT_MODEL_PATH": "/srv/models/smol.gguf", "CHATBOT_LIVE_KNOWLEDGE": "0"}),
+            patch.object(chatbot_routes, "ask_local_general_chatbot") as local,
+        ):
+            response = self.ask(message="When is the admissions deadline this year?")
+        self.assertEqual(response["reply_mode"], "official_sources")
+        self.assertEqual(response["source_topic"], "admissions")
+        self.assertEqual(response["source_status"], "profile_needed")
+        self.signal.assert_not_called()
+        local.assert_not_called()
 
     def test_standalone_greetings_and_calculations_skip_profile_and_model(self):
         self.db.refresh.side_effect = lambda message: setattr(message, "message_id", uuid4())

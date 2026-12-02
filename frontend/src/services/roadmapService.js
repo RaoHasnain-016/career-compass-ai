@@ -1,5 +1,5 @@
 import { get } from "./api";
-import { getMyRecommendations } from "./recommendationService";
+import { getMyRecommendationRanking } from "./recommendationService";
 import { getStudentProfile } from "./profileService";
 
 export async function getRoadmap(careerId) {
@@ -18,10 +18,11 @@ export async function getRoadmap(careerId) {
 }
 
 export async function getTopRecommendedCareerId() {
-  const [recommendations, profile] = await Promise.all([
-    getMyRecommendations(),
+  const [{ recommendations, discoveryPath }, profile] = await Promise.all([
+    getMyRecommendationRanking(),
     getStudentProfile().catch(() => null),
   ]);
+  if (discoveryPath) return "";
   if (profile?.selected_career_id) return profile.selected_career_id;
   return recommendations[0]?.career_id || recommendations[0]?.career?.career_id || "";
 }

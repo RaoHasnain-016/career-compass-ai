@@ -1,7 +1,8 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, joinedload
@@ -15,6 +16,7 @@ from app.models.saved_career_model import SavedCareer
 from app.schemas.recommendation_schema import RecommendationFeedbackRequest
 from app.services.career_ranker import personalize_recommendations, rank_recommendations, ranker_configured
 from app.services.education_stage_service import education_stage
+from app.services.pathway_plan_service import build_pathway_recommendations
 from app.services.recommendation_service import generate_recommendation_analysis
 from app.services.student_updates_service import record_student_update
 from app.utils.auth_dependency import get_current_firebase_user
@@ -128,6 +130,20 @@ def ranked_payload(recommendations, profile, ranking, saved_careers=(), feedback
         "model_ranking_available": model_available,
         "recommendations": rows,
     }
+
+
+@router.get("/pathways")
+def get_student_pathways(
+    response: Response,
+    firebase_user=Depends(get_current_firebase_user),
+    db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    user = get_current_db_user(firebase_user, db)
+    if user.role.casefold() != "student" or user.status.casefold() != "active":
+        raise HTTPException(403, "Pathway recommendations are for active students.")
+    profile = db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.user_id))
+    return build_pathway_recommendations(profile)
 
 
 @router.put("/{career_id}/feedback")

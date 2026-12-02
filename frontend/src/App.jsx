@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
@@ -9,8 +9,6 @@ const EmailVerification = lazy(() => import("./pages/EmailVerification"));
 const WelcomeOnboarding = lazy(() => import("./pages/WelcomeOnboarding"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const ProfileSetup = lazy(() => import("./pages/ProfileSetup"));
-const InterestSelection = lazy(() => import("./pages/InterestSelection"));
-const SkillsSelection = lazy(() => import("./pages/SkillsSelection"));
 const AssessmentSummary = lazy(() => import("./pages/AssessmentSummary"));
 const RecommendationLoading = lazy(() => import("./pages/RecommendationLoading"));
 const Recommendations = lazy(() => import("./pages/Recommendations"));
@@ -73,8 +71,8 @@ function App() {
         <Route path="/welcome" element={protectedPage(<WelcomeOnboarding />)} />
         <Route path="/dashboard" element={protectedPage(<Dashboard />)} />
         <Route path="/profile-setup" element={protectedPage(<ProfileSetup />)} />
-        <Route path="/interests" element={protectedPage(<InterestSelection />)} />
-        <Route path="/skills" element={protectedPage(<SkillsSelection />)} />
+        <Route path="/interests" element={<Navigate to="/profile-setup?step=interests" replace />} />
+        <Route path="/skills" element={<Navigate to="/profile-setup?step=skills" replace />} />
         <Route path="/assessment-summary" element={protectedPage(<AssessmentSummary />)} />
         <Route path="/recommendation-loading" element={protectedPage(<RecommendationLoading />)} />
         <Route path="/recommendations" element={protectedPage(<Recommendations />)} />

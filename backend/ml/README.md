@@ -8,16 +8,55 @@ The Career Discovery screen (`/career-discovery`) uses the bundled [MatchMesh mo
 - `GET /career-discovery/catalog` browses or searches the same stage-appropriate options. Search uses the catalog text and the explicit search query.
 - Both endpoints apply stage and country constraints before ranking. School-stage results are study or training pathways. Entries link to reference sources. Admission and licensing requirements must be checked with the relevant institution or regulator.
 
-From `backend`, regenerate the artifact and run the tests after updating the catalog or the [judgment dataset](data/matchmesh_judgments.json).
+The Recommendations screen uses `GET /recommendations/pathways` for the signed-in student's ranked starting points. [Pathway progressions](data/pathway_progressions.json) link these catalog entries to later study and career outcomes. The API orders branches by their connection to the student's profile, omits listed skills from learning gaps, and keeps conditional scenarios separate. Progression links can be revised independently of the ranking catalog and model artifact. Run `test_pathway_recommendations.py` after changing links or conditions.
+
+From `backend`, train and evaluate a candidate when the [judgment dataset](data/matchmesh_judgments.json) changes.
 
 ```powershell
-python -m ml.train_matchmesh
+python -m ml.train_matchmesh --output ml/artifacts/matchmesh-v1.1.0.json --reference ml/models/matchmesh_ranker.json
+python -m unittest discover -s tests -p "test_matchmesh*.py" -v
 python -m unittest discover -s tests -p "test_marketplace*.py" -v
 ```
 
-The trainer fits regularized coefficients on the training families. It selects hyperparameters and the minimum model-fit threshold on the validation families. The artifact records the data and catalog hashes, model coefficients, split counts, and held-out comparison with the earlier catalog-text rank. Hosted inference needs the bundled artifact and matching catalog, and a backend restart after an update. When an artifact is unavailable, Career Discovery remains browsable.
+The trainer fits regularized coefficients on the training families. It selects regularization, pairwise loss weight, stage balancing and the minimum model-fit threshold on the validation families. The artifact records the data and catalog hashes, coefficients, split counts, and held-out comparisons. Hosted inference needs a bundled artifact that matches the catalog. If the catalog changes, retrain before replacing the runtime artifact and restart the backend to load it. When a compatible reference artifact is unavailable, omit `--reference`. Career Discovery remains browsable when the ranking model is unavailable.
+
+### Candidate evaluation
+
+Version 1.1.0 was trained on 70 scenario families and selected from 24 settings on 18 validation families. The selected candidate used L2 regularization of 0.08, pointwise loss, and a minimum fit of 0.32. The comparison uses the same evidence requirement and ranked-list evaluation for both models. Each model uses its saved fit threshold.
+
+| Held-out benchmark | Metric | Shipped model 1.0.0 | Candidate 1.1.0 |
+| --- | --- | ---: | ---: |
+| All 32 profiles | nDCG@3 | 0.87577 | 0.87545 |
+| All 32 profiles | Best judged label at rank 1 | 27 / 32 | 27 / 32 |
+| All 32 profiles | Recall@3 | 0.70298 | 0.70298 |
+| All 32 profiles | Precision@3 | 0.85417 | 0.85417 |
+| 15 school profiles | nDCG@3 | 0.82868 | 0.82868 |
+
+The shipped model remains the runtime choice. The expanded benchmark measured a tie on most metrics and a small lead for the shipped model on overall nDCG@3.
 
 Fit scores estimate relevance to the profile. Reported metrics measure agreement with authored synthetic judgments on explicitly rated options. Counselor-reviewed evaluation and student outcomes are still needed to assess real-world accuracy. The MatchMesh model is independent of the legacy ranking pilot below.
+
+## Multilingual chat routing model
+
+The local chatbot uses a [trained intent and language model](models/chat_intent.json) to recognize common conversational, career and learning-resource requests in English, Urdu and Roman Urdu. The training script fits TF-IDF vectors and class centroids for intent and language. Validation selects how much to use character fragments, how strongly to discount terms common to competing intents, and the minimum similarity and lead over the second choice. The model supplies a routing hint. The chatbot still checks context and sources before answering about a pathway, current requirements or learning resources.
+
+Train the model in the backend environment. It uses the Python standard library.
+
+```powershell
+python -m ml.train_chat_intent
+python -m unittest discover -s tests -p "test_chat_intent_service.py" -v
+```
+
+The [dataset](data/chat_intents.json) contains 420 fictional messages in 140 scenario groups. Training used 288 messages and validation used 66. The grouped test split contains 66 messages.
+
+| Held-out routing measurement | Word-only reference | Bundled model |
+| --- | ---: | ---: |
+| Intent agreement, including expected abstentions | 38 / 66 | 45 / 66 |
+| Correct intent among accepted hints | 32 / 33 | 39 / 41 |
+| Out-of-scope examples correctly left to other handlers | 6 / 6 | 6 / 6 |
+| Language agreement | 64 / 66 | 64 / 66 |
+
+The intent model abstained on 25 test messages, six of which were expected to take another handler. The language head abstained on two. These results measure agreement with authored examples. Evaluating generated replies and performance on students' messages requires a separate benchmark. The language model that writes replies is configured separately from this classifier.
 
 ## Supervised ranking pilot
 

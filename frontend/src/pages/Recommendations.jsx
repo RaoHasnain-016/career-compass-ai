@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Bar,
@@ -23,20 +23,16 @@ import {
   FaCompass,
   FaDownload,
   FaExclamationCircle,
-  FaFilter,
-  FaHome,
   FaMagic,
   FaRegBookmark,
   FaRobot,
   FaRoute,
   FaSearch,
-  FaSignOutAlt,
   FaStar,
   FaSyncAlt,
-  FaUser,
 } from "react-icons/fa";
-import { signOut } from "firebase/auth";
 import { auth } from "../firebase/firebase";
+import CareerPathways from "../components/CareerPathways";
 import Sidebar from "../components/Sidebar";
 import NotificationBell from "../components/NotificationBell";
 import {
@@ -72,17 +68,6 @@ const personalizationLabels = {
   feedback_field_helpful: "Related to a career you found helpful",
   feedback_field_less_relevant: "Related to a career you found less relevant",
 };
-
-const navLinks = [
-  { label: "Dashboard", path: "/dashboard", icon: <FaHome /> },
-  { label: "Profile", path: "/profile", icon: <FaUser /> },
-  { label: "Recommendations", path: "/recommendations", icon: <FaMagic /> },
-  { label: "Roadmap", path: "/roadmap", icon: <FaRoute /> },
-  { label: "Skill Gap Analysis", path: "/skill-gap", icon: <FaChartBar /> },
-  { label: "Learning Resources", path: "/resources", icon: <FaBookOpen /> },
-  { label: "Saved Careers", path: "/saved-careers", icon: <FaBookmark /> },
-  { label: "Chatbot", path: "/chatbot", icon: <FaRobot /> },
-];
 
 function asArray(value) {
   if (!value) return [];
@@ -144,8 +129,6 @@ function getUserName() {
 }
 
 function Recommendations() {
-  const navigate = useNavigate();
-
   const [recommendations, setRecommendations] = useState([]);
   const [savedCareerIds, setSavedCareerIds] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -310,6 +293,7 @@ function Recommendations() {
       highestScore,
       strongestField: topCareer ? getCareerField(topCareer) : "Not available",
       topCareer,
+      topCareerId: topCareer?.career_id || topCareer?.career?.career_id,
       chartData,
       fieldData,
       readiness: highestScore,
@@ -413,106 +397,77 @@ function Recommendations() {
     });
   };
 
-  const handleLogout = async () => {
-    await signOut(auth);
-    navigate("/login", { replace: true });
-  };
-
-  if (loading) {
-    return (
-      <div className="recommendations-loading">
-        <div className="ai-loader">
-          <FaRobot />
-        </div>
-        <h2>Analyzing your profile...</h2>
-        <p>Comparing your skills, interests, subjects, and career paths.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="recommendations-page student-shell">
       <Sidebar />
       <main className="rec-main student-main">
         <header className="rec-topbar">
           <div className="rec-top-left">
-            <strong>Career Compass AI</strong>
-            <span>Welcome back, {getUserName()}</span>
+            <strong>Welcome back, {getUserName()}</strong>
           </div>
 
           <div className="rec-top-actions">
-            <div className="rec-search">
-              <FaSearch />
-              <input
-                type="text"
-                placeholder="Search insights..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
             <NotificationBell />
 
-            <img
-              src={
-                auth.currentUser?.photoURL ||
-                "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=120&q=80"
-              }
-              alt="profile"
-            />
+            {auth.currentUser?.photoURL && <img src={auth.currentUser.photoURL} alt="" />}
           </div>
         </header>
 
         <section className="rec-content">
           <div className="rec-page-heading">
-            <div>
-              <h1>Career Recommendations</h1>
-              <p>
-                Career paths based on your academic profile,
-                interests, skills, and performance.
-              </p>
-              {!discoveryPath && <Link className="rec-discovery-link" to="/career-discovery">Explore Career Discovery <span aria-hidden="true">→</span></Link>}
-            </div>
-
-            {!discoveryPath && <div className="rec-heading-actions">
-              <select
-                aria-label="Sort recommendations"
-                aria-busy={changingRanking}
-                value={sortBy}
-                onChange={handleSortChange}
-                disabled={changingRanking || generating || !!savingId}
-              >
-                <option value="recommended">Recommended Order</option>
-                <option value="personalized">Personalized Order</option>
-                {modelRankingAvailable && recommendations.length > 1 && (
-                  <option value="model">Preview Trained Ranking</option>
-                )}
-                <option value="match_score">Sort by Match Score</option>
-                <option value="field">Sort by Field</option>
-                <option value="difficulty">Sort by Difficulty</option>
-              </select>
-
-              <button type="button" className="filter-btn">
-                <FaFilter />
-                Filter
-              </button>
-
-              <button
-                type="button"
-                className="regenerate-btn"
-                onClick={handleGenerate}
-                disabled={generating || changingRanking || !!savingId}
-              >
-                <FaSyncAlt className={generating ? "spin-icon" : ""} />
-                {generating ? "Generating..." : "Generate More Careers"}
-              </button>
-              <button type="button" className="report-btn" onClick={handleDownloadReport} disabled={!recommendations.length || changingRanking}>
-                <FaDownload /> Download Report
-              </button>
-            </div>}
+            <h1>Career Recommendations</h1>
           </div>
 
+          <CareerPathways />
+
           {error && <div className="rec-error" role="alert">{error}</div>}
+
+          {!loading && !discoveryPath && recommendations.length > 0 && (
+            <div className="rec-ranking-controls">
+              <h2>Individual career matches</h2>
+              <div className="rec-heading-actions">
+                <label className="rec-search">
+                  <FaSearch aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Search career matches"
+                    placeholder="Search by career, field, or skill"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                  />
+                </label>
+                <select
+                  aria-label="Sort recommendations"
+                  aria-busy={changingRanking}
+                  value={sortBy}
+                  onChange={handleSortChange}
+                  disabled={changingRanking || generating || !!savingId}
+                >
+                  <option value="recommended">Recommended Order</option>
+                  <option value="personalized">Personalized Order</option>
+                  {modelRankingAvailable && recommendations.length > 1 && (
+                    <option value="model">Preview Trained Ranking</option>
+                  )}
+                  <option value="match_score">Sort by Match Score</option>
+                  <option value="field">Sort by Field</option>
+                  <option value="difficulty">Sort by Difficulty</option>
+                </select>
+
+                <button
+                  type="button"
+                  className="regenerate-btn"
+                  onClick={handleGenerate}
+                  disabled={generating || changingRanking || !!savingId}
+                >
+                  <FaSyncAlt className={generating ? "spin-icon" : ""} />
+                  {generating ? "Generating..." : "Generate More Careers"}
+                </button>
+                <button type="button" className="report-btn" onClick={handleDownloadReport} disabled={changingRanking}>
+                  <FaDownload /> Download Report
+                </button>
+              </div>
+            </div>
+          )}
 
           {recommendations.length > 0 && (
             <p className="rec-ranking-hint">
@@ -520,14 +475,9 @@ function Recommendations() {
             </p>
           )}
 
-          {discoveryPath ? (
-            <div className="rec-empty-state">
-              <FaCompass aria-hidden="true" />
-              <h2>Explore your study pathways</h2>
-              <p>Find intermediate streams and other next steps that fit your current education stage, interests, and subjects.</p>
-              <div><Link to={discoveryPath}>Analyze my profile</Link></div>
-            </div>
-          ) : recommendations.length === 0 ? (
+          {loading ? (
+            <p className="rec-inline-empty" role="status">Loading individual career matches…</p>
+          ) : discoveryPath ? null : recommendations.length === 0 ? (
             <div className="rec-empty-state">
               <FaRobot />
               <h2>No recommendations yet</h2>
@@ -881,7 +831,9 @@ function Recommendations() {
                     to improve your readiness and career eligibility.
                   </p>
 
-                  <Link to="/resources">Start Bridging Gap</Link>
+                  <Link to={analytics.topCareerId ? `/resources?careerId=${encodeURIComponent(analytics.topCareerId)}` : "/resources"}>
+                    Start Bridging Gap
+                  </Link>
                 </motion.div>
               </aside>
             </div>
