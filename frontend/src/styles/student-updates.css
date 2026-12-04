@@ -1,7 +1,7 @@
 .student-notification {
   position: relative;
   flex: 0 0 auto;
-  color: #0f172a;
+  color: var(--student-text, #171a2b);
   font-weight: 400;
 }
 
@@ -9,10 +9,10 @@
 .student-notification-item .student-mark-button {
   display: inline-grid;
   place-items: center;
-  border: 1px solid #dce5f0;
+  border: 1px solid var(--student-border, #e3e5ee);
   border-radius: 12px;
-  color: #164d80;
-  background: #f5f9ff;
+  color: var(--student-primary-hover, #5b43ca);
+  background: var(--student-card, #fff);
   cursor: pointer;
 }
 
@@ -27,7 +27,7 @@
 .student-notification .student-bell-button:hover,
 .student-notification .student-bell-button[aria-expanded="true"],
 .student-notification-item .student-mark-button:hover:not(:disabled) {
-  background: #e8f2ff;
+  background: var(--student-tint, #f1eeff);
 }
 
 .student-bell-count {
@@ -326,8 +326,8 @@
     width: min(26rem, calc(100vw - 38px));
   }
 
-  .dashboard-user-area .student-bell-panel {
-    right: -46px;
+  .overview-account .student-bell-panel {
+    right: -44px;
   }
 
   .student-update-actions {
@@ -352,4 +352,29 @@
   .student-update-link {
     min-height: 44px;
   }
+}
+
+.student-inbox-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 16px;
+}
+
+.student-inbox-filter button {
+  min-height: 40px;
+  padding: 7px 15px;
+  border: 1px solid var(--student-border);
+  border-radius: 10px;
+  background: var(--student-card);
+  color: var(--student-text);
+  font-size: .86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.student-inbox-filter button[aria-pressed="true"] {
+  border-color: var(--student-primary);
+  background: var(--student-tint);
+  color: var(--student-primary-hover);
 }

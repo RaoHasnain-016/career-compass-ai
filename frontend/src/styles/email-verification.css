@@ -1,7 +1,7 @@
 :root {
-  --verify-primary: #0b67c2;
-  --verify-primary-dark: #084d93;
-  --verify-primary-soft: #eaf4ff;
+  --verify-primary: var(--product-primary);
+  --verify-primary-dark: var(--product-primary-hover);
+  --verify-primary-soft: var(--product-soft);
   --verify-text: #111827;
   --verify-muted: #667085;
   --verify-border: #d7dfeb;

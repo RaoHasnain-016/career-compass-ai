@@ -44,10 +44,7 @@
 .public-static-page {
   min-height: calc(100vh - 80px);
   padding: 44px 24px 70px;
-  background:
-    radial-gradient(circle at 18% 5%, rgba(11, 103, 194, 0.09), transparent 26%),
-    radial-gradient(circle at 86% 10%, rgba(124, 58, 237, 0.07), transparent 24%),
-    #f5f8fc;
+  background: var(--product-bg);
 }
 
 .public-static-hero,
@@ -66,8 +63,8 @@
   display: inline-flex;
   border-radius: 999px;
   padding: 7px 11px;
-  background: #eaf4ff;
-  color: #0b67c2;
+  background: var(--product-soft);
+  color: var(--product-primary-hover);
   font-size: 0.78rem;
   font-weight: 900;
 }
@@ -88,11 +85,10 @@
 .static-form-card,
 .static-info-card,
 .public-pillar-card {
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  box-shadow: 0 20px 55px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(16px);
+  border-radius: var(--product-radius);
+  background: var(--product-surface);
+  border: 1px solid var(--product-line);
+  box-shadow: var(--product-shadow);
 }
 
 .public-static-card {

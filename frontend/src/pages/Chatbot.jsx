@@ -1,20 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   FaBolt,
   FaBrain,
   FaCheckCircle,
   FaClock,
   FaComment,
+  FaCopy,
   FaHistory,
   FaLightbulb,
   FaPaperPlane,
   FaPlayCircle,
+  FaPlus,
+  FaRedo,
   FaRobot,
   FaUserCircle,
 } from "react-icons/fa";
 import StudentLayout from "../layouts/StudentLayout";
+import { auth } from "../firebase/firebase";
 import StudentUpdateLink from "../components/StudentUpdateLink";
 import { formatUpdateDate } from "../components/NotificationItems";
 import { askChatbot, getChatState } from "../services/chatbotService";
@@ -22,13 +26,23 @@ import "../styles/chatbot-page.css";
 
 const suggestedQuestions = [
   {
+    label: "Learning plan",
+    text: "Build a learning plan based on my profile.",
+    icon: <FaPlayCircle />,
+  },
+  {
     label: "Why this career?",
-    text: "Why was this career recommended?",
+    text: "Why was this career recommended to me?",
     icon: <FaLightbulb />,
   },
   {
     label: "Skills first",
     text: "What skills should I improve first?",
+    icon: <FaBolt />,
+  },
+  {
+    label: "Analyze skill gaps",
+    text: "Analyze my current skill gaps.",
     icon: <FaBolt />,
   },
   {
@@ -53,13 +67,18 @@ const suggestedQuestions = [
   },
   {
     label: "Study options",
-    text: "Which universities or colleges should I consider at my current stage?",
+    text: "Which study options match my goals?",
     icon: <FaBrain />,
   },
   {
-    label: "Say hello",
-    text: "AOA",
+    label: "Career plan",
+    text: "Help me build a career development plan.",
     icon: <FaComment />,
+  },
+  {
+    label: "Career readiness",
+    text: "How can I improve my career readiness?",
+    icon: <FaCheckCircle />,
   },
   {
     label: "Study routine",
@@ -69,8 +88,8 @@ const suggestedQuestions = [
 ];
 
 const careerPrompts = [
-  { label: "Best options", text: "Which pathways fit my profile?" },
-  { label: "Compare options", text: "Compare my top two pathways." },
+  { label: "Best options", text: "Which careers best match my profile?" },
+  { label: "Compare my matches", text: "Compare my top careers." },
   { label: "First step", text: "What should I do first?" },
 ];
 
@@ -87,6 +106,7 @@ const replyModeLabels = {
   career_llm: "Career model with pathway evidence",
   bedrock_career_llm: "AWS Bedrock · GPT-OSS 20B",
   career_guidance: "Pathway-based guidance",
+  learning_guidance: "Learning catalog guidance",
 };
 
 const messageVariants = {
@@ -185,13 +205,19 @@ function isNumbered(line) {
 }
 
 function renderInline(text) {
-  const parts = String(text).split(/(\*\*[^*]+\*\*|https?:\/\/[^\s)]+)/g);
+  const parts = String(text).split(/(\[[^\]\n]+\]\(\/learning\/item\/[a-zA-Z0-9_-]{1,100}\)|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s)]+)/g);
 
   return parts.map((part, index) => {
     if (!part) return null;
 
+    const course = part.match(/^\[([^\]]+)\]\((\/learning\/item\/[a-zA-Z0-9_-]{1,100})\)$/);
+    if (course) return <Link key={index} to={course[2]}>{course[1]}</Link>;
+
     if (/^\*\*[^*]+\*\*$/.test(part)) {
       return <strong key={`${part}-${index}`}>{cleanMarkdownMarker(part)}</strong>;
+    }
+    if (/^`[^`]+`$/.test(part)) {
+      return <code key={index} dir="ltr">{part.slice(1, -1)}</code>;
     }
 
     if (/^https?:\/\//.test(part)) {
@@ -207,11 +233,10 @@ function renderInline(text) {
 }
 
 function renderMessageContent(text) {
+  const fence = "```";
   const lines = String(text || "")
     .replace(/\r\n/g, "\n")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
+    .split("\n");
 
   if (!lines.length) {
     return <p>I could not generate a response.</p>;
@@ -221,7 +246,23 @@ function renderMessageContent(text) {
   let index = 0;
 
   while (index < lines.length) {
-    const line = lines[index];
+    const line = lines[index].trim();
+    if (!line) {
+      index += 1;
+      continue;
+    }
+    if (line.startsWith(fence)) {
+      const lineNumber = index;
+      const code = [];
+      index += 1;
+      while (index < lines.length && !lines[index].trim().startsWith(fence)) {
+        code.push(lines[index]);
+        index += 1;
+      }
+      index += 1;
+      content.push(<pre key={`code-${lineNumber}`} dir="ltr" tabIndex={0}><code>{code.join("\n")}</code></pre>);
+      continue;
+    }
 
     if (isHeading(line)) {
       content.push(
@@ -234,8 +275,8 @@ function renderMessageContent(text) {
     if (isBullet(line)) {
       const items = [];
 
-      while (index < lines.length && isBullet(lines[index])) {
-        items.push(lines[index].replace(/^[-*]\s+/, ""));
+      while (index < lines.length && isBullet(lines[index].trim())) {
+        items.push(lines[index].trim().replace(/^[-*]\s+/, ""));
         index += 1;
       }
 
@@ -252,8 +293,8 @@ function renderMessageContent(text) {
     if (isNumbered(line)) {
       const items = [];
 
-      while (index < lines.length && isNumbered(lines[index])) {
-        items.push(lines[index].replace(/^\d+\.\s+/, ""));
+      while (index < lines.length && isNumbered(lines[index].trim())) {
+        items.push(lines[index].trim().replace(/^\d+\.\s+/, ""));
         index += 1;
       }
 
@@ -271,11 +312,13 @@ function renderMessageContent(text) {
 
     while (
       index < lines.length &&
-      !isHeading(lines[index]) &&
-      !isBullet(lines[index]) &&
-      !isNumbered(lines[index])
+      lines[index].trim() &&
+      !lines[index].trim().startsWith(fence) &&
+      !isHeading(lines[index].trim()) &&
+      !isBullet(lines[index].trim()) &&
+      !isNumbered(lines[index].trim())
     ) {
-      paragraphLines.push(lines[index]);
+      paragraphLines.push(lines[index].trim());
       index += 1;
     }
 
@@ -296,38 +339,49 @@ function renderMessageContent(text) {
 
 export default function Chatbot() {
   const location = useLocation();
+  const reduceMotion = useReducedMotion();
   const careerId = location.state?.careerId || "";
   const careerTitle = location.state?.careerTitle || "";
+  const prompt = typeof location.state?.prompt === "string" ? location.state.prompt : "";
+  const requestedCourse = location.state?.learningCourseId;
+  const [learningCourseId, setLearningCourseId] = useState(requestedCourse || "");
   const historyRef = useRef(null);
+  const inputRef = useRef(null);
   const followLatest = useRef(true);
+  const sendingRef = useRef(false);
+  const latestMessageId = useRef("");
+  const conversationBoundary = useRef(null);
+  const firstName = auth.currentUser?.displayName?.trim().split(/\s+/)[0];
 
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      text:
-        "Hi! I can help you compare pathways for your education stage, explain which ones fit, and plan your first step. Ask in English, Urdu, or Roman Urdu.",
-      id: "welcome",
-      createdAt: new Date().toISOString(),
-    },
-  ]);
-  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState(prompt);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [historyError, setHistoryError] = useState("");
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+  const [failedAttempt, setFailedAttempt] = useState(null);
+  const [copyStatus, setCopyStatus] = useState("");
   const [pilotAvailable, setPilotAvailable] = useState(false);
   const [usePilot, setUsePilot] = useState(false);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (prompt) setInput(prompt);
+    setLearningCourseId(requestedCourse || "");
+  }, [prompt, requestedCourse]);
 
   useEffect(() => {
     let active = true;
 
     async function loadHistory() {
       try {
-        const chat = await getChatState();
+        const chat = await getChatState(40);
         if (active) {
           setPilotAvailable(chat.pilotAvailable);
-          if (chat.history.length) setMessages(historyToMessages(chat.history));
+          setMessages(historyToMessages(chat.history));
+          latestMessageId.current = chat.history.at(-1)?.message_id || "";
         }
       } catch (error) {
-        console.error(error);
+        if (active) setHistoryError(error.message || "Recent messages could not be loaded.");
       } finally {
         if (active) setLoadingHistory(false);
       }
@@ -338,7 +392,7 @@ export default function Chatbot() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [historyAttempt]);
 
   useLayoutEffect(() => {
     const history = historyRef.current;
@@ -358,9 +412,37 @@ export default function Chatbot() {
     return () => observer.disconnect();
   }, []);
 
-  const sendMessage = async (text = input) => {
+  const restartHistory = () => {
+    if (sendingRef.current) return;
+    setHistoryError("");
+    setLoadingHistory(true);
+    setHistoryAttempt((value) => value + 1);
+  };
+
+  const startNewChat = () => {
+    if (sendingRef.current || loadingHistory || (historyError && !latestMessageId.current)) return;
+    conversationBoundary.current = latestMessageId.current;
+    setMessages([]);
+    setFailedAttempt(null);
+    setCopyStatus("");
+    setInput("");
+    setLearningCourseId("");
+    setHistoryError("");
+    inputRef.current?.focus();
+  };
+
+  const copyReply = async (message) => {
+    try {
+      await navigator.clipboard.writeText(message.text);
+      setCopyStatus("Reply copied.");
+    } catch {
+      setCopyStatus("Could not copy this reply. You can select the text to copy it.");
+    }
+  };
+
+  const sendMessage = async (text = input, replacingId) => {
     const trimmed = text.trim();
-    if (!trimmed || sending || loadingHistory) return;
+    if (!trimmed || sendingRef.current || loadingHistory) return;
 
     const startedAt = performance.now();
     const userMessage = {
@@ -371,20 +453,29 @@ export default function Chatbot() {
     };
 
     followLatest.current = true;
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
+    sendingRef.current = true;
+    setFailedAttempt(null);
+    setCopyStatus("");
+    setMessages((prev) => [...prev.filter((message) => message.id !== replacingId), userMessage]);
+    if (!replacingId) setInput("");
     setSending(true);
 
     try {
-      const response = await askChatbot(trimmed, { careerId, pilot: pilotAvailable && usePilot });
+      const response = await askChatbot(trimmed, {
+        careerId,
+        learningCourseId,
+        pilot: pilotAvailable && usePilot,
+        contextAfterId: conversationBoundary.current,
+        includePriorContext: !(conversationBoundary.current === "" && !latestMessageId.current),
+      });
+      const responseText = response?.response || response?.message;
+      if (!responseText?.trim()) throw new Error("The assistant returned an empty reply.");
+      latestMessageId.current = response?.message_id || latestMessageId.current;
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          text:
-            response?.response ||
-            response?.message ||
-            "I could not generate a response.",
+          text: responseText,
           id: response?.message_id || `assistant-${Date.now()}`,
           createdAt: new Date().toISOString(),
           ...replyEvidence(response),
@@ -395,20 +486,13 @@ export default function Chatbot() {
         },
       ]);
     } catch (error) {
-      console.error(error);
-      const errorMessage = error.message || "AI response could not be loaded. Please try again.";
-      setInput((current) => current || trimmed);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          text: errorMessage,
-          failed: true,
-          id: `assistant-error-${Date.now()}`,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      setFailedAttempt({
+        id: userMessage.id,
+        text: trimmed,
+        error: error.message || "The assistant could not reply. Please try again.",
+      });
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -418,7 +502,7 @@ export default function Chatbot() {
       <header className="chat-hero">
         <motion.div
           className="chat-bot-mark"
-          initial={{ rotate: -8, scale: 0.92 }}
+          initial={reduceMotion ? false : { rotate: -8, scale: 0.92 }}
           animate={{ rotate: 0, scale: 1 }}
           transition={{ type: "spring", stiffness: 180, damping: 14 }}
         >
@@ -431,11 +515,21 @@ export default function Chatbot() {
           <p>
             {careerTitle
               ? `Focused on ${careerTitle} with your roadmap context.`
-              : "Ask a question, plan your studies, or compare career pathways in English, Urdu, or Roman Urdu."}
+              : learningCourseId
+                ? "Ask about this course, its lessons, or what to study next."
+                : "Ask a question, plan your studies, or compare career pathways in English, Urdu, or Roman Urdu."}
           </p>
         </div>
 
         <div className="chat-hero-actions">
+          <button
+            type="button"
+            className="chat-history-link"
+            onClick={startNewChat}
+            disabled={loadingHistory || sending || Boolean(historyError && !latestMessageId.current)}
+          >
+            <FaPlus /> New chat
+          </button>
           <Link className="chat-history-link" to="/chat-history">
             <FaHistory />
             History
@@ -459,7 +553,19 @@ export default function Chatbot() {
             {loadingHistory && (
               <div className="chat-system-note">
                 <FaClock />
-                Loading previous conversations...
+                Loading recent messages…
+              </div>
+            )}
+            {historyError && (
+              <div className="chat-system-note" role="alert">
+                {historyError}
+                <button type="button" className="chat-inline-action" onClick={restartHistory} disabled={sending}>Try again</button>
+              </div>
+            )}
+            {!loadingHistory && messages.length === 0 && (
+              <div className="chat-welcome">
+                <h2>{firstName ? `Hi, ${firstName}` : "What would you like to explore?"}</h2>
+                <p>Ask me to compare your options, explain a career match, or plan what to learn next.</p>
               </div>
             )}
 
@@ -471,20 +577,16 @@ export default function Chatbot() {
                     message.role === "user" ? "user" : "assistant"
                   }`}
                   variants={messageVariants}
-                  initial="hidden"
+                  initial={reduceMotion ? false : "hidden"}
                   animate="visible"
-                  exit="hidden"
-                  transition={{ duration: 0.2 }}
-                  layout
+                  exit={reduceMotion ? undefined : "hidden"}
+                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
                 >
                   <span className="chat-avatar">
                     {message.role === "user" ? <FaUserCircle /> : <FaRobot />}
                   </span>
 
-                  <div
-                    className={message.failed ? "chat-bubble chat-error" : "chat-bubble"}
-                    role={message.failed ? "alert" : undefined}
-                  >
+                  <div className="chat-bubble">
                     <div className="chat-meta">
                       <strong>
                         {message.role === "user" ? "You" : "Career Compass AI"}
@@ -493,6 +595,11 @@ export default function Chatbot() {
                         {message.responseTime || formatTime(message.createdAt)}
                       </small>
                     </div>
+                    {message.role === "assistant" && (
+                      <button type="button" className="chat-inline-action" onClick={() => copyReply(message)}>
+                        <FaCopy /> Copy reply
+                      </button>
+                    )}
 
                     <div className="chat-content" dir="auto">
                       {renderMessageContent(message.text)}
@@ -523,11 +630,20 @@ export default function Chatbot() {
                 </motion.div>
               ))}
             </AnimatePresence>
+            {copyStatus && <p className="chat-copy-status" role="status">{copyStatus}</p>}
+            {failedAttempt && (
+              <div className="chat-system-note chat-send-error" role="alert">
+                <span>{failedAttempt.error}</span>
+                <button type="button" className="chat-inline-action" onClick={() => sendMessage(failedAttempt.text, failedAttempt.id)}>
+                  <FaRedo /> Retry message
+                </button>
+              </div>
+            )}
 
             {sending && (
               <motion.div
                 className="chat-message assistant"
-                initial={{ opacity: 0, y: 14 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
               >
                 <span className="chat-avatar">
@@ -538,7 +654,7 @@ export default function Chatbot() {
                     <strong>Career Compass AI</strong>
                     <small>replying</small>
                   </div>
-                  <div className="typing-dots" aria-label="Assistant is typing">
+                  <div className="typing-dots" role="status" aria-label="Assistant is preparing a reply">
                     <span></span>
                     <span></span>
                     <span></span>
@@ -579,6 +695,7 @@ export default function Chatbot() {
               </label>
             )}
             <textarea
+              ref={inputRef}
               dir="auto"
               aria-label="Your message"
               enterKeyHint="send"

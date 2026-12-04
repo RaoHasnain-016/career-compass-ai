@@ -1,149 +1,171 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { FaChartLine, FaRobot } from "react-icons/fa";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import StudentLayout from "../layouts/StudentLayout";
-import { getMyRecommendations } from "../services/recommendationService";
+import { get } from "../services/api";
+import { getMyRecommendationRanking } from "../services/recommendationService";
 import { getStudentProfile } from "../services/profileService";
+import { isStudentProfileMissing, profileItems } from "../services/profileDetails.js";
+import { resourcesPath } from "../services/learningLinks.js";
+import "../styles/skill-gap-page.css";
 
-function asArray(value) {
-  if (!value) return [];
-  if (Array.isArray(value)) return value;
-  if (typeof value === "string") return value.split(",").map((item) => item.trim()).filter(Boolean);
-  return [];
+function SkillList({ skills, query }) {
+  return (
+    <ul className="skill-gap-list">
+      {skills.map((skill) => (
+        <li key={skill}>{query ? <Link to={resourcesPath({ ...query, skill })}>{skill}</Link> : skill}</li>
+      ))}
+    </ul>
+  );
 }
 
 export default function SkillGap() {
-  const [profile, setProfile] = useState(null);
-  const [recommendations, setRecommendations] = useState([]);
+  const [params] = useSearchParams();
+  const [result, setResult] = useState({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
   const [selectedCareerId, setSelectedCareerId] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const requestedCareerId = params.get("careerId");
 
   useEffect(() => {
     let active = true;
-
-    async function loadData() {
+    async function load() {
+      setResult({ status: "loading" });
       try {
-        setLoading(true);
-        setError("");
-        const [profileData, recommendationData] = await Promise.all([
-          getStudentProfile().catch(() => null),
-          getMyRecommendations(),
+        const [profile, response] = await Promise.all([
+          getStudentProfile().catch((error) => {
+            if (isStudentProfileMissing(error)) return null;
+            throw error;
+          }),
+          getMyRecommendationRanking(),
         ]);
+        if (!active) return;
 
-        if (active) {
-          setProfile(profileData);
-          setRecommendations(recommendationData);
-          setSelectedCareerId(String(profileData?.selected_career_id || recommendationData[0]?.career_id || ""));
+        const careers = response.recommendations;
+        const requested = requestedCareerId || profile?.selected_career_id;
+        const career = careers.find((item) => item.career_id === requested) || careers[0];
+        if (career) {
+          setSelectedCareerId(career.career_id);
+          setResult({ status: "ready", profile, careers });
+        } else {
+          const pathways = profile ? await get("/recommendations/pathways") : null;
+          if (active) setResult({ status: "needsPath", profile, pathways });
         }
-      } catch (error) {
-        console.error(error);
-        if (active) setError(error.message || "Skill gap data could not be loaded.");
-      } finally {
-        if (active) setLoading(false);
+      } catch {
+        if (active) setResult({ status: "error" });
       }
     }
+    void load();
+    return () => { active = false; };
+  }, [attempt, requestedCareerId]);
 
-    loadData();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const topRecommendation = recommendations.find((item) => String(item.career_id) === selectedCareerId)
-    || recommendations.find((item) => item.career_id === profile?.selected_career_id)
-    || recommendations[0]
-    || null;
-  const matchedSkills = asArray(topRecommendation?.matched_skills);
-  const missingSkills = asArray(topRecommendation?.missing_skills);
-  const readiness = useMemo(() => {
-    const total = matchedSkills.length + missingSkills.length;
-    if (!total) return 0;
-    return Math.round((matchedSkills.length / total) * 100);
-  }, [matchedSkills.length, missingSkills.length]);
-
-  if (loading) {
-    return (
-      <StudentLayout>
-        <div className="cc-loading">
-          <div className="cc-loader">
-            <FaChartLine />
-          </div>
-          <h2>Analyzing skill gaps...</h2>
-          <p>Comparing your profile skills with your top recommendation.</p>
-        </div>
-      </StudentLayout>
-    );
-  }
-
-  if (!topRecommendation) {
-    return (
-      <StudentLayout>
-        <div className="cc-empty">
-          <FaRobot />
-          <h2>No recommendation data</h2>
-          <p>{error || "Generate recommendations to see a personalized skill gap analysis."}</p>
-          <Link className="cc-btn" to="/recommendations">Open Recommendations</Link>
-        </div>
-      </StudentLayout>
-    );
-  }
+  const { status, profile, careers = [], pathways } = result;
+  const recommendation = careers.find((item) => item.career_id === selectedCareerId);
+  const recorded = [...new Set(profileItems(profile?.skills))];
+  const matched = profileItems(recommendation?.matched_skills);
+  const unrecorded = profileItems(recommendation?.missing_skills);
+  const required = profileItems(recommendation?.required_skills);
+  const coverageTotal = matched.length + unrecorded.length;
+  const coverage = coverageTotal > 0 && recorded.length ? Math.round(matched.length / coverageTotal * 100) : null;
+  const selectedQuery = { careerId: recommendation?.career_id };
+  const pathwayStarts = pathways?.primary_paths || [];
 
   return (
-    <StudentLayout>
+    <StudentLayout className="skill-gap-page">
       <header className="cc-page-header">
         <div>
-          <h1>Skill Gap Analysis</h1>
-          <p>Choose any recommendation to view its own matched and missing skills.</p>
+          <h1>Skill gap analysis</h1>
+          <p>Compare your recorded skills with a career's requirements and find what to study next.</p>
         </div>
-        <Link className="cc-btn" to={`/resources?careerId=${topRecommendation.career_id}`}>
-          Find Learning Resources
-        </Link>
+        <Link className="cc-btn secondary" to={resourcesPath(selectedQuery)}>Learning resources</Link>
       </header>
 
-      <section className="cc-card skill-gap-picker">
-        <label htmlFor="career-skill-gap">Career recommendation</label>
-        <select
-          id="career-skill-gap"
-          className="cc-select"
-          value={selectedCareerId}
-          onChange={(event) => setSelectedCareerId(event.target.value)}
-        >
-          {recommendations.map((recommendation) => (
-            <option key={recommendation.career_id} value={recommendation.career_id}>
-              {recommendation.title} — {Math.round(Number(recommendation.match_score) || 0)}% match
-            </option>
-          ))}
-        </select>
-      </section>
-
-      <section className="cc-card">
-        <h2>Career Readiness: {readiness}%</h2>
-        <div className="progress">
-          <div style={{ width: `${readiness}%` }} />
+      {status === "loading" && <p className="cc-card" role="status">Loading recorded skills and career requirements…</p>}
+      {status === "error" && (
+        <div className="cc-error" role="alert">
+          <h2>Skill evidence unavailable</h2>
+          <p>Your profile and recommendations could not be loaded.</p>
+          <button className="cc-btn secondary" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
         </div>
-      </section>
+      )}
 
-      <div className="cc-grid two">
+      {profile && (
         <section className="cc-card">
-          <h2>Matched Skills for {topRecommendation.title}</h2>
-          <div className="cc-chip-list">
-            {(matchedSkills.length ? matchedSkills : ["No mapped skill matches yet"]).map((skill) => (
-              <span key={skill}>{skill}</span>
-            ))}
+          <header className="skill-gap-card-heading">
+            <h2>Your recorded skills</h2>
+            <Link to="/profile-setup?from=profile&step=skills">Edit skills</Link>
+          </header>
+          {recorded.length > 0 ? <SkillList skills={recorded} /> : <p>No skills have been recorded in your profile.</p>}
+        </section>
+      )}
+
+      {status === "needsPath" && !pathwayStarts.length && (
+        <div className="cc-empty">
+          <h2>{profile ? "No skill comparisons available" : "Add your skills and academic information"}</h2>
+          <p>{profile ? "Open Recommendations to see study pathways and generate career matches where your education stage supports them." : "Complete your profile to get learning priorities for your education stage."}</p>
+          <Link className="cc-btn" to={profile ? "/recommendations" : "/profile-setup"}>{profile ? "View recommendations" : "Set up profile"}</Link>
+        </div>
+      )}
+
+      {pathwayStarts.length > 0 && (
+        <section className="cc-card">
+          <header className="skill-gap-card-heading">
+            <h2>Skills for your next study step</h2>
+            <Link to="/recommendations">See full pathways</Link>
+          </header>
+          <div className="skill-gap-study-list">
+            {pathwayStarts.map((plan) => {
+              const preparation = plan.stages?.[0];
+              const query = { pathwayId: plan.id, stageId: preparation?.id };
+              return (
+                <article key={plan.id}>
+                  <h3>{plan.title}</h3>
+                  {preparation?.skills?.length ? <SkillList skills={preparation.skills} query={query} /> : <p>Explore the subjects and resources listed for this pathway.</p>}
+                  <Link to={resourcesPath(query)}>Explore pathway resources</Link>
+                </article>
+              );
+            })}
           </div>
         </section>
+      )}
 
-        <section className="cc-card">
-          <h2>Skills To Improve for {topRecommendation.title}</h2>
-          <div className="cc-chip-list weak">
-            {(missingSkills.length ? missingSkills : ["No major skill gaps found"]).map((skill) => (
-              <span key={skill}>{skill}</span>
-            ))}
+      {recommendation && (
+        <>
+          <section className="cc-card skill-gap-overview">
+            <div>
+              <label htmlFor="skill-gap-career">Career to compare</label>
+              <select className="cc-select" id="skill-gap-career" value={selectedCareerId} onChange={(event) => setSelectedCareerId(event.target.value)}>
+                {careers.map((career) => <option key={career.career_id} value={career.career_id}>{career.title}</option>)}
+              </select>
+            </div>
+            <div className="skill-gap-coverage">
+              <h2>Recorded skill coverage {coverage !== null && <strong>{coverage}%</strong>}</h2>
+              {coverage !== null ? (
+                <>
+                  <progress aria-label="Recorded skill coverage" max="100" value={coverage} />
+                  <p>{matched.length} of {coverageTotal} skills in this comparison were recorded when the recommendation was generated.</p>
+                </>
+              ) : <p>{!required.length && !coverageTotal ? "This career has no listed skill requirements." : "Record your skills to get a meaningful comparison."}</p>}
+              <p>Skills you have not recorded may still be skills you can use. Update your profile and refresh recommendations to reflect changes.</p>
+            </div>
+          </section>
+
+          <div className="cc-grid two">
+            <section className="cc-card">
+              <h2>Included in the match</h2>
+              {matched.length > 0 ? <SkillList skills={matched} /> : <p>No recorded skills matched this recommendation.</p>}
+            </section>
+            <section className="cc-card">
+              <h2>Required skills not recorded</h2>
+              {unrecorded.length > 0 ? <SkillList skills={unrecorded} query={selectedQuery} /> : <p>{coverageTotal > 0 ? "All skills used in this comparison were recorded." : "No skill comparison is available for this recommendation."}</p>}
+            </section>
+            {required.length > 0 && (
+              <section className="cc-card">
+                <h2>Career skill requirements</h2>
+                <SkillList skills={required} query={selectedQuery} />
+              </section>
+            )}
           </div>
-        </section>
-      </div>
+        </>
+      )}
     </StudentLayout>
   );
 }

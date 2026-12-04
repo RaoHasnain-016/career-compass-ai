@@ -18,6 +18,10 @@ const Roadmap = lazy(() => import("./pages/Roadmap"));
 const RoadmapStageDetail = lazy(() => import("./pages/RoadmapStageDetail"));
 const SkillGap = lazy(() => import("./pages/SkillGap"));
 const LearningResources = lazy(() => import("./pages/LearningResources"));
+const LearningHub = lazy(() => import("./pages/LearningHub"));
+const LearningCourse = lazy(() => import("./pages/LearningCourse"));
+const LearningPlanner = lazy(() => import("./pages/LearningPlanner"));
+const ProjectLab = lazy(() => import("./pages/ProjectLab"));
 const ResourceDetail = lazy(() => import("./pages/ResourceDetail"));
 const Chatbot = lazy(() => import("./pages/Chatbot"));
 const ChatHistory = lazy(() => import("./pages/ChatHistory"));
@@ -39,6 +43,7 @@ const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const ManageUsers = lazy(() => import("./pages/admin/ManageUsers"));
 const ManageCareers = lazy(() => import("./pages/admin/ManageCareers"));
 const ManageResources = lazy(() => import("./pages/admin/ManageResources"));
+const ManageLearning = lazy(() => import("./pages/admin/ManageLearning"));
 const ManageRoadmaps = lazy(() => import("./pages/admin/ManageRoadmaps"));
 const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
 
@@ -82,6 +87,10 @@ function App() {
         <Route path="/roadmap-stage" element={protectedPage(<RoadmapStageDetail />)} />
         <Route path="/skill-gap" element={protectedPage(<SkillGap />)} />
         <Route path="/resources" element={protectedPage(<LearningResources />)} />
+        <Route path="/learning" element={protectedPage(<LearningHub />)} />
+        <Route path="/learning/item/:id" element={protectedPage(<LearningCourse />)} />
+        <Route path="/learning-plan" element={protectedPage(<LearningPlanner />)} />
+        <Route path="/learning/projects" element={protectedPage(<ProjectLab />)} />
         <Route path="/resource/:id" element={protectedPage(<ResourceDetail />)} />
         <Route path="/chatbot" element={protectedPage(<Chatbot />)} />
         <Route path="/chat-history" element={protectedPage(<ChatHistory />)} />
@@ -104,6 +113,7 @@ function App() {
         <Route path="/admin/careers" element={adminPage(<ManageCareers />)} />
         <Route path="/admin/roadmaps" element={adminPage(<ManageRoadmaps />)} />
         <Route path="/admin/resources" element={adminPage(<ManageResources />)} />
+        <Route path="/admin/learning" element={adminPage(<ManageLearning />)} />
         <Route path="/admin/reports" element={adminPage(<AdminReports />)} />
 
         <Route path="*" element={<NotFound />} />

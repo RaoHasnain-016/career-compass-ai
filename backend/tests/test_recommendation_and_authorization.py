@@ -7,10 +7,17 @@ external provider is contacted.
 
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
+import firebase_admin
 from fastapi import HTTPException
 
-from app.routes.admin_routes import require_admin
+with (
+    patch.dict("os.environ", {"DATABASE_URL": "sqlite+pysqlite:///:memory:"}),
+    patch("dotenv.load_dotenv"),
+    patch.dict(firebase_admin._apps, {"[DEFAULT]": object()}),
+):
+    from app.routes.admin_routes import require_admin
 from app.services.recommendation_service import (
     calculate_academic_score,
     calculate_percentage_match,
@@ -115,6 +122,38 @@ class RecommendationScoringTests(unittest.TestCase):
         self.assertEqual(subject_ratio, 1)
         self.assertEqual(matched_subjects, ["arts"])
         self.assertEqual(missing_subjects, [])
+
+    def test_missing_profile_signals_have_no_overlap_points(self):
+        analysis = generate_recommendation_analysis(self.profile(
+            marks_cgpa=None, favorite_subjects=None, skills=None, interests=None, study_preference=None,
+        ), self.career())
+        self.assertEqual(analysis["score"], 0.0)
+        self.assertEqual(analysis["eligibility_status"], "below_requirement")
+        self.assertEqual(analysis["matched_skills"], [])
+        self.assertEqual(analysis["missing_skills"], ["python", "sql"])
+
+    def test_missing_career_requirements_preserve_existing_partial_score(self):
+        analysis = generate_recommendation_analysis(
+            self.profile(),
+            self.career(minimum_marks=None, related_interests=None, required_skills=[], required_subjects=None),
+        )
+        self.assertEqual(analysis["score"], 30.0)
+        self.assertEqual(analysis["eligibility_status"], "eligible")
+        self.assertEqual(analysis["missing_skills"], [])
+        self.assertEqual(analysis["missing_subjects"], [])
+
+    def test_conflicting_interests_and_duplicate_skill_labels_use_distinct_overlap(self):
+        profile = self.profile(interests=["Technology", "Law"], skills=["Python", "python ", "PYTHON"])
+        tech = generate_recommendation_analysis(profile, self.career())
+        law = generate_recommendation_analysis(profile, self.career(
+            title="Legal researcher", field="Law", related_interests=["Law", "History"],
+            required_skills=["Research", "Writing"], required_subjects=["History", "Civics"],
+        ))
+        self.assertEqual(tech["matched_interests"], ["technology"])
+        self.assertEqual(tech["matched_skills"], ["python"])
+        self.assertEqual(law["matched_interests"], ["law"])
+        self.assertEqual(law["matched_skills"], [])
+        self.assertGreater(tech["score"], law["score"])
 
 
 class AdminAuthorizationTests(unittest.TestCase):

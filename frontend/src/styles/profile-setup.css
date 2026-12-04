@@ -1,11 +1,11 @@
 :root {
-  --profile-primary: #0b67c2;
-  --profile-primary-dark: #084d93;
-  --profile-bg: #f3f8ff;
-  --profile-card: rgba(255, 255, 255, 0.88);
-  --profile-text: #111827;
-  --profile-muted: #667085;
-  --profile-border: #d7e2ef;
+  --profile-primary: var(--student-primary, #7057e8);
+  --profile-primary-dark: var(--student-primary-hover, #5b43ca);
+  --profile-bg: var(--student-bg, #f8f9fc);
+  --profile-card: var(--student-card, #fff);
+  --profile-text: var(--student-text, #171a2b);
+  --profile-muted: var(--student-muted, #62697b);
+  --profile-border: var(--student-border, #e3e5ee);
   --profile-green: #128849;
   --profile-red: #dc2626;
 }
@@ -16,10 +16,7 @@
 
 .profile-setup-page {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 80% 10%, rgba(11, 103, 194, 0.12), transparent 28%),
-    radial-gradient(circle at 30% 85%, rgba(124, 58, 237, 0.08), transparent 26%),
-    var(--profile-bg);
+  background: var(--profile-bg);
   display: flex;
   color: var(--profile-text);
 }
@@ -128,32 +125,6 @@
   opacity: 0.62;
 }
 
-.setup-ai-prompt {
-  margin-top: auto;
-  padding: 18px;
-  border-radius: 20px;
-  border: 1px solid rgba(11, 103, 194, 0.18);
-  background: rgba(234, 244, 255, 0.7);
-}
-
-.setup-ai-prompt div {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--profile-primary);
-  font-weight: 900;
-  text-transform: uppercase;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-}
-
-.setup-ai-prompt p {
-  margin: 12px 0 0;
-  color: #334155;
-  line-height: 1.65;
-  font-size: 0.9rem;
-}
-
 .profile-setup-main {
   margin-left: 300px;
   width: calc(100% - 300px);
@@ -168,20 +139,6 @@
   justify-content: space-between;
   gap: 24px;
   margin-bottom: 34px;
-}
-
-.profile-ai-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #dbeafe;
-  color: #334155;
-  border-radius: 999px;
-  padding: 8px 15px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  margin-bottom: 18px;
 }
 
 .profile-setup-header h1 {
@@ -296,6 +253,13 @@
   padding: 9px 14px;
   border-radius: 999px;
   font-weight: 850;
+}
+
+.setup-step-content {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
 }
 
 .setup-grid {
@@ -617,72 +581,14 @@
   cursor: not-allowed;
 }
 
-.profile-support-grid {
-  margin-top: 32px;
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 24px;
-}
-
-.students-card {
-  position: relative;
-  min-height: 185px;
-  border-radius: 28px;
-  overflow: hidden;
-}
-
-.students-card img {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  object-fit: cover;
-  transition: 0.55s ease;
-}
-
-.students-card:hover img {
-  transform: scale(1.06);
-}
-
-.students-card div {
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: 24px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.58));
-  color: #fff;
-  font-weight: 850;
-}
-
-.did-you-know {
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 26px;
-}
-
-.did-you-know svg {
-  color: var(--profile-primary);
-  font-size: 2.2rem;
-}
-
-.did-you-know h3 {
-  margin: 12px 0 6px;
-}
-
-.did-you-know p {
-  margin: 0;
-  color: #475569;
-  line-height: 1.5;
-}
-
 .profile-setup-loading {
   min-height: 100vh;
   display: grid;
   place-items: center;
+  align-content: center;
   gap: 12px;
+  padding: 1rem;
+  text-align: center;
   background: var(--profile-bg);
   color: #475569;
   font-weight: 900;
@@ -721,8 +627,7 @@
   }
 
   .profile-setup-header,
-  .setup-actions,
-  .profile-support-grid {
+  .setup-actions {
     flex-direction: column;
     display: flex;
     align-items: stretch;
@@ -739,8 +644,7 @@
 
 @media (max-width: 768px) {
   .setup-grid,
-  .review-grid,
-  .profile-support-grid {
+  .review-grid {
     grid-template-columns: 1fr;
   }
 
@@ -807,8 +711,7 @@
     margin: 0;
   }
 
-  .profile-setup-brand small,
-  .setup-ai-prompt {
+  .profile-setup-brand small {
     display: none;
   }
 
@@ -846,7 +749,6 @@
 @media (max-width: 700px) {
   .profile-setup-main { padding: 18px 14px 90px; }
   .profile-setup-header { margin-bottom: 20px; }
-  .profile-ai-badge { font-size: 0.66rem; letter-spacing: 0.07em; }
   .profile-setup-header h1 { font-size: 1.75rem; }
   .profile-setup-header p { font-size: 0.94rem; }
   .profile-form-card { border-radius: 22px; padding: 18px; }

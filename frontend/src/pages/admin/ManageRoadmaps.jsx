@@ -1,1 +1,47 @@
-import AdminLayout from "../../layouts/AdminLayout"; export default function ManageRoadmaps(){return <AdminLayout><h1>Manage Career Roadmaps</h1><button className="btn">Add Roadmap</button><br/><br/><div className="table-scroll" role="region" aria-label="Roadmap management" tabIndex={0}><table className="table"><thead><tr><th>Career</th><th>Stages</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>Software Engineer</td><td>7</td><td>Active</td><td>View Edit Delete</td></tr></tbody></table></div></AdminLayout>}
+import { useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
+import { readCatalogCareers } from "../../services/adminService";
+import { getRoadmap } from "../../services/roadmapService";
+import { AdminDataState, AdminPage, AdminTable, useAdminData } from "./AdminData";
+
+function RoadmapStages({ careerId }) {
+  const load = useCallback(() => getRoadmap(careerId), [careerId]);
+  const result = useAdminData(load);
+  const stages = result.data?.roadmap || [];
+  return (
+    <AdminDataState {...result} empty={!stages.length && "No active roadmap stages are recorded for this career."}>
+      <AdminTable label="Career roadmap stages" columns={["Stage", "Milestone", "Skill goals"]}>
+        {stages.map((stage) => (
+          <tr key={stage.stage_id}>
+            <td>{stage.stage_order}</td><td><strong>{stage.title}</strong><p>{stage.description}</p></td>
+            <td>{stage.required_skills?.join(", ") || "Unspecified"}</td>
+          </tr>
+        ))}
+      </AdminTable>
+    </AdminDataState>
+  );
+}
+
+export default function ManageRoadmaps() {
+  const result = useAdminData(readCatalogCareers);
+  const [params, setParams] = useSearchParams();
+  const requestedCareer = params.get("careerId");
+  const careers = result.data || [];
+  const selectedCareer = careers.find((career) => career.career_id === requestedCareer) || careers[0];
+  return (
+    <AdminPage title="Career roadmaps" description="Review the active milestones for a career.">
+      <AdminDataState {...result} empty={!careers.length && "There are no active careers to review."}>
+        {selectedCareer && <>
+          <div className="admin-filter">
+            <label htmlFor="roadmap-career">Career</label>
+            <select className="cc-select" id="roadmap-career" value={selectedCareer.career_id}
+              onChange={(event) => setParams({ careerId: event.target.value }, { replace: true })}>
+              {careers.map((career) => <option key={career.career_id} value={career.career_id}>{career.title}</option>)}
+            </select>
+          </div>
+          <RoadmapStages key={selectedCareer.career_id} careerId={selectedCareer.career_id} />
+        </>}
+      </AdminDataState>
+    </AdminPage>
+  );
+}

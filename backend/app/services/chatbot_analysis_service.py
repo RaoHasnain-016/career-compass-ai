@@ -27,6 +27,15 @@ _PATH = re.compile(
     r"|میرے لیے کون سا شعبہ|میرے لیے کون سا کیریئر", re.I,
 )
 _FOLLOW_UP = re.compile(r"(?:and\s+)?why\s+(?:the\s+)?(first|second)(?:\s+one)?[.?!]*", re.I)
+_NAMED_WHY = re.compile(
+    r"\bwhy (?:is|was) (.+?) (?:recommended|suggested|a good match|a good fit)"
+    r"(?: for me| to me| for my profile)?[.?!]*$", re.I,
+)
+_PLAN = re.compile(r"\b(?:career development plan|road\s?map|action plan for my career)\b", re.I)
+_IMPROVEMENT = re.compile(
+    r"\b(?:what should i improve first|how can i improve my career readiness)\b", re.I,
+)
+_SAVED_COMPARE = re.compile(r"\b(?:top|saved|ranked)\b.{0,18}\b(?:careers|recommendations|matches)\b", re.I)
 _SOURCE_QUESTION = re.compile(
     r"\b(?:admissions?|deadlines?|scholarships?|dakhla|dakhle|akhri tareekh|eligible to apply)\b"
     r"|داخل[ہے]|وظیف[ہے]|آخری تاریخ", re.I,
@@ -54,7 +63,7 @@ _COPY = {
         "foundation": "Use this match to explore a pathway and plan its academic requirements.",
         "check_requirements": "Your saved assessment identifies academic requirements to work on before pursuing this path.",
         "first_skill": "For {title}, {skill} is a good starting point from your saved skill gaps.",
-        "roadmap_skill": "It appears in your next recorded roadmap step.",
+        "roadmap_skill": "It appears early in the recorded roadmap.",
         "resource_skill": "A matching learning resource is available in your saved guidance.",
         "no_gaps": "I don't see a recorded skill gap for {title}. Which skill or roadmap step would you like to practice?",
         "priority_unknown": "The profile didn't rank the gaps, so treat this as a starting point.",
@@ -132,6 +141,30 @@ def _mentioned(message, options):
     return [row for _, row in sorted(matches, key=lambda item: item[0])]
 
 
+def named_explanation(question):
+    match = _NAMED_WHY.search(question)
+    if not match:
+        return ""
+    name = match.group(1).strip(" \"'“”")
+    if re.match(r"^(?:this|that|it|my|the)\b", name, re.I):
+        return ""
+    return name
+
+
+def personal_analysis_intent(question):
+    if _SOURCE_QUESTION.search(question):
+        return None
+    if _COMPARE.search(question):
+        return "compare" if _SAVED_COMPARE.search(question) else None
+    if _WHY.search(question) or named_explanation(question) or _FOLLOW_UP.fullmatch(question):
+        return "explain"
+    if _SKILLS.search(question) or _IMPROVEMENT.search(question):
+        return "skills"
+    if _PLAN.search(question):
+        return "plan"
+    return None
+
+
 def _summary(row, copy):
     title = _title(row)
     score = row.get("match_score")
@@ -141,6 +174,9 @@ def _summary(row, copy):
     for field, key in (("matched_skills", "matched"), ("matched_subjects", "subjects"), ("missing_skills", "gaps")):
         if values := _words(row.get(field)):
             evidence.append(copy[key].format(items=", ".join(values[:3])))
+    interests = _words(row.get("matched_interests"))
+    if interests and copy is _COPY["en"]:
+        evidence.append(f"Matching interests include {', '.join(interests[:3])}.")
     if not evidence:
         explanation = row.get("explanation")
         if copy is _COPY["en"] and isinstance(explanation, str) and explanation.strip() and not explanation.rstrip().endswith("..."):
@@ -174,7 +210,11 @@ def _skill_answer(data, target, selected, copy):
     evidence = ()
     if _title(selected) == title:
         stages = _records(data.get("roadmap"))
-        next_skills = _words(stages[0].get("required_skills")) if stages else []
+        next_skills = next(
+            (skills for stage in stages if (skills := _words(stage.get("required_skills")))
+             and any(gap.casefold() in {skill.casefold() for skill in skills} for gap in gaps)),
+            [],
+        )
         resources = _records(data.get("learning_resources")) + _records(data.get("video_courses"))
         resource_skills = [row["skill"] for row in resources if isinstance(row.get("skill"), str)]
         evidence = ((next_skills, "roadmap_skill"), (resource_skills, "resource_skill"))
@@ -185,6 +225,35 @@ def _skill_answer(data, target, selected, copy):
     return f"{copy['first_skill'].format(title=title, skill=gaps[0])} {copy['priority_unknown']}"
 
 
+def _plan_answer(data, target, selected, copy):
+    if _title(target) != _title(selected):
+        return None
+    plan = [stage for stage in _records(data.get("roadmap")) if _title(stage)][:3]
+    if not plan or copy is not _COPY["en"]:
+        return None
+    title = _title(target)
+    rows = [f"{index}. {_title(stage)}" for index, stage in enumerate(plan, 1)]
+    if skills := _words(plan[0].get("required_skills")):
+        rows.append(f"Start by practising {skills[0]} in the first stage.")
+    return "\n".join([f"Here are the first recorded roadmap stages for {title}.", *rows])
+
+
+def answer_school_plan(question, path):
+    language = reply_language(question)
+    if language != "en":
+        return None
+    if not path:
+        return "I need a little more information about your current subjects and interests to suggest a school-stage plan."
+    steps = path["stages"]
+    first = steps[0]
+    lines = [f"Explore {path['title']} at your current education stage.", f"1. {first['detail']}"]
+    if first["skills"]:
+        lines.append(f"2. Practise {first['skills'][0]} as a starting skill.")
+    if len(steps) > 1 and steps[1]["requirements"]:
+        lines.append(f"Check the pathway requirements with your school or provider. {steps[1]['requirements'][0]}")
+    return "\n".join(lines)
+
+
 def answer_profile_analysis(message: str, context: str) -> str | None:
     """Use only the scoped context and leave unsupported questions to other routes."""
     question = message.strip()
@@ -192,7 +261,10 @@ def answer_profile_analysis(message: str, context: str) -> str | None:
         return None
     follow_up = _FOLLOW_UP.fullmatch(question)
     compare, explain, skills, pathway = (pattern.search(question) for pattern in (_COMPARE, _WHY, _SKILLS, _PATH))
-    if not any((follow_up, compare, explain, skills, pathway)):
+    explicit_name = named_explanation(question)
+    skills = skills or _IMPROVEMENT.search(question)
+    plan = _PLAN.search(question)
+    if not any((follow_up, compare, explain, explicit_name, skills, pathway, plan)):
         return None
     try:
         data = json.loads(context) if len(context) <= 40_000 else {}
@@ -203,8 +275,11 @@ def answer_profile_analysis(message: str, context: str) -> str | None:
     selected = data.get("selected_career")
     selected = selected if isinstance(selected, dict) else {}
     options = [row for row in _records(data.get("recommendations")) if _title(row)][:3]
-    catalog = options + [selected] if _title(selected) and all(_title(row) != _title(selected) for row in options) else options
+    scored = options + _records(data.get("focused_matches"))
+    catalog = scored + [selected] if _title(selected) and all(_title(row) != _title(selected) for row in scored) else scored
     named = _mentioned(question, catalog)
+    if explicit_name:
+        named = [row for row in catalog if _title(row).casefold() == explicit_name.casefold()]
     if compare and not (named or _CAREER_CONTEXT.search(question)):
         return None
     language = reply_language(question)
@@ -227,6 +302,8 @@ def answer_profile_analysis(message: str, context: str) -> str | None:
     profile = data.get("profile")
     if not isinstance(profile, dict) or not profile:
         return copy["need_profile"]
+    if explicit_name and not named:
+        return copy["no_match"].format(title=explicit_name)
     if compare or pathway:
         choices = named if named else options[:2]
         if compare and (len(choices) < 2 or (not named and not _TOP_OPTIONS.search(question))):
@@ -239,7 +316,7 @@ def answer_profile_analysis(message: str, context: str) -> str | None:
             school = education_stage(profile.get("academic_level")) == "school"
             rows = []
             for row in choices[:2]:
-                if row in options:
+                if row in scored:
                     summary = _summary(row, copy)
                     advice = "" if school else _stage_advice(profile, row, copy)
                     rows.append("- " + " ".join(filter(None, (summary, advice))))
@@ -247,14 +324,19 @@ def answer_profile_analysis(message: str, context: str) -> str | None:
                     rows.append("- " + copy["no_match"].format(title=_title(row)))
             next_step = copy["school_next"] if school else copy["compare_next"]
             return "\n".join([intro, *rows, next_step])
-    target = next(iter(named), None) or next(
-        (row for row in options if _title(row) == _title(selected)),
+    top_target = next(iter(options), None) if re.search(r"\b(?:top|best|highest) (?:career|recommendation|match)\b", question, re.I) else None
+    target = next(iter(named), None) or top_target or next(
+        (row for row in scored if _title(row) == _title(selected)),
         selected or next(iter(options), {}),
     )
     if not _title(target):
         return copy["need_profile"]
     if skills:
         return _skill_answer(data, target, selected, copy)
-    if target not in options:
+    if plan and (answer := _plan_answer(data, target, selected, copy)):
+        return answer
+    if plan:
+        return None
+    if target not in scored:
         return copy["no_match"].format(title=_title(target))
     return " ".join(filter(None, (_summary(target, copy), _stage_advice(profile, target, copy))))

@@ -1,7 +1,32 @@
- :root {
+@font-face {
+  font-family: Inter;
+  src: url("./assets/fonts/Inter-Latin-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --product-bg: #f8f9fc;
+  --product-surface: #fff;
+  --product-ink: #171a2b;
+  --product-muted: #5f687d;
+  --product-line: #e2e5ef;
+  --product-primary: #643ed7;
+  --product-primary-hover: #5131b9;
+  --product-accent: #536dfe;
+  --product-soft: #f2eeff;
+  --product-success: #15734d;
+  --product-warning: #8e5811;
+  --product-danger: #b83848;
+  --product-radius: 14px;
+  --product-control-radius: 9px;
+  --product-shadow: 0 2px 6px rgb(30 33 57 / 4%), 0 11px 26px rgb(30 33 57 / 4%);
+  --product-width: 1510px;
+  --product-gutter: clamp(16px, 2.9vw, 40px);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
+  color: var(--product-ink);
+  background: var(--product-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -11,7 +36,8 @@ body { margin: 0; min-height: 100vh; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button:disabled { cursor: not-allowed; opacity: .65; }
-.btn { border: 0; border-radius: 12px; padding: 12px 18px; background: #2563eb; color: white; cursor: pointer; font-weight: 700; }
+.btn { border: 0; border-radius: var(--product-control-radius); padding: 12px 18px; background: var(--product-primary); color: white; cursor: pointer; font-weight: 700; }
+.btn:hover { background: var(--product-primary-hover); }
 .btn.secondary { background: #e2e8f0; color: #0f172a; }
 .btn.danger { background: #dc2626; }
 .btn.ghost { background: transparent; color: #2563eb; }
@@ -29,7 +55,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .nav { display:flex; justify-content:space-between; align-items:center; padding: 18px 26px; background:white; border-bottom:1px solid #e5e7eb; position: sticky; top:0; z-index:10; }
 .public-nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
-.logo { font-weight:900; color:#1d4ed8; font-size:22px; }
+.logo { font-weight:800; color:var(--product-ink); font-size:1.15rem; letter-spacing:-.035em; }
 .sidebar-layout { display:grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
 .sidebar-layout > .page { min-width: 0; }
 .sidebar { background:#0f172a; color:white; padding: 24px; }
@@ -52,6 +78,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 /* Shared visual scale: compact, readable layouts across small laptops and phones. */
 h1, h2, h3, p { overflow-wrap: anywhere; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--product-primary); outline-offset: 3px; }
 
 @media (max-width: 700px) {
   .page { padding: 18px 14px; }

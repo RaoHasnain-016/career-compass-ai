@@ -1,1 +1,20 @@
-import AdminLayout from "../../layouts/AdminLayout"; export default function AdminDashboard(){return <AdminLayout><h1>Admin Dashboard</h1><div className="grid grid-4"><div className="card"><h3>Total Students</h3><h2>120</h2></div><div className="card"><h3>Total Careers</h3><h2>35</h2></div><div className="card"><h3>Total Resources</h3><h2>90</h2></div><div className="card"><h3>Active Users</h3><h2>48</h2></div></div><br/><div className="card"><h2>Recent Activity</h2><p>Admin activity and reports placeholder.</p></div></AdminLayout>}
+import { adminMetrics, readAdminSummary } from "../../services/adminService";
+import { AdminDataState, AdminPage, useAdminData } from "./AdminData";
+
+export default function AdminDashboard() {
+  const result = useAdminData(readAdminSummary);
+  return (
+    <AdminPage title="Admin overview" description="Review the current records across the platform.">
+      <AdminDataState {...result}>
+        {result.data && <dl className="admin-metrics">
+          {adminMetrics.map(([key, title]) => (
+            <div className="cc-card" key={key}>
+              <dt>{title}</dt>
+              <dd>{Number.isFinite(result.data.stats[key]) ? result.data.stats[key].toLocaleString() : "Unavailable"}</dd>
+            </div>
+          ))}
+        </dl>}
+      </AdminDataState>
+    </AdminPage>
+  );
+}

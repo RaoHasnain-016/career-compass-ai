@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FaBell, FaSyncAlt } from "react-icons/fa";
 import NotificationItems, { formatUpdateDate, NotificationStatus } from "../components/NotificationItems";
@@ -6,8 +7,11 @@ import StudentLayout from "../layouts/StudentLayout";
 import "../styles/student-updates.css";
 
 export default function Notifications() {
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const { data, loading, error, refresh, reading, readError, markRead } = useStudentNotifications();
-  const unreadIds = data?.items.filter((item) => !item.read).map((item) => item.id) || [];
+  const unread = data?.items.filter((item) => !item.read) || [];
+  const unreadIds = unread.map((item) => item.id);
+  const items = unreadOnly ? unread : data?.items || [];
   const checkedAt = formatUpdateDate(data?.refreshed_at);
   const hasCareerUpdates = data?.items.some((item) => ["career_news", "admissions"].includes(item.category));
 
@@ -42,14 +46,22 @@ export default function Notifications() {
           <p className="student-updates-status">No recent updates from the available sources match this career and education stage.</p>
         )}
         {readError && <p className="student-updates-status warning" role="alert">{readError}</p>}
-        {data && data.items.length === 0 && (
-          <div className="student-updates-empty">
-            <FaBell aria-hidden="true" />
-            <p>No notifications match your profile yet.</p>
-            <Link to="/profile-setup" className="student-update-link">Review your profile</Link>
+        {data?.items.length > 0 && (
+          <div className="student-inbox-filter" role="group" aria-label="Filter notifications">
+            <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
+            <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread</button>
           </div>
         )}
-        {data && <NotificationItems items={data.items} reading={reading} onRead={markRead} />}
+        {data && items.length === 0 && (
+          <div className="student-updates-empty">
+            <FaBell aria-hidden="true" />
+            <p>{unreadOnly && data.items.length ? "You are caught up." : "No notifications match your profile yet."}</p>
+            {unreadOnly && data.items.length
+              ? <button type="button" className="cc-btn secondary" onClick={() => setUnreadOnly(false)}>View all notifications</button>
+              : <Link to="/profile-setup" className="student-update-link">Review your profile</Link>}
+          </div>
+        )}
+        {items.length > 0 && <NotificationItems items={items} reading={reading} onRead={markRead} />}
       </section>
     </StudentLayout>
   );

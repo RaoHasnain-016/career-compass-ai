@@ -1,1 +1,27 @@
-import AdminLayout from "../../layouts/AdminLayout"; export default function ManageCareers(){return <AdminLayout><h1>Manage Careers</h1><button className="btn">Add New Career</button><br/><br/><div className="table-scroll" role="region" aria-label="Career management" tabIndex={0}><table className="table"><thead><tr><th>Career Name</th><th>Field</th><th>Required Education</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>Software Engineer</td><td>Technology</td><td>BS SE / CS</td><td>Active</td><td>View Edit Delete</td></tr></tbody></table></div></AdminLayout>}
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { readCatalogCareers } from "../../services/adminService";
+import { AdminDataState, AdminPage, AdminSearch, AdminTable, includesSearch, useAdminData } from "./AdminData";
+
+export default function ManageCareers() {
+  const result = useAdminData(readCatalogCareers);
+  const [query, setQuery] = useState("");
+  const careers = result.data?.filter(({ title, field }) => includesSearch(query, title, field)) || [];
+  return (
+    <AdminPage title="Career catalog" description="Browse the active careers students can explore.">
+      <AdminSearch id="career-filter" label="Search by career or field" value={query} onChange={setQuery} />
+      <AdminDataState {...result} empty={!careers.length && (query.trim() ? "No careers match this search." : "There are no active careers.")}>
+        <AdminTable label="Active career catalog" columns={["Career", "Field", "Required education", "Roadmap"]}>
+          {careers.map((career) => (
+            <tr key={career.career_id}>
+              <td><Link to={`/career/${encodeURIComponent(career.career_id)}`}>{career.title}</Link></td>
+              <td>{career.field || "Unspecified"}</td>
+              <td>{career.required_education || "Unspecified"}</td>
+              <td><Link to={`/admin/roadmaps?careerId=${encodeURIComponent(career.career_id)}`}>View roadmap</Link></td>
+            </tr>
+          ))}
+        </AdminTable>
+      </AdminDataState>
+    </AdminPage>
+  );
+}

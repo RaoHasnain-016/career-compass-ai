@@ -2,6 +2,7 @@
 
 import os
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import Mock, call, patch
 from uuid import uuid4
 
@@ -32,7 +33,7 @@ class RecommendationRankingApiTests(unittest.TestCase):
 
         self.db = Mock()
         recommendations = Mock()
-        recommendations.options.return_value.filter.return_value.order_by.return_value.all.return_value = self.rows
+        recommendations.join.return_value.options.return_value.filter.return_value.order_by.return_value.all.return_value = self.rows
         profile = Mock()
         profile.filter.return_value.first.return_value = self.profile
         preferences = Mock()
@@ -64,6 +65,8 @@ class RecommendationRankingApiTests(unittest.TestCase):
         payload = response.json()
         self.assertTrue(payload["model_ranking_available"])
         self.assertEqual(payload["ranking_source"], "rules")
+        self.assertEqual(payload["match_status"]["state"], "available")
+        self.assertEqual(response.headers["cache-control"], "private, no-store")
         self.assertEqual([row["match_score"] for row in payload["recommendations"]], [70.5, 55])
         self.assertTrue(all("model_rank" not in row for row in payload["recommendations"]))
         self.model.assert_not_called()
@@ -82,9 +85,75 @@ class RecommendationRankingApiTests(unittest.TestCase):
             self.assertEqual(result.status_code, 200)
             self.assertEqual(result.json()["recommendations"], [])
             self.assertEqual(result.json()["discovery_path"], "/career-discovery?view=matches")
+            self.assertEqual(result.json()["match_status"], {"state": "study_pathways"})
         self.assertEqual(self.db.query.call_args_list, [call(routes.StudentProfile), call(routes.StudentProfile)])
         self.model.assert_not_called()
         self.db.commit.assert_not_called()
+
+    def test_saved_profile_without_rows_reports_never_calculated(self):
+        self.rows.clear()
+        self.profile.academic_level = "Bachelor"
+        self.profile.favorite_subjects = ["Computer Science"]
+        self.profile.interests = ["   "]
+        self.db.scalar.return_value = uuid4()
+        result = self.client.get("/recommendations/me")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["recommendations"], [])
+        self.assertEqual(result.json()["match_status"], {
+            "state": "awaiting_calculation", "missing_inputs": ["interests", "skills", "marks_cgpa"],
+        })
+
+    def test_empty_active_catalog_is_distinct_from_an_uncalculated_profile(self):
+        self.rows.clear()
+        self.profile.academic_level = "Diploma"
+        self.db.scalar.return_value = None
+        result = self.client.get("/recommendations/me")
+        self.assertEqual(result.json()["match_status"]["state"], "catalog_empty")
+
+    def test_missing_profile_requires_profile_before_calculation(self):
+        self.rows.clear()
+        self.db.query(routes.StudentProfile).filter.return_value.first.return_value = None
+        result = self.client.get("/recommendations/me")
+        self.assertEqual(result.json()["match_status"], {"state": "profile_required"})
+        self.db.scalar.assert_not_called()
+
+    def test_generation_commits_and_returns_the_calculated_match(self):
+        self.profile.academic_level = "Diploma"
+        self.profile.marks_cgpa = 80
+        self.profile.favorite_subjects = ["Mathematics"]
+        self.profile.interests = ["Software"]
+        self.profile.skills = ["Python"]
+        career = self.rows[0].career
+        career.required_education = "Diploma"
+        career.minimum_marks = 70
+        career.required_subjects = ["Mathematics"]
+        career.required_skills = ["Python"]
+        career.related_interests = ["Software"]
+        catalog_query = Mock()
+        catalog_query.filter.return_value.all.return_value = [career]
+        existing_query = self.db.query.side_effect
+
+        def query(*entities):
+            if len(entities) == 1 and entities[0] is routes.Career:
+                return catalog_query
+            return existing_query(*entities)
+
+        self.db.query.side_effect = query
+
+        def preserve_created_values(row):
+            if isinstance(row, routes.Recommendation):
+                row.recommendation_id = uuid4()
+                row.career = career
+                row.created_at = datetime(2026, 12, 3, tzinfo=timezone.utc)
+
+        self.db.add.side_effect = preserve_created_values
+        result = self.client.post("/recommendations/generate")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["match_status"], {
+            "state": "available", "generated_at": "2026-12-03T00:00:00+00:00",
+        })
+        self.assertEqual(result.json()["recommendations"][0]["match_score"], 90)
+        self.db.commit.assert_called_once()
 
     def test_opt_in_preserves_scores_and_adds_model_rank(self):
         self.model.return_value = (list(reversed(self.rows)), "trained")

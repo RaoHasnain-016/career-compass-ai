@@ -14,7 +14,7 @@ function normalizeList(response, keys = []) {
 export async function getRecommendedResources(careerId) {
   if (!careerId) return { career: null, resources: [], missingSkills: [] };
 
-  const response = await get(`/resources/recommended/${careerId}`);
+  const response = await get(`/resources/recommended/${encodeURIComponent(careerId)}`);
 
   return {
     career: response?.career || null,
@@ -28,7 +28,7 @@ export async function getRecommendedResources(careerId) {
 export async function getRecommendedVideos(careerId) {
   if (!careerId) return { career: null, videos: [], missingSkills: [] };
 
-  const response = await get(`/resources/videos/${careerId}`);
+  const response = await get(`/resources/videos/${encodeURIComponent(careerId)}`);
 
   return {
     career: response?.career || null,

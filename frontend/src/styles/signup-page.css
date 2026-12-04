@@ -1,10 +1,10 @@
 :root {
-  --signup-primary: #0b67c2;
-  --signup-primary-dark: #084d93;
-  --signup-text: #111827;
-  --signup-muted: #667085;
-  --signup-border: #d5dee9;
-  --signup-bg: #f5f8fc;
+  --signup-primary: var(--product-primary);
+  --signup-primary-dark: var(--product-primary-hover);
+  --signup-text: var(--product-ink);
+  --signup-muted: var(--product-muted);
+  --signup-border: var(--product-line);
+  --signup-bg: var(--product-bg);
   --signup-white: #ffffff;
   --signup-error-bg: #fff1f2;
   --signup-error-border: #fecdd3;
@@ -51,7 +51,7 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--signup-primary), #0a7ae4);
+  background: var(--signup-primary);
   color: #fff;
   box-shadow: 0 12px 28px rgba(11, 103, 194, 0.22);
 }

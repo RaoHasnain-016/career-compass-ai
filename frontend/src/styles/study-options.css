@@ -1,0 +1,29 @@
+.study-options-filters {
+  display: grid;
+  grid-template-columns: minmax(140px, 2fr) repeat(2, minmax(110px, 1fr));
+  gap: .65rem 1rem;
+}
+
+.study-options-filters label {
+  display: grid;
+  min-width: 0;
+  gap: .35rem;
+  font-weight: 650;
+}
+
+.study-options-filters input,
+.study-options-filters select {
+  width: 100%;
+  min-width: 0;
+}
+
+.study-options-filters .student-updates-status {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 620px) {
+  .study-options-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

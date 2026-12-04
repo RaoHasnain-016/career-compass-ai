@@ -1,0 +1,48 @@
+{
+  "notes": "Synthetic QA judgments of the publisher starter catalog. Grade 2 is a direct fit for the student's stated goal and stage, grade 1 is a supporting option, and omitted items are out of scope for the scenario. This set does not contain real student outcomes.",
+  "profiles": [
+    {
+      "id": "new-student",
+      "signals": {},
+      "cold_start": true,
+      "grades": {"unc-study-skills": 2, "national-careers-application-preparation": 1, "harvard-cs50p": 1, "mdn-web-foundations": 1, "microsoft-excel-foundations": 2, "openstax-management": 1, "w3c-accessible-web-design": 1}
+    },
+    {
+      "id": "matric-computing",
+      "signals": {"academic_level": "school", "subjects": ["Computer Science"], "interests": ["Python", "programming"], "gaps": ["Python"], "career_fields": ["Technology"]},
+      "grades": {"harvard-cs50p": 2, "harvard-cs50p-lecture-playlist": 1, "harvard-cs50p-functions-lecture": 1, "mdn-web-foundations": 2, "career-compass-web-project": 1, "w3c-accessible-web-design": 1}
+    },
+    {
+      "id": "matric-health",
+      "signals": {"academic_level": "school", "subjects": ["Biology", "Chemistry"], "interests": ["health science"], "career_fields": ["Medical"]},
+      "grades": {"openstax-biology": 2}
+    },
+    {
+      "id": "diploma-web",
+      "signals": {"academic_level": "diploma", "gaps": ["HTML", "CSS", "Web accessibility"], "roadmap_skills": ["JavaScript"], "skills": ["HTML"], "interests": ["Web development"]},
+      "grades": {"mdn-web-foundations": 2, "career-compass-web-project": 2, "w3c-accessible-web-design": 2}
+    },
+    {
+      "id": "undergraduate-data",
+      "signals": {"academic_level": "undergraduate", "subjects": ["Statistics"], "gaps": ["SQL", "Statistics"], "career_fields": ["Data"], "skills": ["Python"]},
+      "progress": {"harvard-cs50p": {"completed_at": "2026-12-01T12:00:00Z"}},
+      "grades": {"postgresql-sql-tutorial": 2, "openstax-statistics": 2, "microsoft-excel-foundations": 1, "career-compass-budget-project": 1}
+    },
+    {
+      "id": "intermediate-commerce",
+      "signals": {"academic_level": "senior_secondary", "subjects": ["Accounting"], "interests": ["Business"], "gaps": ["Bookkeeping", "Excel"], "career_fields": ["Finance", "Business"]},
+      "grades": {"openstax-accounting": 2, "microsoft-excel-foundations": 2, "career-compass-budget-project": 2, "openstax-management": 1}
+    },
+    {
+      "id": "returning-programmer",
+      "signals": {"academic_level": "undergraduate", "gaps": ["Unit testing"], "skills": ["Python"], "interests": ["Programming"], "career_fields": ["Technology"]},
+      "progress": {"harvard-cs50p": {"last_accessed_at": "2026-12-01T12:00:00Z"}, "mdn-web-foundations": {"dismissed": true}},
+      "grades": {"harvard-cs50p": 2, "harvard-cs50p-final-project": 2, "harvard-cs50p-lecture-playlist": 1, "career-compass-web-project": 1, "postgresql-sql-tutorial": 1}
+    },
+    {
+      "id": "postgraduate-research-and-business",
+      "signals": {"academic_level": "postgraduate", "interests": ["Research", "Management"], "gaps": ["Statistics", "Decision making"], "career_fields": ["Science", "Business"]},
+      "grades": {"openstax-statistics": 2, "openstax-management": 2, "openstax-biology": 1, "microsoft-excel-foundations": 1}
+    }
+  ]
+}

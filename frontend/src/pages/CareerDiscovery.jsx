@@ -95,14 +95,19 @@ function CareerCard({ item, showingMatches, scoreLabel, compared, compareFull, o
         <p className="discovery-education"><FaGraduationCap aria-hidden="true" /><span>{item.education_requirement}</span></p>
       )}
 
-      {(why || evidence.length > 0 || skills.length > 0 || nextSteps.length > 0 || considerations.length > 0 || item.source?.url) && (
+      {(why || evidence.length > 0 || skills.length > 0 || item.skills?.length || item.subjects?.length || nextSteps.length > 0 || considerations.length > 0 || item.source?.url) && (
         <details className="discovery-details">
-          <summary>{why || evidence.length > 0 ? "Match evidence and next steps" : "Skills, next steps, and sources"}</summary>
+          <summary>View pathway and career details</summary>
           {why && <p className="discovery-explanation">{why}</p>}
           {evidence.length > 0 && <MatchEvidence evidence={evidence} />}
+          {showingMatches && item.skills?.length > 0 && (
+            <p className="discovery-skills"><strong>Skills associated with this option</strong> {item.skills.join(", ")}</p>
+          )}
           {skills.length > 0 && (
             <p className="discovery-skills"><strong>{showingMatches ? "Skills to explore" : "Related skills"}</strong> {skills.join(", ")}</p>
           )}
+          {item.subjects?.length > 0 && <p><strong>Related subjects</strong> {item.subjects.join(", ")}</p>}
+          {item.interests?.length > 0 && <p><strong>Related interests</strong> {item.interests.join(", ")}</p>}
           {considerations.length > 0 && (
             <div className="discovery-considerations">
               <strong>What to check</strong>
@@ -147,9 +152,12 @@ function CareerComparison({ options, headingRef, showingMatches, scoreLabel, onR
           <article className="discovery-comparison-option" key={item.id}>
             <p className="discovery-field">{item.route_type || kindLabels[item.kind] || displayLabel(item.kind)}</p>
             <h4>{item.title}</h4>
-            {showingMatches && Number.isFinite(item.match_score) && <p className="discovery-comparison-score">{Math.round(item.match_score)}/100 {scoreLabel}</p>}
+            {showingMatches && <p className="discovery-comparison-score">{Number.isFinite(item.match_score) ? `${Math.round(item.match_score)}/100 ${scoreLabel}` : "Model fit unavailable"}</p>}
             <dl>
+              {item.description && <><dt>Overview</dt><dd>{item.description}</dd></>}
               {item.education_requirement && <><dt>Entry requirements</dt><dd>{item.education_requirement}</dd></>}
+              {item.skills?.length > 0 && <><dt>Related skills</dt><dd>{item.skills.join(", ")}</dd></>}
+              {item.subjects?.length > 0 && <><dt>Related subjects</dt><dd>{item.subjects.join(", ")}</dd></>}
               {showingMatches && item.why && <><dt>Why it matches</dt><dd>{item.why}</dd></>}
               {showingMatches && !item.why && item.evidence?.length > 0 && (
                 <><dt>Profile evidence</dt><dd><MatchEvidence evidence={item.evidence.slice(0, 2)} /></dd></>
@@ -269,7 +277,7 @@ export default function CareerDiscovery() {
         <header className="discovery-intro">
           <div>
             <h1>Career Discovery</h1>
-            <p>Explore occupations and study pathways. Compare how they fit your education, subjects, skills, and interests.</p>
+            <p>Explore study pathways and occupations that suit your education stage. Compare requirements, useful skills, and first steps.</p>
             <div className="discovery-actions">
               <button type="button" className="discovery-action primary" onClick={() => changeMode("matches")} disabled={showingMatches && loading}>
                 <FaCompass aria-hidden="true" /> {showingMatches && loading ? "Analyzing profile…" : showingMatches ? "Run analysis again" : "Analyze my profile"}
@@ -277,6 +285,7 @@ export default function CareerDiscovery() {
               {showingMatches && (
                 <button type="button" className="discovery-action secondary" onClick={() => changeMode("catalog")}><FaSearch aria-hidden="true" /> Browse catalog</button>
               )}
+              <Link className="discovery-action secondary" to="/saved-careers">Saved careers</Link>
             </div>
           </div>
 
@@ -377,7 +386,7 @@ export default function CareerDiscovery() {
               {resultCount > data.limit && (
                 <nav className="discovery-pagination" aria-label="Career result pages">
                   <button type="button" disabled={data.offset === 0} aria-label="Previous result page" onClick={() => changePage(Math.max(0, data.offset - data.limit))}><FaArrowLeft aria-hidden="true" /> Previous</button>
-                  <span>{data.offset + 1}–{data.offset + data.results.length} of {resultCount}</span>
+                  <span>{data.results.length ? data.offset + 1 : 0}–{data.offset + data.results.length} of {resultCount}</span>
                   <button type="button" disabled={data.offset + data.limit >= resultCount} aria-label="Next result page" onClick={() => changePage(data.offset + data.limit)}>Next <FaArrowRight aria-hidden="true" /></button>
                 </nav>
               )}

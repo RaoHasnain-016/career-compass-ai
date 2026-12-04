@@ -1,0 +1,66 @@
+.compare-picker,
+.compare-results {
+  margin-bottom: 1rem;
+}
+.compare-picker h2,
+.compare-results h2 {
+  margin-top: 0;
+}
+.compare-selection {
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.compare-selection li {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--student-border);
+  border-radius: 10px;
+}
+.compare-picker form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.compare-picker label {
+  display: grid;
+  min-width: min(100%, 260px);
+  max-width: 100%;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.compare-picker select {
+  font: inherit;
+  color: var(--student-text);
+  background: var(--student-card);
+  border: 1px solid var(--student-border);
+  padding: 0.65rem;
+  border-radius: 10px;
+  max-width: 100%;
+}
+.compare-results .table-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+.compare-results .table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+}
+.compare-results .table th,
+.compare-results .table td {
+  text-align: start;
+  vertical-align: top;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--student-border);
+}
+.compare-results .table th:first-child {
+  width: 10rem;
+}
+.compare-results a { color: var(--student-primary); }

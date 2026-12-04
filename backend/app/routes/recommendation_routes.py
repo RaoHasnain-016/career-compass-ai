@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, contains_eager
 
 from app.database import get_db
 from app.models.user_model import User
@@ -93,13 +93,54 @@ def get_ranking_feedback(db, user_id):
     )
 
 
+def _rule_order(recommendation):
+    return -float(recommendation.match_score), str(recommendation.career_id)
+
+
+def list_active_recommendations(db, user_id):
+    """Return one current recommendation per active career in rule-score order."""
+    recommendations = (
+        db.query(Recommendation)
+        .join(Recommendation.career)
+        .options(contains_eager(Recommendation.career))
+        .filter(Recommendation.user_id == user_id, Career.status.is_(True))
+        .order_by(Recommendation.created_at.desc().nulls_last(), Recommendation.recommendation_id.asc())
+        .all()
+    )
+    newest_by_career = {}
+    for recommendation in recommendations:
+        newest_by_career.setdefault(recommendation.career_id, recommendation)
+    return sorted(newest_by_career.values(), key=_rule_order)
+
+
 def school_discovery_payload(profile):
     if profile is not None and education_stage(profile.academic_level) == "school":
         return {
             "recommendations": [], "ranking_source": "discovery", "model_ranking_available": False,
             "discovery_path": "/career-discovery?view=matches",
+            "match_status": {"state": "study_pathways"},
         }
     return None
+
+
+def career_match_status(db, profile, recommendations):
+    if recommendations:
+        generated = max((row.created_at for row in recommendations if row.created_at is not None), default=None)
+        return {"state": "available", "generated_at": generated}
+    if profile is None:
+        return {"state": "profile_required"}
+
+    missing_inputs = [
+        field for field in ("favorite_subjects", "interests", "skills")
+        if not any(str(value or "").strip() for value in (getattr(profile, field) or []))
+    ]
+    if not (profile.academic_level or "").strip():
+        missing_inputs.append("academic_level")
+    if profile.marks_cgpa is None:
+        missing_inputs.append("marks_cgpa")
+    active_career = db.scalar(select(Career.career_id).where(Career.status.is_(True)).limit(1))
+    state = "awaiting_calculation" if active_career is not None else "catalog_empty"
+    return {"state": state, "missing_inputs": missing_inputs}
 
 
 def ranked_payload(recommendations, profile, ranking, saved_careers=(), feedback=None):
@@ -257,38 +298,35 @@ def generate_recommendations(
     for recommendation in generated_recommendations:
         db.refresh(recommendation)
 
-    generated_recommendations.sort(
-        key=lambda item: float(item.match_score),
-        reverse=True
-    )
+    generated_recommendations.sort(key=_rule_order)
     saved_careers = get_saved_ranking_preferences(db, user.user_id) if ranking == "personalized" else ()
 
     return {
         "message": "Recommendations generated successfully",
         "total_careers_analyzed": len(careers),
+        "match_status": career_match_status(db, profile, generated_recommendations),
         **ranked_payload(generated_recommendations, profile, ranking, saved_careers, get_ranking_feedback(db, user.user_id)),
     }
 
 
 @router.get("/me")
 def get_my_recommendations(
+    response: Response,
     firebase_user=Depends(get_current_firebase_user),
     db: Session = Depends(get_db),
     ranking: Ranking = "rules",
 ):
+    response.headers["Cache-Control"] = "private, no-store"
     user = get_current_db_user(firebase_user, db)
     profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.user_id).first()
     if discovery := school_discovery_payload(profile):
         return discovery
 
-    recommendations = (
-        db.query(Recommendation)
-        .options(joinedload(Recommendation.career))
-        .filter(Recommendation.user_id == user.user_id)
-        .order_by(Recommendation.match_score.desc())
-        .all()
-    )
+    recommendations = list_active_recommendations(db, user.user_id)
 
     saved_careers = get_saved_ranking_preferences(db, user.user_id) if recommendations and ranking == "personalized" else ()
     feedback = get_ranking_feedback(db, user.user_id) if recommendations else {}
-    return ranked_payload(recommendations, profile, ranking, saved_careers, feedback)
+    return {
+        "match_status": career_match_status(db, profile, recommendations),
+        **ranked_payload(recommendations, profile, ranking, saved_careers, feedback),
+    }

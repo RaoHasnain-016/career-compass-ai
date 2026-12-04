@@ -5,24 +5,26 @@ from types import SimpleNamespace
 from uuid import UUID
 
 from anyio import from_thread
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user_model import User
 from app.models.profile_model import StudentProfile
 from app.models.career_model import Career
-from app.models.recommendation_model import Recommendation
 from app.models.roadmap_model import RoadmapStage
 from app.models.resource_model import LearningResource
 from app.models.saved_career_model import SavedCareer
 from app.models.chat_model import ChatMessage
+from app.routes.recommendation_routes import list_active_recommendations
 from app.schemas.chatbot_schema import ChatbotRequest
 from app.services.bedrock_career_service import ask_bedrock_career
 from app.services.casual_chat_service import answer_casual_chat
 from app.services.career_knowledge_base import answer_from_knowledge_base
-from app.services.chatbot_analysis_service import answer_profile_analysis
+from app.services.chatbot_analysis_service import (
+    answer_profile_analysis, answer_school_plan, named_explanation, personal_analysis_intent,
+)
 from app.services.chat_intent_service import predict_chat_signal
 from app.services.chatbot_service import (
     CHATBOT_PROVIDER,
@@ -34,15 +36,18 @@ from app.services.chatbot_service import (
     ask_career_chatbot,
     learning_resource_format,
 )
-from app.services.career_ranker import rank_recommendations, ranker_configured
 from app.services.chatbot_knowledge_service import (
     empty_evidence, evidence_only_answer, knowledge_topic, retrieve_chat_evidence,
 )
 from app.services.general_chat_service import answer_general_question
+from app.services.learning_chat import (
+    answer_learning_question, is_learning_follow_up, is_learning_question, previous_learning_id,
+)
 from app.services.local_chat_service import (
     LocalChatError, ask_local_chatbot, ask_local_general_chatbot, local_chat_pilot_available, reply_language,
 )
 from app.services.matchmesh_chat_service import render_matchmesh_focus, retrieve_matchmesh_chat
+from app.services.pathway_plan_service import build_pathway_recommendations
 from app.services.resource_service import find_missing_skills
 from app.services.student_updates_service import UpdateAudience, academic_fields, education_stage, load_audience
 from app.services.video_learning_service import recommend_video_courses
@@ -65,8 +70,28 @@ def get_current_db_user(firebase_user, db: Session):
             status_code=404,
             detail="User not found. Please login first."
         )
-
     return user
+
+
+def conversation_boundary(db, user_id, message_id):
+    if message_id is None:
+        return None
+    cut = db.query(ChatMessage).filter(
+        ChatMessage.user_id == user_id, ChatMessage.message_id == message_id,
+    ).first()
+    if cut is None:
+        raise HTTPException(status_code=404, detail="Previous conversation could not be found.")
+    return cut
+
+
+def recent_chat_messages(db, user_id, boundary=None):
+    query = db.query(ChatMessage).filter(ChatMessage.user_id == user_id)
+    if boundary is not None:
+        query = query.filter(or_(
+            ChatMessage.created_at > boundary.created_at,
+            and_(ChatMessage.created_at == boundary.created_at, ChatMessage.message_id > boundary.message_id),
+        ))
+    return query.order_by(ChatMessage.created_at.desc(), ChatMessage.message_id.desc()).limit(3).all()
 
 
 def active_career(db, career_id):
@@ -137,6 +162,7 @@ def ask_chatbot(
 
     user = get_current_db_user(firebase_user, db)
     user_id = user.user_id
+    boundary = conversation_boundary(db, user_id, request.context_after_id)
 
     selected_career = None
     if request.career_id:
@@ -157,6 +183,17 @@ def ask_chatbot(
     if (general := answer_general_question(question)) is not None:
         return save_chat_reply(db, user_id, question, ChatbotReply(general, "general_guidance"))
 
+    recent = None
+    course_id = request.learning_course_id
+    learning_question = is_learning_question(question)
+    if is_learning_follow_up(question) and not course_id and request.include_prior_context:
+        recent = recent_chat_messages(db, user_id, boundary)
+        course_id = previous_learning_id(recent, question)
+    if learning_question or (course_id and is_learning_follow_up(question)):
+        if user.role != "student" or user.status != "active":
+            raise HTTPException(status_code=403, detail="An active student account is required.")
+        answer, evidence = answer_learning_question(db, user_id, question, course_id)
+        return save_chat_reply(db, user_id, question, ChatbotReply(answer, "learning_guidance"), evidence)
 
     profile = (
         db.query(StudentProfile)
@@ -185,44 +222,69 @@ def ask_chatbot(
         reply = ChatbotReply(evidence_only_answer(evidence, question), "official_sources")
         return save_chat_reply(db, user_id, question, reply, evidence)
 
-    recent = (
-        db.query(ChatMessage)
-        .filter(ChatMessage.user_id == user_id)
-        .order_by(ChatMessage.created_at.desc())
-        .limit(3)
-        .all()
-    )
+    if recent is None:
+        recent = recent_chat_messages(db, user_id, boundary) if request.include_prior_context else []
     chat_history = list(reversed(recent))
     signal = predict_chat_signal(question)
     resource_tab = learning_resource_format(question, signal.intent)
+    analysis_intent = personal_analysis_intent(question)
+    stage = education_stage(getattr(profile, "academic_level", None))
     match = retrieve_matchmesh_chat(
         question, profile, history=chat_history, intent_hint=signal.intent, learned_language=signal.language,
     )
-    if match and (resource_tab is None or match.context["career_task"]["intent"] == "compare"):
+    if stage == "school" and analysis_intent in {"skills", "plan"} and resource_tab is None:
+        paths = build_pathway_recommendations(profile)["primary_paths"]
+        path = next(iter(paths), None)
+        if answer := answer_school_plan(question, path):
+            sources = [source for step in path["stages"] for source in step["sources"]] if path else []
+            evidence = {
+                "topic": "school_pathway_plan", "status": "reference", "checked_at": None,
+                "items": [dict(source, source="Pathway reference") for source in sources],
+            } if sources else None
+            return save_chat_reply(db, user_id, question, ChatbotReply(answer, "profile_analysis"), evidence)
+
+    requested_name = named_explanation(question)
+    exact_school_option = match and any(
+        option["title"].casefold() == requested_name.casefold() for option in match.evidence["items"]
+    )
+    if match and (not analysis_intent or (
+        stage == "school" and (not requested_name or exact_school_option)
+    )) and (
+        resource_tab is None or match.context["career_task"]["intent"] == "compare"
+    ):
         db.rollback()
         return save_chat_reply(db, user_id, question, answer_matchmesh_chat(question, match), match.evidence)
 
-    recommendation_query = (
-        db.query(Recommendation)
-        .filter(Recommendation.user_id == user.user_id)
-        .order_by(Recommendation.match_score.desc())
-    )
-    if local_chat and ranker_configured() and profile is not None:
-        ranked, _ = rank_recommendations(profile, recommendation_query.all())
-        recommendations = ranked[:3]
+    recommendations = []
+    focused_matches = []
+    if stage != "school":
+        saved_matches = list_active_recommendations(db, user_id)
+        recommendations = saved_matches[:3]
+        focus_id = getattr(selected_career, "career_id", None) or getattr(profile, "selected_career_id", None)
+        if analysis_intent == "explain" and (requested_name or focus_id):
+            focused_matches = [
+                row for row in saved_matches[3:]
+                if (row.career.title.casefold() == requested_name.casefold() if requested_name else row.career_id == focus_id)
+            ][:1]
     else:
-        recommendations = recommendation_query.limit(3).all()
+        # School students use their current study pathways. An old selected career can
+        # still exist in the profile after an education-stage change.
+        selected_career = None
 
     roadmap_stages = []
     learning_resources = []
     video_courses = []
 
-    if selected_career is None and profile is not None:
-        career_uuid = profile.selected_career_id
+    if analysis_intent == "plan" and recommendations and "top recommendation" in question.casefold():
+        selected_career = recommendations[0].career
+    if selected_career is None and profile is not None and stage != "school":
+        career_uuid = getattr(profile, "selected_career_id", None)
         if career_uuid is None and recommendations:
             career_uuid = recommendations[0].career_id
         if career_uuid is not None:
             selected_career = active_career(db, career_uuid)
+            if selected_career is None and recommendations:
+                selected_career = recommendations[0].career
 
     if selected_career:
         roadmap_stages = (
@@ -267,7 +329,7 @@ def ask_chatbot(
         db.query(SavedCareer)
         .filter(SavedCareer.user_id == user.user_id)
         .all()
-    )
+    ) if stage != "school" else []
 
     context = build_chatbot_context(
         user=user,
@@ -279,6 +341,7 @@ def ask_chatbot(
         video_courses=video_courses,
         saved_careers=saved_careers,
         chat_history=chat_history,
+        focused_matches=focused_matches,
     )
 
     previous_turn = {"question": recent[0].question, "response": recent[0].response} if recent else None
@@ -292,6 +355,8 @@ def ask_chatbot(
     try:
         if (analysis := answer_profile_analysis(question, context)) is not None:
             ai_response = ChatbotReply(analysis, "profile_analysis")
+        elif match:
+            return save_chat_reply(db, user_id, question, answer_matchmesh_chat(question, match), match.evidence)
         elif pilot_requested:
             if not pilot_available or len(question) > 1600:
                 raise LocalChatError("The conversation pilot is unavailable for this request.")
@@ -313,16 +378,21 @@ def ask_chatbot(
 @router.get("/history")
 def get_chat_history(
     firebase_user=Depends(get_current_firebase_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    limit: int | None = Query(default=None, ge=1, le=100),
 ):
     user = get_current_db_user(firebase_user, db)
 
-    messages = (
+    query = (
         db.query(ChatMessage)
         .filter(ChatMessage.user_id == user.user_id)
-        .order_by(ChatMessage.created_at.asc())
-        .all()
     )
+    if isinstance(limit, int):
+        messages = list(reversed(
+            query.order_by(ChatMessage.created_at.desc(), ChatMessage.message_id.desc()).limit(limit).all()
+        ))
+    else:
+        messages = query.order_by(ChatMessage.created_at.asc(), ChatMessage.message_id.asc()).all()
 
     return {
         "pilot_available": local_chat_pilot_available(),

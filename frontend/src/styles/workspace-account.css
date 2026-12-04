@@ -1,0 +1,25 @@
+.workspace-account > :is(.cc-status, .cc-page-header) { margin-bottom: 16px; }
+.shortlist-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 16px; }
+.shortlist-toolbar h2, .shortlist-card h2, .account-section h2 { margin: 0; font-size: 1.12rem; }
+.shortlist-toolbar p, .shortlist-card p, .account-section p { margin: 5px 0 0; color: var(--student-muted); line-height: 1.55; }
+.shortlist-count { color: var(--student-muted); font-size: .85rem; font-weight: 650; }
+.shortlist-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.shortlist-card { display: grid; gap: 11px; align-content: start; }
+.shortlist-card h2 a:hover { color: var(--student-primary-hover); text-decoration: underline; }
+.shortlist-card p { margin: 0; }
+.shortlist-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; color: var(--student-muted); font-size: .8rem; }
+.shortlist-card-meta strong { color: var(--student-primary-hover); }
+.shortlist-select { display: flex; align-items: center; gap: 7px; min-height: 42px; font-size: .85rem; color: var(--student-muted); }
+.shortlist-select input { width: 17px; height: 17px; accent-color: var(--student-primary); flex-shrink: 0; }
+.account-section { display: grid; align-content: start; gap: 14px; }
+.account-section h2 { display: flex; align-items: center; gap: 8px; }
+.account-section h2 svg { color: var(--student-primary-hover); font-size: .95rem; }
+.account-identity { display: flex; gap: 10px; align-items: center; }
+.account-initial { display: grid; place-items: center; flex: 0 0 46px; height: 46px; border-radius: 12px; background: var(--student-tint); color: var(--student-primary-hover); font-weight: 750; }
+.account-section p.account-verification { color: var(--student-warning); font-size: .8rem; font-weight: 700; }
+.account-section p.account-verification.verified { color: var(--student-success); }
+.account-links { display: grid; gap: 8px; }
+.account-links a { display: grid; grid-template-columns: 17px minmax(0,1fr) 12px; align-items: center; gap: 8px; padding: 10px 11px; border: 1px solid var(--student-border); border-radius: 10px; font-size: .86rem; font-weight: 670; }
+.account-links a:hover { background: var(--student-tint); }
+.account-links svg { color: var(--student-primary-hover); }
+@media (max-width: 680px) { .shortlist-grid { grid-template-columns: minmax(0,1fr); } }

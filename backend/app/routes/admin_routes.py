@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, select
 
 from app.database import get_db
 from app.models.user_model import User
@@ -12,6 +12,7 @@ from app.models.recommendation_model import Recommendation
 from app.models.saved_career_model import SavedCareer
 from app.models.chat_model import ChatMessage
 from app.models.video_resource_model import VideoResource
+from app.services.education_stage_service import education_stage
 from app.utils.auth_dependency import get_current_firebase_user
 
 router = APIRouter(
@@ -40,6 +41,49 @@ def require_admin(user: User):
             status_code=403,
             detail="Admin access required."
         )
+
+
+@router.get("/recommendation-diagnostics")
+def admin_recommendation_diagnostics(
+    response: Response,
+    firebase_user=Depends(get_current_firebase_user),
+    db: Session = Depends(get_db),
+):
+    user = get_current_db_user(firebase_user, db)
+    require_admin(user)
+    if user.status.casefold() != "active":
+        raise HTTPException(status_code=403, detail="An active admin account is required.")
+    response.headers["Cache-Control"] = "private, no-store"
+
+    catalog_size = db.scalar(select(func.count()).select_from(Career).where(Career.status.is_(True)))
+    has_active_match = (
+        select(Recommendation.recommendation_id)
+        .join(Career, Recommendation.career_id == Career.career_id)
+        .where(Recommendation.user_id == User.user_id, Career.status.is_(True))
+        .exists()
+    )
+    stage_totals = db.execute(
+        select(
+            StudentProfile.academic_level,
+            func.count(User.user_id),
+            func.count(User.user_id).filter(has_active_match),
+        )
+        .select_from(User)
+        .outerjoin(StudentProfile, StudentProfile.user_id == User.user_id)
+        .where(func.lower(User.role) == "student", func.lower(User.status) == "active")
+        .group_by(StudentProfile.academic_level)
+    )
+    counts = {"profile_required": 0, "study_pathways": 0, "with_matches": 0, "without_matches": 0}
+    for stage, total, matched in stage_totals:
+        if stage is None:
+            counts["profile_required"] += total
+        elif education_stage(stage) == "school":
+            counts["study_pathways"] += total
+        else:
+            counts["with_matches"] += matched
+            counts["without_matches"] += total - matched
+
+    return {"active_careers": catalog_size, **counts}
 
 
 @router.get("/dashboard")

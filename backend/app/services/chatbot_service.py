@@ -78,6 +78,7 @@ def build_chatbot_context(
     saved_careers=None,
     chat_history=None,
     live_evidence=None,
+    focused_matches=None,
 ):
     """Keep the request focused on bounded student data and recent conversation."""
     def brief(value, limit=180):
@@ -90,6 +91,17 @@ def build_chatbot_context(
     def fields(record, names, limit=180):
         return {name: brief(getattr(record, name, None), limit) for name in names}
 
+    def match_fields(rec):
+        return {
+            **fields(rec.career, ("title", "field")),
+            "match_score": float(rec.match_score),
+            **fields(rec, (
+                "confidence_level", "eligibility_status", "matched_skills",
+                "missing_skills", "matched_subjects", "missing_subjects",
+                "matched_interests", "explanation", "improvement_advice",
+            ), 160),
+        }
+
     context = {
         "profile": fields(profile, (
             "academic_level", "class_degree", "country", "marks_cgpa", "favorite_subjects",
@@ -99,18 +111,7 @@ def build_chatbot_context(
             "title", "field", "overview", "required_education", "required_skills",
             "required_subjects", "future_scope", "difficulty_level",
         )) if selected_career else None,
-        "recommendations": [
-            {
-                **fields(rec.career, ("title", "field")),
-                "match_score": float(rec.match_score),
-                **fields(rec, (
-                    "confidence_level", "eligibility_status", "matched_skills",
-                    "missing_skills", "matched_subjects", "missing_subjects",
-                    "explanation", "improvement_advice",
-                ), 160),
-            }
-            for rec in (recommendations or [])[:3]
-        ],
+        "recommendations": [match_fields(rec) for rec in (recommendations or [])[:3]],
         "roadmap": [
             {
                 "stage_order": stage.stage_order,
@@ -145,6 +146,8 @@ def build_chatbot_context(
     }
     if live_evidence is not None:
         context["live_evidence"] = live_evidence
+    if focused_matches:
+        context["focused_matches"] = [match_fields(rec) for rec in focused_matches[:3]]
     return json.dumps(context, ensure_ascii=False, separators=(",", ":"))
 
 

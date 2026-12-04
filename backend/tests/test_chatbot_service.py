@@ -376,6 +376,41 @@ class ChatbotRouteTests(unittest.TestCase):
         self.ask_provider.assert_not_called()
         self.db.rollback.assert_called_once()
 
+    def test_school_skill_plan_uses_pathway_and_not_an_old_saved_career(self):
+        self.db.refresh.side_effect = lambda message: setattr(message, "message_id", uuid4())
+        self.db.query.return_value.first.return_value = self.matric_computing_profile()
+        with (
+            patch.object(chatbot_routes, "list_active_recommendations") as saved,
+            patch.object(chatbot_routes, "ask_local_chatbot") as model,
+        ):
+            reply = self.ask(message="What should I improve first?")
+        self.assertEqual(reply["reply_mode"], "profile_analysis")
+        self.assertIn("current education stage", reply["response"])
+        self.assertIn("ICS", reply["response"])
+        self.assertEqual(reply["source_topic"], "school_pathway_plan")
+        self.assertTrue(reply["sources"][0]["url"].startswith("https://"))
+        saved.assert_not_called()
+        model.assert_not_called()
+
+    def test_saved_named_match_takes_precedence_over_a_different_discovery_result(self):
+        self.db.refresh.side_effect = lambda message: setattr(message, "message_id", uuid4())
+        self.db.query.return_value.first.return_value = SimpleNamespace(academic_level="Bachelor's")
+        fallback = SimpleNamespace(context={"career_task": {"intent": "suggest"}}, evidence={"items": []})
+        with (
+            patch.object(chatbot_routes, "retrieve_matchmesh_chat", return_value=fallback),
+            patch.object(chatbot_routes, "answer_matchmesh_chat") as matchmesh,
+            patch.object(chatbot_routes, "build_chatbot_context", return_value=json.dumps({
+                "profile": {"academic_level": "Bachelor's"},
+                "focused_matches": [{"title": "Medical Laboratory Technician", "match_score": 71.45}],
+                "recommendations": [{"title": "Data Analyst", "match_score": 90.18}],
+            })),
+        ):
+            reply = self.ask(message="Why is Medical Laboratory Technician recommended for me?")
+        self.assertEqual(reply["reply_mode"], "profile_analysis")
+        self.assertIn("71.45%", reply["response"])
+        self.assertNotIn("Data Analyst", reply["response"])
+        matchmesh.assert_not_called()
+
     def test_matchmesh_local_model_receives_grounded_context_after_read_transaction(self):
         self.db.refresh.side_effect = lambda message: setattr(message, "message_id", uuid4())
         self.db.query.return_value.first.return_value = self.matric_computing_profile()

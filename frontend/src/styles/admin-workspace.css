@@ -1,0 +1,65 @@
+.admin-workspace {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  background: var(--student-bg);
+  color: var(--student-text);
+}
+
+.admin-nav-panel {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  padding: 1.35rem 0.9rem;
+  min-height: 100vh;
+  background: var(--student-card);
+  border-right: 1px solid var(--student-border);
+}
+
+.admin-brand { display: block; margin: 0.5rem 0.6rem 1.5rem; font-weight: 800; color: var(--student-text); }
+.admin-nav-panel nav { display: grid; gap: 0.3rem; }
+.admin-nav-panel nav a {
+  padding: 0.6rem;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--student-muted);
+  font-weight: 620;
+  font-size: 0.9rem;
+}
+.admin-nav-panel nav a:hover, .admin-nav-panel nav a[aria-current="page"] {
+  background: var(--student-tint);
+  color: var(--student-primary-hover);
+}
+
+.admin-content { min-width: 0; width: min(var(--product-width), 100%); margin-inline: auto; padding: var(--product-gutter); }
+.admin-metrics { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); margin: 0; }
+.admin-metrics dt { color: var(--student-muted); font-size: 0.85rem; }
+.admin-metrics dd { margin: 0.45rem 0 0; font-weight: 750; font-size: 1.5rem; }
+.admin-filter { max-width: 24rem; margin-bottom: 1rem; display: grid; gap: 0.4rem; }
+.admin-filter label { font-size: 0.87rem; font-weight: 650; }
+.admin-actions { margin-bottom: 1rem; }
+.admin-load-error { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.admin-load-error p { margin: 0; color: var(--student-danger); }
+
+.admin-table-card { min-width: 0; padding: 0; }
+.admin-table-scroll { overflow-x: auto; border-radius: inherit; }
+.admin-table-scroll table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+.admin-table-scroll th, .admin-table-scroll td {
+  padding: 0.8rem 1rem;
+  vertical-align: top;
+  border-bottom: 1px solid var(--student-border);
+}
+.admin-table-scroll th { background: var(--student-bg); white-space: nowrap; }
+.admin-table-scroll tbody tr:last-child td { border-bottom: 0; }
+.admin-table-scroll td p { margin: 0.35rem 0 0; color: var(--student-muted); }
+.admin-table-scroll a { text-decoration: underline; color: var(--student-primary-hover); }
+.admin-account-setting > div { display: flex; align-items: center; gap: 0.45rem; }
+.admin-account-setting select { min-width: 6rem; }
+
+@media (max-width: 740px) {
+  .admin-workspace { display: block; }
+  .admin-nav-panel { position: static; min-height: 0; border-right: 0; border-bottom: 1px solid var(--student-border); padding: 0.8rem; }
+  .admin-brand { margin: 0 0.6rem 0.45rem; }
+  .admin-nav-panel nav { display: flex; flex-wrap: wrap; }
+  .admin-table-scroll th, .admin-table-scroll td { padding: 0.7rem 0.75rem; }
+}

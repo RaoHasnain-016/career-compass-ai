@@ -1,104 +1,174 @@
 .student-profile-page {
   display: grid;
-  gap: 24px;
+  gap: 1.25rem;
+}
+
+.student-profile-page .cc-page-header {
+  margin-bottom: 0;
 }
 
 .profile-identity-card {
-  border-radius: 30px;
-  padding: 26px;
-  background: linear-gradient(135deg, #0b67c2, #0ea5e9);
-  color: #fff;
-  box-shadow: 0 24px 55px rgba(11, 103, 194, 0.22);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(160px, 1fr);
   align-items: center;
-  gap: 20px;
+  gap: 1rem;
 }
 
-.profile-identity-card img {
-  width: 88px;
-  height: 88px;
-  border-radius: 26px;
+.profile-identity-card img,
+.profile-avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   object-fit: cover;
-  border: 3px solid rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, var(--student-primary) 10%, white);
+  color: var(--student-primary);
 }
 
-.profile-identity-card h2 {
-  margin: 0 0 4px;
+.profile-identity-card h2,
+.profile-identity-card p,
+.profile-section h2,
+.profile-section h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.profile-identity-card p {
-  margin: 0 0 14px;
-  color: rgba(255, 255, 255, 0.82);
+.profile-identity-card p,
+.profile-section p {
+  color: var(--student-muted);
 }
 
-.profile-identity-card small {
-  font-weight: 900;
+.profile-completion {
+  display: grid;
+  gap: .4rem;
 }
 
-.profile-progress {
-  width: min(420px, 100%);
-  height: 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
-  overflow: hidden;
-  margin-bottom: 7px;
+.profile-completion label {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  font-weight: 650;
 }
 
-.profile-progress span {
-  display: block;
-  height: 100%;
-  background: #fff;
-  border-radius: inherit;
+.profile-completion progress {
+  width: 100%;
+  height: .7rem;
+  accent-color: var(--student-primary);
+}
+
+.profile-completion p {
+  font-size: .85rem;
+}
+
+.profile-section-nav,
+.profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.profile-section-nav a,
+.profile-tags li {
+  padding: .4rem .72rem;
+  border: 1px solid var(--student-border);
+  background: var(--student-card);
+  border-radius: .6rem;
+  color: var(--student-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.profile-section-nav a:hover,
+.profile-section-nav a:focus-visible,
+.profile-section header a {
+  color: var(--student-primary);
 }
 
 .profile-info-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 1rem;
 }
 
-.profile-info-grid h2 {
-  margin: 0 0 16px;
+.profile-section {
+  min-width: 0;
+  scroll-margin-top: 5rem;
 }
 
-.profile-info-grid dl {
-  display: grid;
-  grid-template-columns: 150px 1fr;
-  gap: 12px;
+.profile-section header {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  align-items: baseline;
+  margin-bottom: .9rem;
 }
 
-.profile-info-grid dt {
-  color: #64748b;
-  font-weight: 850;
+.profile-section h2 {
+  font-size: 1.05rem;
 }
 
-.profile-info-grid dd {
+.profile-section h3 {
+  font-size: .9rem;
+}
+
+.profile-fields,
+.profile-tags {
   margin: 0;
-  font-weight: 800;
+}
+
+.profile-fields > div {
+  display: grid;
+  grid-template-columns: minmax(110px, .9fr) minmax(0, 1.1fr);
+  gap: .6rem;
+  padding: .55rem 0;
+  border-top: 1px solid var(--student-border);
+}
+
+.profile-fields dt,
+.profile-unrecorded {
+  color: var(--student-muted);
+}
+
+.profile-fields dd {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
-.cc-chip-list.weak span {
-  background: #fff7ed;
-  color: #c2410c;
+.profile-tags {
+  list-style: none;
+  padding: 0;
 }
 
-@media (max-width: 800px) {
-  .profile-identity-card,
-  .profile-info-grid,
-  .profile-info-grid dl {
-    grid-template-columns: 1fr;
+.profile-section h3 + .profile-tags,
+.profile-section h3 + p {
+  margin: .5rem 0 .9rem;
+}
+
+.profile-saved-notice {
+  margin: 0;
+  color: var(--student-primary);
+  font-weight: 650;
+}
+
+@media (max-width: 740px) {
+  .profile-info-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .profile-identity-card {
-    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .profile-info-grid dl {
-    gap: 6px;
+  .profile-completion {
+    grid-column: 1 / -1;
   }
+}
 
-  .profile-info-grid dt {
-    margin-top: 10px;
+@media (max-width: 370px) {
+  .profile-fields > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .2rem;
   }
 }

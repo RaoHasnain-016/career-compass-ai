@@ -1,848 +1,296 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  FaBolt,
-  FaBookOpen,
-  FaBookmark,
-  FaBrain,
-  FaChartBar,
-  FaChartPie,
-  FaCheckCircle,
-  FaCompass,
-  FaDownload,
-  FaExclamationCircle,
-  FaMagic,
-  FaRegBookmark,
-  FaRobot,
-  FaRoute,
-  FaSearch,
-  FaStar,
-  FaSyncAlt,
-} from "react-icons/fa";
-import { auth } from "../firebase/firebase";
+import { FaArrowsRotate, FaBookmark, FaDownload, FaRegBookmark } from "react-icons/fa6";
 import CareerPathways from "../components/CareerPathways";
-import Sidebar from "../components/Sidebar";
-import NotificationBell from "../components/NotificationBell";
+import StudentLayout from "../layouts/StudentLayout";
+import { auth } from "../firebase/firebase";
 import {
   generateCareerRecommendations,
   getMyRecommendationRanking,
-  getSavedCareers,
-  saveCareer,
+  normalizeRecommendationRanking,
+  recommendationCalculationError,
   updateRecommendationFeedback,
 } from "../services/recommendationService";
-import { removeSavedCareer } from "../services/savedCareerService";
+import { getSavedCareers, removeSavedCareer, saveCareer } from "../services/savedCareerService";
 import { getStudentProfile, selectCareer } from "../services/profileService";
 import { downloadCareerReport } from "../services/reportService";
+import {
+  careerIdOf, careerLabels, compareCareersPath, eligibilityLabel, matchScoreLabel,
+  matchScoreOf, uniqueCareerRecords,
+} from "../services/careerEvidence.mjs";
 import "../styles/recommendations-page.css";
-import "../styles/student-layout.css";
-
-const filterOptions = [
-  "All",
-  "Technology",
-  "Medical",
-  "Business",
-  "Design",
-  "Education",
-  "Data",
-  "High Match",
-];
 
 const rankingModes = { model: "model", personalized: "personalized" };
 const personalizationLabels = {
-  saved_career: "Based on your saved career",
-  saved_field: "Related to a career you saved",
-  feedback_helpful: "You marked this career as helpful",
-  feedback_less_relevant: "You marked this career as less relevant",
-  feedback_field_helpful: "Related to a career you found helpful",
-  feedback_field_less_relevant: "Related to a career you found less relevant",
+  saved_career: "Saved by you",
+  saved_field: "Related to a saved career",
+  feedback_helpful: "You marked this career helpful",
+  feedback_less_relevant: "You marked this career less relevant",
+  feedback_field_helpful: "Related to a career you marked helpful",
+  feedback_field_less_relevant: "Related to a career you marked less relevant",
 };
+const titleOf = (career) => career.title || career.career?.title || "Career";
+const fieldOf = (career) => career.field || career.career?.field || "Field unavailable";
 
-function asArray(value) {
-  if (!value) return [];
-
-  if (Array.isArray(value)) return value;
-
-  if (typeof value === "string") {
-    return value
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-
-  return [];
+function Evidence({ title, values, empty }) {
+  const labels = careerLabels(values);
+  return <div><h4>{title}</h4>{labels.length ? <ul className="cc-chip-list">{labels.map((label) => <li key={label}>{label}</li>)}</ul> : <p>{empty}</p>}</div>;
 }
 
-function getScore(item) {
-  return Math.round(Number(item.match_score || item.score || 0));
-}
-
-function getCareerTitle(item) {
-  return item.title || item.career_title || item?.career?.title || "Career Path";
-}
-
-function getCareerField(item) {
-  return item.field || item.career_field || item?.career?.field || "General";
-}
-
-function getBadge(index, score) {
-  if (index === 0 || score >= 90) return "Best Match";
-  if (score >= 80) return "Strong Match";
-  return "Good Option";
-}
-
-function getBadgeClass(score) {
-  if (score >= 90) return "best";
-  if (score >= 80) return "strong";
-  return "good";
-}
-
-function getIconForCareer(title) {
-  const lower = title.toLowerCase();
-
-  if (lower.includes("data")) return <FaChartBar />;
-  if (lower.includes("ai") || lower.includes("machine")) return <FaBrain />;
-  if (lower.includes("software") || lower.includes("developer")) return <FaCompass />;
-  if (lower.includes("doctor") || lower.includes("medical")) return <FaCheckCircle />;
-  if (lower.includes("design")) return <FaMagic />;
-
-  return <FaStar />;
-}
-
-function getUserName() {
-  return (
-    auth.currentUser?.displayName ||
-    auth.currentUser?.email?.split("@")[0] ||
-    "Student"
-  );
-}
-
-function Recommendations() {
-  const [recommendations, setRecommendations] = useState([]);
-  const [savedCareerIds, setSavedCareerIds] = useState([]);
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState("recommended");
-  const [modelRankingAvailable, setModelRankingAvailable] = useState(false);
-  const [discoveryPath, setDiscoveryPath] = useState(null);
-  const [changingRanking, setChangingRanking] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
-  const [savingId, setSavingId] = useState("");
-  const [selectedCareerId, setSelectedCareerId] = useState("");
+export default function Recommendations() {
+  const [ranking, setRanking] = useState(null);
+  const [saved, setSaved] = useState([]);
   const [profile, setProfile] = useState(null);
+  const [sort, setSort] = useState("recommended");
+  const [query, setQuery] = useState("");
+  const [field, setField] = useState("");
+  const [highMatch, setHighMatch] = useState(false);
+  const [busy, setBusy] = useState("loading");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const activeId = careerIdOf({ career_id: profile?.selected_career_id });
+  const recommendations = useMemo(() => uniqueCareerRecords(ranking?.recommendations || []), [ranking]);
 
-  async function loadRecommendations() {
-    try {
-      setLoading(true);
-      setError("");
-
-      const [recommendationData, savedData, profileData] = await Promise.all([
-        getMyRecommendationRanking(sortBy === "personalized" ? "personalized" : "rules"),
-        getSavedCareers(),
-        getStudentProfile().catch(() => null),
-      ]);
-
-      setRecommendations(recommendationData.recommendations);
-      setModelRankingAvailable(recommendationData.modelRankingAvailable);
-      setDiscoveryPath(recommendationData.discoveryPath);
-      setSortBy((current) => current === "model" ? "recommended" : current);
-
-      const ids = savedData
-        .map((item) => item.career_id || item.career?.career_id)
-        .filter(Boolean);
-
-      setSavedCareerIds(ids);
-      setProfile(profileData);
-      setSelectedCareerId(profileData?.selected_career_id || "");
-    } catch (error) {
-      console.error(error);
-      setError(
-        error.message ||
-          "Recommendations could not be loaded. Please complete your profile first."
-      );
-    } finally {
-      setLoading(false);
-    }
+  async function load() {
+    setBusy("loading");
+    setError("");
+    const [result, shortlist, student] = await Promise.allSettled([
+      getMyRecommendationRanking(),
+      getSavedCareers(),
+      getStudentProfile(),
+    ]);
+    if (result.status === "fulfilled") setRanking(result.value);
+    if (shortlist.status === "fulfilled") setSaved(shortlist.value.map(careerIdOf));
+    if (student.status === "fulfilled") setProfile(student.value);
+    const failure = [result, shortlist, student].find(({ status, reason }) => status === "rejected" && reason?.status !== 404);
+    if (failure) setError(failure.reason.message || "Some recommendation information could not be loaded.");
+    setBusy("");
   }
 
-  useEffect(() => {
-    loadRecommendations();
-  }, []);
+  useEffect(() => { void load(); }, []);
 
-  async function handleSortChange(event) {
-    const nextSort = event.target.value;
-    const ranking = rankingModes[nextSort] || "rules";
+  async function perform(action, operation) {
+    setBusy(action);
+    setError("");
+    setNotice("");
+    try { await operation(); }
+    catch (failure) { setError(failure.message || "This action could not be completed."); }
+    finally { setBusy(""); }
+  }
 
-    if (ranking === (rankingModes[sortBy] || "rules")) {
-      setSortBy(nextSort);
+  async function changeSort(next) {
+    const mode = rankingModes[next] || "rules";
+    if (mode === (rankingModes[sort] || "rules")) {
+      setSort(next);
       return;
     }
-
-    setChangingRanking(true);
-    setError("");
-    try {
-      const result = await getMyRecommendationRanking(ranking);
-      setModelRankingAvailable(result.modelRankingAvailable);
-
-      if (ranking === "model" && result.rankingSource !== "trained") {
-        setError("The trained ranking is unavailable for these recommendations. The standard ranking is still available.");
-        return;
+    await perform("ranking", async () => {
+      const result = await getMyRecommendationRanking(mode);
+      if (mode === "model" && result.rankingSource !== "trained") {
+        throw new Error("The trained ranking is unavailable. The current order is still displayed.");
       }
-
-      setRecommendations(result.recommendations);
-      setSortBy(nextSort);
-    } catch (error) {
-      setError(error.message || "The ranking could not be changed. Please try again.");
-    } finally {
-      setChangingRanking(false);
-    }
-  }
-
-  const filteredRecommendations = useMemo(() => {
-    let result = [...recommendations];
-
-    const query = searchQuery.trim().toLowerCase();
-
-    if (query) {
-      result = result.filter((item) => {
-        const title = getCareerTitle(item).toLowerCase();
-        const field = getCareerField(item).toLowerCase();
-        const skills = [
-          ...asArray(item.matched_skills),
-          ...asArray(item.missing_skills),
-          ...asArray(item.required_skills),
-        ]
-          .join(" ")
-          .toLowerCase();
-
-        return title.includes(query) || field.includes(query) || skills.includes(query);
-      });
-    }
-
-    if (activeFilter !== "All") {
-      if (activeFilter === "High Match") {
-        result = result.filter((item) => getScore(item) >= 80);
-      } else {
-        result = result.filter((item) =>
-          getCareerField(item).toLowerCase().includes(activeFilter.toLowerCase())
-        );
-      }
-    }
-
-    if (sortBy === "match_score") {
-      result.sort((a, b) => getScore(b) - getScore(a));
-    }
-
-    if (sortBy === "field") {
-      result.sort((a, b) => getCareerField(a).localeCompare(getCareerField(b)));
-    }
-
-    if (sortBy === "difficulty") {
-      result.sort((a, b) =>
-        String(a.difficulty_level || "").localeCompare(String(b.difficulty_level || ""))
-      );
-    }
-
-    return result;
-  }, [recommendations, activeFilter, searchQuery, sortBy]);
-
-  const analytics = useMemo(() => {
-    const total = recommendations.length;
-    const highestScore = recommendations.length
-      ? Math.max(...recommendations.map((item) => getScore(item)))
-      : 0;
-
-    const topCareer = recommendations.length ? recommendations[0] : null;
-
-    const fieldCounts = recommendations.reduce((acc, item) => {
-      const field = getCareerField(item);
-      acc[field] = (acc[field] || 0) + 1;
-      return acc;
-    }, {});
-
-    const fieldData = Object.entries(fieldCounts).map(([name, value], index) => ({
-      name,
-      value,
-      color: ["#0b67c2", "#7c3aed", "#06b6d4", "#10b981", "#f97316"][index % 5],
-    }));
-
-    const chartData = recommendations.slice(0, 5).map((item) => ({
-      name: getCareerTitle(item),
-      score: getScore(item),
-    }));
-
-    const matchedSkills = asArray(topCareer?.matched_skills).length;
-    const missingSkills = asArray(topCareer?.missing_skills).length;
-    const totalSkills = Math.max(matchedSkills + missingSkills, 1);
-
-    return {
-      total,
-      highestScore,
-      strongestField: topCareer ? getCareerField(topCareer) : "Not available",
-      topCareer,
-      topCareerId: topCareer?.career_id || topCareer?.career?.career_id,
-      chartData,
-      fieldData,
-      readiness: highestScore,
-      skillReadyPercent: Math.round((matchedSkills / totalSkills) * 100),
-      missingSkills,
-    };
-  }, [recommendations]);
-
-  const handleGenerate = async () => {
-    try {
-      setGenerating(true);
-      setError("");
-
-      await generateCareerRecommendations();
-      await loadRecommendations();
-    } catch (error) {
-      console.error(error);
-      setError(
-        error.message ||
-          "Could not regenerate recommendations. Please complete your profile first."
-      );
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  const handleBookmark = async (careerId, isSaved) => {
-    if (!careerId) return;
-
-    setSavingId(careerId);
-    setError("");
-    try {
-      if (isSaved) {
-        await removeSavedCareer(careerId);
-        setSavedCareerIds((ids) => ids.filter((id) => id !== careerId));
-      } else {
-        await saveCareer(careerId);
-        setSavedCareerIds((ids) => [...ids, careerId]);
-      }
-      if (sortBy === "personalized") {
-        try {
-          const result = await getMyRecommendationRanking("personalized");
-          setRecommendations(result.recommendations);
-        } catch {
-          setError("Bookmark updated. Reload this page to refresh your personalized ranking.");
-        }
-      }
-    } catch (error) {
-      console.error(error);
-      setError(error.message || "The bookmark could not be updated.");
-    } finally {
-      setSavingId("");
-    }
-  };
-
-  const handleChooseCareer = async (careerId) => {
-    try {
-      setSavingId(careerId);
-      await selectCareer(careerId);
-      setSelectedCareerId(careerId);
-    } catch (error) {
-      setError(error.message || "Career selection could not be saved.");
-    } finally {
-      setSavingId("");
-    }
-  };
-
-  async function handleFeedback(careerId, feedback) {
-    if (!careerId || savingId || changingRanking || generating) return;
-
-    setSavingId(careerId);
-    setError("");
-    try {
-      const result = await updateRecommendationFeedback(careerId, feedback);
-      setRecommendations((items) => items.map((item) =>
-        (item.career_id || item.career?.career_id) === careerId
-          ? { ...item, feedback: result.feedback }
-          : item
-      ));
-      if (sortBy === "personalized") {
-        try {
-          const ranking = await getMyRecommendationRanking("personalized");
-          setRecommendations(ranking.recommendations);
-        } catch {
-          setError("Feedback saved. Reload to refresh your personalized order.");
-        }
-      }
-    } catch (error) {
-      setError(error.message || "Could not save your feedback.");
-    } finally {
-      setSavingId("");
-    }
-  }
-
-  const handleDownloadReport = () => {
-    downloadCareerReport({
-      profile,
-      recommendations,
-      selectedCareerId,
-      name: getUserName(),
+      setRanking(result);
+      setSort(next);
     });
-  };
+  }
+
+  async function regenerate() {
+    await perform("generate", async () => {
+      const generated = await generateCareerRecommendations().catch((error) => {
+        throw new Error(recommendationCalculationError(error));
+      });
+      const mode = rankingModes[sort];
+      const result = mode ? await getMyRecommendationRanking(mode) : normalizeRecommendationRanking(generated);
+      setRanking(result);
+      if (sort === "model" && result.rankingSource !== "trained") setSort("recommended");
+      if (result.recommendations.length) setNotice("Profile-based matches were refreshed.");
+    });
+  }
+
+  async function bookmark(id, isSaved) {
+    await perform(id, async () => {
+      if (isSaved) await removeSavedCareer(id);
+      else await saveCareer(id);
+      setSaved((previous) => isSaved ? previous.filter((value) => value !== id) : [...previous, id]);
+      if (sort === "personalized") setRanking(await getMyRecommendationRanking("personalized"));
+      setNotice(isSaved ? "Career removed from your shortlist." : "Career saved to your shortlist.");
+    });
+  }
+
+  async function rate(id, value) {
+    await perform(id, async () => {
+      const response = await updateRecommendationFeedback(id, value);
+      setRanking((previous) => ({
+        ...previous,
+        recommendations: previous.recommendations.map((row) => careerIdOf(row) === id ? { ...row, feedback: response.feedback } : row),
+      }));
+      if (sort === "personalized") setRanking(await getMyRecommendationRanking("personalized"));
+      setNotice(value ? "Feedback saved." : "Feedback cleared.");
+    });
+  }
+
+  async function choose(id) {
+    await perform(id, async () => {
+      await selectCareer(id);
+      setProfile((previous) => ({ ...previous, selected_career_id: id }));
+      setNotice("Active career updated. Your roadmap and learning priorities will use this career.");
+    });
+  }
+
+  const fields = [...new Set(recommendations.map(fieldOf))].sort((a, b) => a.localeCompare(b));
+  const fieldCounts = recommendations.reduce((counts, career) => {
+    const value = fieldOf(career);
+    counts.set(value, (counts.get(value) || 0) + 1);
+    return counts;
+  }, new Map());
+  const scoreOrder = [...recommendations].filter((career) => matchScoreOf(career) !== null)
+    .sort((a, b) => matchScoreOf(b) - matchScoreOf(a));
+  const top = recommendations[0];
+  const matchState = ranking?.matchStatus?.state;
+  const canCalculate = matchState !== "profile_required" && matchState !== "catalog_empty";
+  const search = query.trim().toLocaleLowerCase();
+  const filtered = recommendations.filter((career) => (
+    (!field || fieldOf(career) === field) &&
+    (!highMatch || matchScoreOf(career) >= 80) &&
+    (!search || [titleOf(career), fieldOf(career), ...careerLabels(career.required_skills)]
+      .some((label) => label.toLocaleLowerCase().includes(search)))
+  ));
+  if (sort === "match_score") filtered.sort((a, b) => (matchScoreOf(b) ?? -1) - (matchScoreOf(a) ?? -1));
+  if (sort === "field") filtered.sort((a, b) => fieldOf(a).localeCompare(fieldOf(b)));
+  if (sort === "difficulty") filtered.sort((a, b) => (a.difficulty_level || "").localeCompare(b.difficulty_level || ""));
+
+  function report() {
+    downloadCareerReport({
+      profile, recommendations, selectedCareerId: activeId,
+      name: auth.currentUser?.displayName || "Student",
+    });
+  }
 
   return (
-    <div className="recommendations-page student-shell">
-      <Sidebar />
-      <main className="rec-main student-main">
-        <header className="rec-topbar">
-          <div className="rec-top-left">
-            <strong>Welcome back, {getUserName()}</strong>
+    <StudentLayout className="recommendations-page">
+      <header className="cc-page-header">
+        <div><h1>Career Recommendations</h1><p>Review your study pathways and the careers that match your saved profile.</p></div>
+        <Link className="cc-btn secondary" to="/career-discovery?view=matches">Explore Career Discovery</Link>
+      </header>
+      <CareerPathways />
+      {error && <div className="cc-error" role="alert"><p>{error}</p><button type="button" className="cc-btn secondary" onClick={load} disabled={Boolean(busy)}>Reload recommendations</button></div>}
+      {notice && <p className="rec-notice" role="status">{notice}</p>}
+      {busy === "loading" && <p role="status" className="cc-card">Loading individual matches…</p>}
+      {ranking && !ranking.discoveryPath && <>
+        <section className="rec-heading" aria-labelledby="individual-matches">
+          <div><h2 id="individual-matches">Individual career matches</h2><p>Match scores reflect the saved profile used when these matches were generated.</p></div>
+          <div className="cc-actions">
+            {canCalculate && <button className="cc-btn" type="button" onClick={regenerate} disabled={Boolean(busy)}>
+              <FaArrowsRotate aria-hidden="true" />{busy === "generate" ? "Calculating…" : recommendations.length ? "Recalculate matches" : "Calculate matches"}
+            </button>}
+            {recommendations.length > 0 && <>
+              <Link className="cc-btn secondary" to={compareCareersPath(...recommendations.slice(0, 3).map(careerIdOf))}>Compare careers</Link>
+              <button className="cc-btn secondary" type="button" onClick={report} disabled={Boolean(busy)}><FaDownload aria-hidden="true" /> Download report</button>
+            </>}
           </div>
-
-          <div className="rec-top-actions">
-            <NotificationBell />
-
-            {auth.currentUser?.photoURL && <img src={auth.currentUser.photoURL} alt="" />}
-          </div>
-        </header>
-
-        <section className="rec-content">
-          <div className="rec-page-heading">
-            <h1>Career Recommendations</h1>
-          </div>
-
-          <CareerPathways />
-
-          {error && <div className="rec-error" role="alert">{error}</div>}
-
-          {!loading && !discoveryPath && recommendations.length > 0 && (
-            <div className="rec-ranking-controls">
-              <h2>Individual career matches</h2>
-              <div className="rec-heading-actions">
-                <label className="rec-search">
-                  <FaSearch aria-hidden="true" />
-                  <input
-                    type="search"
-                    aria-label="Search career matches"
-                    placeholder="Search by career, field, or skill"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                  />
-                </label>
-                <select
-                  aria-label="Sort recommendations"
-                  aria-busy={changingRanking}
-                  value={sortBy}
-                  onChange={handleSortChange}
-                  disabled={changingRanking || generating || !!savingId}
-                >
-                  <option value="recommended">Recommended Order</option>
-                  <option value="personalized">Personalized Order</option>
-                  {modelRankingAvailable && recommendations.length > 1 && (
-                    <option value="model">Preview Trained Ranking</option>
-                  )}
-                  <option value="match_score">Sort by Match Score</option>
-                  <option value="field">Sort by Field</option>
-                  <option value="difficulty">Sort by Difficulty</option>
-                </select>
-
-                <button
-                  type="button"
-                  className="regenerate-btn"
-                  onClick={handleGenerate}
-                  disabled={generating || changingRanking || !!savingId}
-                >
-                  <FaSyncAlt className={generating ? "spin-icon" : ""} />
-                  {generating ? "Generating..." : "Generate More Careers"}
-                </button>
-                <button type="button" className="report-btn" onClick={handleDownloadReport} disabled={changingRanking}>
-                  <FaDownload /> Download Report
-                </button>
-              </div>
-            </div>
-          )}
-
-          {recommendations.length > 0 && (
-            <p className="rec-ranking-hint">
-              Rate your matches to improve Personalized Order. Select a rating again to clear it.
-            </p>
-          )}
-
-          {loading ? (
-            <p className="rec-inline-empty" role="status">Loading individual career matches…</p>
-          ) : discoveryPath ? null : recommendations.length === 0 ? (
-            <div className="rec-empty-state">
-              <FaRobot />
-              <h2>No recommendations yet</h2>
-              <p>
-                Complete your profile and generate recommendations to see your
-                personalized AI career paths.
-              </p>
-              <div>
-                <Link to="/profile-setup">Complete Profile</Link>
-                <button type="button" onClick={handleGenerate} disabled={generating}>
-                  {generating ? "Generating..." : "Generate Recommendations"}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="rec-grid">
-              <div className="rec-feed">
-                <motion.div
-                  className="rec-hero-card"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  <div className="rec-hero-info">
-                    <span>
-                      <FaMagic />
-                      {sortBy === "model" ? "Trained Ranking Preview" : sortBy === "personalized" ? "Feedback and Saved Careers" : "Profile-Based Matches"}
-                    </span>
-
-                    <h2>Your Best Career Matches</h2>
-
-                    <div className="rec-hero-stats">
-                      <div>
-                        <small>Analyzed</small>
-                        <strong>{analytics.total || 0}</strong>
-                      </div>
-                      <div>
-                        <small>Highest Match</small>
-                        <strong>{analytics.highestScore}%</strong>
-                      </div>
-                      <div>
-                        <small>First Suggested Field</small>
-                        <strong>{analytics.strongestField}</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rec-readiness-ring">
-                    <ResponsiveContainer width="100%" height={180}>
-                      <PieChart>
-                        <Pie
-                          data={[
-                            { name: "Ready", value: analytics.readiness },
-                            {
-                              name: "Remaining",
-                              value: 100 - analytics.readiness,
-                            },
-                          ]}
-                          innerRadius={62}
-                          outerRadius={82}
-                          paddingAngle={4}
-                          dataKey="value"
-                        >
-                          <Cell fill="#ffffff" />
-                          <Cell fill="rgba(255,255,255,0.2)" />
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-
-                    <div>
-                      <strong>{analytics.readiness}%</strong>
-                      <span>Readiness</span>
-                    </div>
-                  </div>
-                </motion.div>
-
-                <div className="rec-filter-chips">
-                  {filterOptions.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={activeFilter === option ? "active" : ""}
-                      onClick={() => setActiveFilter(option)}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="rec-card-list">
-                  {filteredRecommendations.length === 0 && (
-                    <div className="rec-inline-empty">
-                      No careers match the current search and filter settings.
-                    </div>
-                  )}
-
-                  {filteredRecommendations.map((item, index) => {
-                    const score = getScore(item);
-                    const title = getCareerTitle(item);
-                    const careerId = item.career_id || item?.career?.career_id;
-                    const isSaved = savedCareerIds.includes(careerId);
-                    const isSelected = selectedCareerId === careerId;
-                    const matchedSkills = asArray(item.matched_skills);
-                    const missingSkills = asArray(item.missing_skills);
-                    const matchedSubjects = asArray(item.matched_subjects);
-                    const missingSubjects = asArray(item.missing_subjects);
-
-                    return (
-                      <motion.article
-                        key={item.recommendation_id || careerId || title}
-                        className={`rec-career-card ${getBadgeClass(score)}`}
-                        initial={{ opacity: 0, y: 24 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.08 }}
-                        whileHover={{ y: -8 }}
-                      >
-                        <div className="rec-card-header">
-                          <div className="rec-title-area">
-                            <div className="rec-career-icon">
-                              {getIconForCareer(title)}
-                            </div>
-
-                            <div>
-                              <div className="rec-title-row">
-                                <h2>{title}</h2>
-                                <span className={`match-badge ${getBadgeClass(score)}`}>
-                                  {item.model_rank ? `Rank #${item.model_rank}` : getBadge(sortBy === "personalized" ? -1 : index, score)}
-                                </span>
-                              </div>
-
-                              <p>
-                                {item.overview ||
-                                  item.explanation ||
-                                  `${getCareerField(item)} career path matched with your profile.`}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="rec-score">
-                            <strong>{score}%</strong>
-                            <span>{item.model_rank || sortBy === "personalized" ? "Rule Match Score" : "Match Score"}</span>
-                          </div>
-                        </div>
-
-                        <div className="rec-meta-row">
-                          <span>{getCareerField(item)}</span>
-                          <span>{item.confidence_level || "High Confidence"}</span>
-                          <span>{item.eligibility_status || "Eligible"}</span>
-                          <span>{item.difficulty_level || "Medium Difficulty"}</span>
-                          {item.personalization_reason && <span>{personalizationLabels[item.personalization_reason]}</span>}
-                        </div>
-
-                        <div className="rec-skills-grid">
-                          <div>
-                            <h4>
-                              <FaCheckCircle />
-                              Matched Skills
-                            </h4>
-                            <div className="rec-chip-list matched">
-                              {(matchedSkills.length ? matchedSkills : ["Profile Match"])
-                                .slice(0, 5)
-                                .map((skill) => (
-                                  <span key={skill}>{skill}</span>
-                                ))}
-                            </div>
-                          </div>
-
-                          <div>
-                            <h4>
-                              <FaExclamationCircle />
-                              Missing Skills
-                            </h4>
-                            <div className="rec-chip-list missing">
-                              {(missingSkills.length ? missingSkills : ["No major gap"])
-                                .slice(0, 5)
-                                .map((skill) => (
-                                  <span key={skill}>{skill}</span>
-                                ))}
-                            </div>
-                          </div>
-                        </div>
-
-                        {(matchedSubjects.length > 0 || missingSubjects.length > 0) && (
-                          <div className="rec-subject-row">
-                            {matchedSubjects.slice(0, 3).map((subject) => (
-                              <span key={subject}>{subject}</span>
-                            ))}
-                            {missingSubjects.slice(0, 3).map((subject) => (
-                              <span key={subject} className="missing">
-                                {subject}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        {item.improvement_advice && (
-                          <p className="rec-advice">
-                            <FaBolt />
-                            {item.improvement_advice}
-                          </p>
-                        )}
-
-                        <div className="rec-feedback" role="group" aria-label={`Feedback for ${title}`}>
-                          <button
-                            type="button"
-                            aria-pressed={item.feedback === "helpful"}
-                            disabled={!careerId || !!savingId || changingRanking || generating}
-                            onClick={() => handleFeedback(careerId, item.feedback === "helpful" ? null : "helpful")}
-                          >
-                            Helpful
-                          </button>
-                          <button
-                            type="button"
-                            aria-pressed={item.feedback === "less_relevant"}
-                            disabled={!careerId || !!savingId || changingRanking || generating}
-                            onClick={() => handleFeedback(careerId, item.feedback === "less_relevant" ? null : "less_relevant")}
-                          >
-                            Less relevant
-                          </button>
-                        </div>
-
-                        <div className="rec-card-actions">
-                          <div>
-                            <Link to={`/career/${careerId}`} state={{ recommendation: item }}>
-                              View Details
-                            </Link>
-                            <Link
-                              to={`/roadmap?careerId=${careerId}`}
-                              state={{ careerId, careerTitle: title }}
-                            >
-                              View Roadmap
-                            </Link>
-                            <button
-                              type="button"
-                              className={isSelected ? "selected-career-btn" : "choose-career-btn"}
-                              onClick={() => handleChooseCareer(careerId)}
-                              disabled={!!savingId || changingRanking || generating || isSelected}
-                            >
-                              {isSelected ? "Selected Career" : "Choose Career"}
-                            </button>
-                          </div>
-
-                          <div>
-                            <button
-                              type="button"
-                              className={isSaved ? "saved" : ""}
-                              onClick={() => handleBookmark(careerId, isSaved)}
-                              disabled={!!savingId || changingRanking || generating}
-                              aria-label={isSaved ? `Remove ${title} from saved careers` : `Save ${title}`}
-                              title={isSaved ? "Remove Saved Career" : "Save Career"}
-                            >
-                              {isSaved ? <FaBookmark /> : <FaRegBookmark />}
-                            </button>
-
-                            <Link
-                              to="/chatbot"
-                              className="ask-ai-btn"
-                              state={{ careerId, careerTitle: title }}
-                            >
-                              <FaRobot />
-                              Ask AI
-                            </Link>
-                          </div>
-                        </div>
-                      </motion.article>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <aside className="rec-analytics">
-                <motion.div
-                  className="rec-analytics-card"
-                  initial={{ opacity: 0, x: 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                >
-                  <h3>
-                    <FaChartBar />
-                    Match Score Comparison
-                  </h3>
-
-                  <ResponsiveContainer width="100%" height={240}>
-                    <BarChart data={analytics.chartData} layout="vertical">
-                      <XAxis type="number" domain={[0, 100]} hide />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={110}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip />
-                      <Bar dataKey="score" fill="#0b67c2" radius={[0, 10, 10, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </motion.div>
-
-                <motion.div
-                  className="rec-analytics-card"
-                  initial={{ opacity: 0, x: 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.1 }}
-                >
-                  <h3>
-                    <FaChartPie />
-                    Career Field Affinity
-                  </h3>
-
-                  <ResponsiveContainer width="100%" height={220}>
-                    <PieChart>
-                      <Pie
-                        data={analytics.fieldData}
-                        innerRadius={58}
-                        outerRadius={84}
-                        paddingAngle={4}
-                        dataKey="value"
-                      >
-                        {analytics.fieldData.map((item) => (
-                          <Cell key={item.name} fill={item.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-
-                  <div className="field-legend">
-                    {analytics.fieldData.map((item) => (
-                      <div key={item.name}>
-                        <span style={{ background: item.color }}></span>
-                        <small>{item.name}</small>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  className="rec-next-card"
-                  initial={{ opacity: 0, x: 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.2 }}
-                >
-                  <h3>
-                    <FaBolt />
-                    Next Step Recommendation
-                  </h3>
-
-                  <p>
-                    For your first recommendation, focus on{" "}
-                    <strong>
-                      {asArray(analytics.topCareer?.missing_skills)[0] ||
-                        "your missing skill gaps"}
-                    </strong>{" "}
-                    to improve your readiness and career eligibility.
-                  </p>
-
-                  <Link to={analytics.topCareerId ? `/resources?careerId=${encodeURIComponent(analytics.topCareerId)}` : "/resources"}>
-                    Start Bridging Gap
-                  </Link>
-                </motion.div>
-              </aside>
-            </div>
-          )}
         </section>
-      </main>
 
-    </div>
+        {recommendations.length === 0 ? (
+          <div className="cc-empty">
+            <h2>{matchState === "catalog_empty" ? "Career catalog empty" : "No career matches yet"}</h2>
+            <p>{matchState === "catalog_empty" ? "Career matches become available when careers are published."
+              : matchState === "profile_required" ? "Save a student profile to calculate career matches."
+                : "Calculate matches using your saved academic details, interests and skills."}</p>
+            {matchState !== "catalog_empty" && <Link className="cc-btn secondary" to="/profile-setup">Open profile setup</Link>}
+          </div>
+        ) : <>
+          <div className="cc-card rec-summary">
+            <div><small>{ranking.rankingSource === "trained" ? "Trained rank 1" : ranking.rankingSource === "personalized" ? "First in personalized order" : "Top recommended career"}</small><strong>{titleOf(top)}</strong><span>{matchScoreLabel(top)} match score</span></div>
+            <div><small>Highest match score</small><strong>{scoreOrder.length ? matchScoreLabel(scoreOrder[0]) : "Unavailable"}</strong>{scoreOrder.length > 0 && <span>{titleOf(scoreOrder[0])}</span>}</div>
+            <div><small>Careers in this list</small><strong>{recommendations.length}</strong><span>{fields.length} career fields</span></div>
+          </div>
+          <div className="cc-grid two rec-analysis" aria-label="Recommendation insights">
+            <section className="cc-card">
+              <h3>Highest profile match scores</h3>
+              {scoreOrder.length ? <ul className="rec-score-list">
+                {scoreOrder.slice(0, 5).map((career) => <li key={careerIdOf(career)}>
+                  <div><Link to={`/career/${careerIdOf(career)}`}>{titleOf(career)}</Link><strong>{matchScoreLabel(career)}</strong></div>
+                  <meter min="0" max="100" value={matchScoreOf(career)} aria-label={`${titleOf(career)} match score`} />
+                </li>)}
+              </ul> : <p>Match scores are unavailable.</p>}
+            </section>
+            <section className="cc-card">
+              <h3>Career fields in these matches</h3>
+              <ul className="rec-field-counts">
+                {fields.map((value) => <li key={value}><span>{value}</span><strong>{fieldCounts.get(value)}</strong></li>)}
+              </ul>
+              {top?.improvement_advice && <>
+                <h3>Next step for {titleOf(top)}</h3>
+                <p>{top.improvement_advice}</p>
+                <Link to={`/resources?careerId=${careerIdOf(top)}`}>Explore learning resources</Link>
+              </>}
+            </section>
+          </div>
+          <div className="cc-card rec-filters">
+            <label>Search matches<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Career, field or skill" /></label>
+            <label>Field<select value={field} onChange={(event) => setField(event.target.value)}>
+              <option value="">All fields</option>{fields.map((value) => <option key={value}>{value}</option>)}
+            </select></label>
+            <label>Order<select value={sort} disabled={Boolean(busy)} onChange={(event) => changeSort(event.target.value)}>
+              <option value="recommended">Recommended order</option><option value="personalized">Personalized order</option>
+              {ranking.modelRankingAvailable && <option value="model">Preview trained ranking</option>}
+              <option value="match_score">Match score</option><option value="field">Field</option><option value="difficulty">Difficulty</option>
+            </select></label>
+            <label className="rec-check"><input type="checkbox" checked={highMatch} onChange={(event) => setHighMatch(event.target.checked)} /> Scores 80% and up</label>
+          </div>
+          {sort === "personalized" && <p>Personalized order uses your saved careers and feedback. The match scores stay based on your profile.</p>}
+          {sort === "model" && <p>Trained rank changes the order. The displayed match score still comes from the profile-based calculation.</p>}
+          <p className="rec-result-count" role="status">{filtered.length} of {recommendations.length} careers shown</p>
+          {filtered.length === 0 && <div className="cc-empty"><h3>No matching careers</h3><button className="cc-btn secondary" type="button" onClick={() => { setQuery(""); setField(""); setHighMatch(false); }}>Clear filters</button></div>}
+          <div className="rec-cards">
+            {filtered.map((career) => {
+              const id = careerIdOf(career);
+              const title = titleOf(career);
+              const isSaved = saved.includes(id);
+              const active = id === activeId;
+              return <article className="cc-card rec-career" key={id}>
+                <header>
+                  <div><span className="rec-field">{fieldOf(career)}</span><h3><Link to={`/career/${id}`}>{title}</Link></h3></div>
+                  <div className="rec-score"><strong>{matchScoreLabel(career)}</strong><small>Match score</small></div>
+                </header>
+                <div className="cc-chip-list">
+                  {career.confidence_level && <span>{career.confidence_level}</span>}
+                  <span>{eligibilityLabel(career)}</span>
+                  {career.difficulty_level && <span>{career.difficulty_level}</span>}
+                  {career.model_rank && <span>Trained rank {career.model_rank}</span>}
+                  {career.personalization_reason && <span>{personalizationLabels[career.personalization_reason]}</span>}
+                  {active && <span>Active career</span>}
+                </div>
+                {career.overview && <p>{career.overview}</p>}
+                <details>
+                  <summary>Match evidence and next steps</summary>
+                  {career.explanation && <p>{career.explanation}</p>}
+                  <div className="rec-evidence">
+                    <Evidence title="Matched skills" values={career.matched_skills} empty="No matching skills recorded." />
+                    <Evidence title="Required skills not matched" values={career.missing_skills} empty={careerLabels(career.required_skills).length ? "No unmatched skills recorded." : "Requirements unavailable."} />
+                    <Evidence title="Matched interests" values={career.matched_interests} empty="No matching interests recorded." />
+                    <Evidence title="Matched subjects" values={career.matched_subjects} empty="No matching subjects recorded." />
+                    <Evidence title="Required subjects not matched" values={career.missing_subjects} empty={careerLabels(career.required_subjects).length ? "No unmatched subjects recorded." : "Requirements unavailable."} />
+                  </div>
+                  {career.required_education && <p><strong>Academic requirement</strong> {career.required_education}</p>}
+                  {career.improvement_advice && <p><strong>Suggested next step</strong> {career.improvement_advice}</p>}
+                </details>
+                <div className="cc-actions">
+                  <Link className="cc-btn" to={`/career/${id}`}>View details</Link>
+                  <Link className="cc-btn secondary" to={compareCareersPath(id)}>Compare</Link>
+                  <Link className="cc-btn secondary" to={`/roadmap?careerId=${id}`}>Roadmap</Link>
+                  <Link className="cc-btn secondary" to="/chatbot" state={{ careerId: id, careerTitle: title }}>Ask AI</Link>
+                  <button className="cc-btn secondary" type="button" disabled={Boolean(busy) || active} onClick={() => choose(id)}>{active ? "Active career" : "Choose career"}</button>
+                  <button className="cc-btn secondary" type="button" aria-label={isSaved ? `Remove ${title} from shortlist` : `Save ${title}`} disabled={Boolean(busy)} onClick={() => bookmark(id, isSaved)}>{isSaved ? <FaBookmark aria-hidden="true" /> : <FaRegBookmark aria-hidden="true" />}{isSaved ? "Saved" : "Save"}</button>
+                </div>
+                <div className="rec-feedback" role="group" aria-label={`Feedback for ${title}`}>
+                  {["helpful", "less_relevant"].map((value) => <button key={value} disabled={Boolean(busy)} aria-pressed={career.feedback === value} onClick={() => rate(id, career.feedback === value ? null : value)} type="button">{value === "helpful" ? "Helpful" : "Less relevant"}</button>)}
+                </div>
+              </article>;
+            })}
+          </div>
+        </>}
+      </>}
+    </StudentLayout>
   );
 }
-
-export default Recommendations;

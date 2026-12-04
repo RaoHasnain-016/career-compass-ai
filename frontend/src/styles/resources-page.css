@@ -50,8 +50,8 @@
 }
 
 .resource-focus {
-  border-color: #c7def5;
-  background: #eef6ff;
+  border-color: color-mix(in srgb, var(--student-primary) 22%, white);
+  background: color-mix(in srgb, var(--student-primary) 5%, white);
 }
 
 .resource-focus h2 {
@@ -97,7 +97,7 @@
 
 .resource-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(160px, 1.6fr) repeat(3, minmax(110px, 1fr));
   gap: 8px;
 }
 
@@ -177,7 +177,7 @@
 
 .resource-result-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   align-items: start;
   min-width: 0;
@@ -191,30 +191,11 @@
 }
 
 .resource-result-card:hover {
-  border-color: #93b9df;
+  border-color: color-mix(in srgb, var(--student-primary) 40%, white);
 }
 
-.resource-thumb {
-  position: relative;
-  display: grid;
-  grid-column: 1 / -1;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  min-width: 0;
-  max-height: 190px;
-  overflow: hidden;
+.resource-result-card .learning-artwork {
   border-radius: 8px;
-  background: #eaf4ff;
-  color: var(--student-primary);
-  font-size: 1.65rem;
-}
-
-.resource-thumb img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .resource-card-body h3 {
@@ -232,7 +213,7 @@
   display: flex;
   align-items: baseline;
   gap: 7px;
-  color: #165895;
+  color: var(--student-primary);
   font-weight: 700;
 }
 
@@ -257,10 +238,28 @@
   font-weight: 700;
 }
 
-.resource-card-external {
-  margin-top: 4px;
-  color: #64748b;
-  font-size: .78rem;
+.resource-card-body .resource-card-description {
+  margin-top: .5rem;
+  color: var(--student-muted);
+  line-height: 1.5;
+}
+
+.resource-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  border-top: 1px solid var(--student-border);
+  padding-top: .6rem;
+}
+
+.resource-card-actions a {
+  color: var(--student-primary);
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.resource-card-actions svg {
+  font-size: .72rem;
 }
 
 .resource-topic-list ul {

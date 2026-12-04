@@ -89,6 +89,37 @@ class ProfileAnalysisTests(unittest.TestCase):
         self.assertIn("subject groups", reply)
         self.assertNotIn("nan%", reply)
 
+    def test_named_explanation_mentions_only_the_requested_saved_match(self):
+        self.data["focused_matches"] = [{
+            "title": "Medical Laboratory Technician", "match_score": 71.45,
+            "matched_interests": ["Laboratory work"], "matched_subjects": ["Biology"],
+        }]
+        question = "Why is Medical Laboratory Technician recommended for me?"
+        reply = self.ask(question)
+        self.assertIn("71.45%", reply)
+        self.assertIn("Laboratory work", reply)
+        self.assertIn("Biology", reply)
+        self.assertNotIn("Data Analyst", reply)
+
+    def test_missing_named_career_cannot_borrow_a_different_score(self):
+        reply = self.ask("Why is Senior Data Analyst recommended for me?")
+        self.assertIn("I don't have a scored match for Senior Data Analyst", reply)
+        self.assertNotIn("86.5%", reply)
+
+    def test_selected_path_is_distinct_from_top_saved_match(self):
+        self.data["selected_career"] = {"title": "Web Developer"}
+        chosen = self.ask("Why was this career recommended to me?")
+        top = self.ask("Why is my top recommendation a good fit?")
+        self.assertIn("Web Developer has a profile match of 74%", chosen)
+        self.assertIn("Data Analyst has a profile match of 86.5%", top)
+
+    def test_practical_prompts_use_the_saved_roadmap(self):
+        self.assertIn("Data Cleaning", self.ask("What should I improve first?"))
+        self.assertIn("Data Cleaning", self.ask("How can I improve my career readiness?"))
+        plan = self.ask("Help me build a career development plan.")
+        self.assertIn("1. Clean a dataset", plan)
+        self.assertIn("first stage", plan)
+
 
 if __name__ == "__main__":
     unittest.main()

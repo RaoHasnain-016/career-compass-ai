@@ -1,5 +1,7 @@
+import asyncio
+import logging
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -7,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy import text
 
-from app.database import Base, engine
+from app.database import Base, SessionLocal, engine
 
 # Import models so SQLAlchemy can register all tables
 from app.models import (
@@ -23,6 +25,9 @@ from app.models import (
     VideoResource,
     StudentUpdate,
     StudentUpdateRead,
+    LearningCourse,
+    LearningPlan,
+    LearningState,
 )
 
 from app.routes import (
@@ -37,7 +42,27 @@ from app.routes import (
     saved_career_routes,
     admin_routes,
     student_update_routes,
+    learning_routes,
 )
+from app.services.learning_service import purge_expired_provider_metadata, seed_learning_catalog
+
+logger = logging.getLogger(__name__)
+
+
+def maintain_learning_catalog(*, initialize=False):
+    with SessionLocal() as db:
+        if initialize:
+            seed_learning_catalog(db)
+        purge_expired_provider_metadata(db)
+
+
+async def learning_maintenance():
+    while True:
+        await asyncio.sleep(12 * 60 * 60)
+        try:
+            await asyncio.to_thread(maintain_learning_catalog)
+        except Exception:
+            logger.exception("Learning catalog maintenance failed")
 
 
 @asynccontextmanager
@@ -49,7 +74,17 @@ async def lifespan(app: FastAPI):
     # Vercel uses the separately migrated schema on every cold start.
     if os.getenv("VERCEL") != "1":
         apply_startup_schema_patches()
-    yield
+        maintain_learning_catalog(initialize=True)
+        task = asyncio.create_task(learning_maintenance())
+    else:
+        task = None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(
@@ -95,6 +130,19 @@ def apply_startup_schema_patches():
         StudentUpdate.__table__.create(connection, checkfirst=True)
         StudentUpdateRead.__table__.create(connection, checkfirst=True)
         RecommendationFeedback.__table__.create(connection, checkfirst=True)
+        LearningCourse.__table__.create(connection, checkfirst=True)
+        LearningState.__table__.create(connection, checkfirst=True)
+        LearningPlan.__table__.create(connection, checkfirst=True)
+        connection.execute(text(
+            "ALTER TABLE learning_student_state "
+            "ADD COLUMN IF NOT EXISTS activity_days JSON NOT NULL DEFAULT '[]', "
+            "ADD COLUMN IF NOT EXISTS first_completed_at TIMESTAMPTZ, "
+            "ADD COLUMN IF NOT EXISTS first_check_passed_at TIMESTAMPTZ, "
+            "ADD COLUMN IF NOT EXISTS studio JSON NOT NULL DEFAULT '{}'"
+        ))
+        connection.execute(text("ALTER TABLE learning_courses ENABLE ROW LEVEL SECURITY"))
+        connection.execute(text("ALTER TABLE learning_student_state ENABLE ROW LEVEL SECURITY"))
+        connection.execute(text("ALTER TABLE learning_student_plans ENABLE ROW LEVEL SECURITY"))
 
 
 # CORS setup for React/Vite frontend
@@ -159,6 +207,7 @@ app.include_router(chatbot_routes.router)
 app.include_router(saved_career_routes.router)
 app.include_router(admin_routes.router)
 app.include_router(student_update_routes.router)
+app.include_router(learning_routes.router)
 
 
 # In production, serve the React build from this same FastAPI origin. This

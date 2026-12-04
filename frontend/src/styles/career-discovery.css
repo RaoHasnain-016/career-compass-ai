@@ -1,8 +1,8 @@
 .discovery-page {
-  --discovery-ink: #10213a;
-  --discovery-muted: #4b5d73;
-  --discovery-blue: #0759a7;
-  --discovery-border: #dce6f0;
+  --discovery-ink: var(--student-text);
+  --discovery-muted: var(--student-muted);
+  --discovery-blue: var(--student-primary);
+  --discovery-border: var(--student-border);
   color: var(--discovery-ink);
 }
 
@@ -17,9 +17,9 @@
   align-items: center;
   gap: clamp(16px, 3vw, 32px);
   padding: clamp(20px, 4vw, 46px);
-  border-radius: 22px;
-  color: #fff;
-  background: radial-gradient(ellipse at 95% 0%, #12698d, transparent 68%), linear-gradient(120deg, #10294e, #124e83);
+  border: 1px solid var(--student-border);
+  border-radius: 16px;
+  background: var(--student-card);
 }
 
 .discovery-intro h1 {
@@ -32,7 +32,7 @@
 .discovery-intro p {
   max-width: 50ch;
   margin: 13px 0 20px;
-  color: #e2edf9;
+  color: var(--student-muted);
   font-size: .98rem;
   line-height: 1.65;
 }
@@ -56,6 +56,7 @@
   font-size: .875rem;
   font-weight: 750;
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -65,14 +66,14 @@
 }
 
 .discovery-action.primary {
-  background: #fff;
-  color: #104a82;
+  background: var(--student-primary);
+  color: #fff;
 }
 
 .discovery-action.secondary {
-  border-color: rgba(255, 255, 255, .45);
-  background: rgba(255, 255, 255, .09);
-  color: #fff;
+  border-color: var(--student-border);
+  background: var(--student-card);
+  color: var(--student-text);
 }
 
 .discovery-action.neutral {
@@ -81,20 +82,20 @@
   color: var(--discovery-blue);
 }
 
-.discovery-action.primary:hover:not(:disabled),
-.discovery-action.neutral:hover:not(:disabled) {
-  background: #e8f4ff;
+.discovery-action.primary:hover:not(:disabled) {
+  filter: brightness(.92);
 }
 
-.discovery-action.secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, .19);
+.discovery-action.secondary:hover:not(:disabled),
+.discovery-action.neutral:hover:not(:disabled) {
+  background: var(--student-bg);
 }
 
 .discovery-profile {
   padding: 14px 17px 8px;
-  border: 1px solid rgba(255, 255, 255, .36);
+  border: 1px solid var(--student-border);
   border-radius: 14px;
-  background: rgba(13, 36, 66, .32);
+  background: var(--student-bg);
 }
 
 .discovery-profile h2 {
@@ -116,7 +117,7 @@
 }
 
 .discovery-profile dt {
-  color: #d5e6fb;
+  color: var(--student-muted);
 }
 
 .discovery-profile dd {
@@ -125,6 +126,7 @@
   overflow-wrap: anywhere;
 }
 
+.discovery-profile a,
 .discovery-profile a,
 .discovery-study-link,
 .discovery-note a {

@@ -1,0 +1,21 @@
+.floating-chatbot-wrapper {
+  position: fixed;
+  z-index: 35;
+  right: max(15px, env(safe-area-inset-right));
+  bottom: max(15px, env(safe-area-inset-bottom));
+}
+
+.floating-chatbot-btn {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--student-primary, #7057e8);
+  color: #fff;
+  box-shadow: 0 5px 17px rgb(61 46 132 / 22%);
+  font-size: 1.08rem;
+}
+
+.floating-chatbot-btn:hover { background: var(--student-primary-hover, #5b43ca); }
+.floating-chatbot-btn:focus-visible { outline: 2px solid var(--student-primary-hover, #5b43ca); outline-offset: 3px; }

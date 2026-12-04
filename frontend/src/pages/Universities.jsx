@@ -6,12 +6,13 @@ import StudentUpdateLink from "../components/StudentUpdateLink";
 import StudentLayout from "../layouts/StudentLayout";
 import { getUniversitySuggestions } from "../services/studentUpdatesService";
 import "../styles/student-updates.css";
+import "../styles/study-options.css";
 
 const verificationLabels = {
-  live: "Source checked",
-  verified: "Source checked",
-  cached: "Previous check",
-  stale: "Previous check",
+  live: "Official link reached",
+  verified: "Official link reached",
+  cached: "Recent link check",
+  stale: "Earlier link check",
   unavailable: "Source check unavailable",
   unchecked: "Source not yet checked",
 };
@@ -71,6 +72,9 @@ export default function Universities() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [country, setCountry] = useState("");
+  const [level, setLevel] = useState("");
   const activeRequest = useRef(null);
 
   const refresh = useCallback(async () => {
@@ -102,6 +106,15 @@ export default function Universities() {
     data.domestic.length > 0 || data.international.length > 0 ||
     !["school", "exploring"].includes(data.stage)
   );
+  const options = [...(data?.domestic || []), ...(data?.international || [])];
+  const countries = [...new Set(options.map((option) => option.country).filter(Boolean))].sort();
+  const levels = [...new Set(options.map((option) => option.level).filter(Boolean))].sort();
+  const search = query.trim().toLowerCase();
+  const filtersActive = Boolean(search || country || level);
+  const matches = (option) => (!country || option.country === country) && (!level || option.level === level)
+    && [option.institution, option.title, option.country, option.level].filter(Boolean).join(" ").toLowerCase().includes(search);
+  const domestic = data?.domestic.filter(matches) || [];
+  const international = data?.international.filter(matches) || [];
 
   return (
     <StudentLayout className="student-updates-page">
@@ -130,23 +143,48 @@ export default function Universities() {
             {textLines(data.pathway).map((line, index) => <p className="study-pathway" key={index}>{line}</p>)}
             {data.profile_field && <p>Field: {fieldLabels[data.profile_field] || data.profile_field.replace(/^./, (letter) => letter.toUpperCase())}{data.profile_country && ` · Education system: ${data.profile_country}`}</p>}
             {textLines(data.guidance).map((line, index) => <p key={index}>{line}</p>)}
-            {checkedAt && <p className="student-update-source">Sources checked <time dateTime={data.checked_at}>{checkedAt}</time></p>}
+            {checkedAt && <p className="student-update-source">Latest official link check <time dateTime={data.checked_at}>{checkedAt}</time></p>}
+            <p>Review each official programme page for current entry requirements and eligibility.</p>
           </section>
+
+          {options.length > 0 && (
+            <section className="cc-card study-options-filters" aria-label="Find study options">
+              <label>
+                Search programmes
+                <input type="search" className="cc-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Programme or institution" />
+              </label>
+              <label>
+                Country
+                <select className="cc-select" value={country} onChange={(event) => setCountry(event.target.value)}>
+                  <option value="">All countries</option>
+                  {countries.map((label) => <option key={label}>{label}</option>)}
+                </select>
+              </label>
+              <label>
+                Study level
+                <select className="cc-select" value={level} onChange={(event) => setLevel(event.target.value)}>
+                  <option value="">All levels</option>
+                  {levels.map((label) => <option key={label}>{label}</option>)}
+                </select>
+              </label>
+              <p className="student-updates-status" role="status">{domestic.length + international.length} matching study options</p>
+            </section>
+          )}
 
           {showPrograms && (
             <div className="cc-grid two student-study-grid">
               <StudyOptionsSection
                 title="Study in your country"
                 icon={FaLandmark}
-                options={data.domestic}
-                emptyText="There are no matching local options in the current catalog. Check the official guides below for more paths."
+                options={domestic}
+                emptyText={filtersActive ? "No local options match these filters." : "There are no matching local options in the current catalog."}
                 headingId="domestic-study-heading"
               />
               <StudyOptionsSection
                 title="Study abroad"
                 icon={FaGlobe}
-                options={data.international}
-                emptyText="There are no matching international options in the current catalog."
+                options={international}
+                emptyText={filtersActive ? "No international options match these filters." : "There are no matching international options in the current catalog."}
                 headingId="international-study-heading"
               />
             </div>

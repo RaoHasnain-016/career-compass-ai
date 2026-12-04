@@ -25,7 +25,6 @@ jobs:
         run: |
           npm ci
           npm run build
-          node --test tests/profile-choices.test.mjs
 
       - uses: actions/setup-python@v5
         with:

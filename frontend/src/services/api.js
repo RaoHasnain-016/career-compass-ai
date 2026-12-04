@@ -166,6 +166,7 @@ export async function request(path, options = {}) {
 
       return await parseResponse(response);
     } catch (error) {
+      if (config.signal?.aborted) throw error;
       if (!shouldTryNextBaseUrl(error, baseUrl)) {
         throw error;
       }

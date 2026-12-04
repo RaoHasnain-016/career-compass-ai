@@ -11,7 +11,6 @@ import {
   FaGraduationCap,
   FaLightbulb,
   FaPlus,
-  FaRobot,
   FaSave,
   FaSearch,
   FaTools,
@@ -20,10 +19,10 @@ import {
   getStudentProfile,
   saveStudentProfile,
 } from "../services/profileService";
+import { auth } from "../firebase/firebase";
+import { clearProfileDraft, isStudentProfileMissing, profileItems as safeArray, readProfileDraft, readProfilePreferences, scoreMaximum, validAcademicScore, writeProfileDraft } from "../services/profileDetails.js";
 import { assessmentFor, countryOptions, educationOptionsFor, profileChoicesFor, subjectsFor } from "../data/educationCatalog";
 import "../styles/profile-setup.css";
-
-const DRAFT_KEY = "careerCompassProfileDraft";
 
 const learningOptions = [
   "Video-based learning",
@@ -63,21 +62,6 @@ const initialForm = {
   career_direction: "",
   decision_context: "",
 };
-
-function safeArray(value) {
-  if (!value) return [];
-
-  if (Array.isArray(value)) return value;
-
-  if (typeof value === "string") {
-    return value
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }
-
-  return [];
-}
 
 function toggleValue(list, value) {
   if (list.includes(value)) {
@@ -124,95 +108,15 @@ function CustomProfileOption({ kind, onAdd }) {
   );
 }
 
-function parseStudyPreference(value = "") {
-  const parts = (value || "").split("|").map((item) => item.trim());
-
-  const parsed = {
-    study_preference: parts[0] || "",
-    weekly_study_hours: "",
-    preferred_language: "",
-    career_goal_timeline: "",
-    education_stream: "",
-    current_institution: "",
-    country: "",
-    academic_scale: "percentage",
-    career_direction: "",
-    decision_context: "",
-  };
-
-  parts.slice(1).forEach((part) => {
-    const lower = part.toLowerCase();
-
-    if (lower.startsWith("weekly study hours:")) {
-      parsed.weekly_study_hours = part.replace(/weekly study hours:/i, "").trim();
-    }
-
-    if (lower.startsWith("preferred language:")) {
-      parsed.preferred_language = part.replace(/preferred language:/i, "").trim();
-    }
-
-    if (lower.startsWith("career goal timeline:")) {
-      parsed.career_goal_timeline = part
-        .replace(/career goal timeline:/i, "")
-        .trim();
-    }
-
-    if (lower.startsWith("education stream:")) {
-      parsed.education_stream = part.replace(/education stream:/i, "").trim();
-    }
-
-    if (lower.startsWith("current institution:")) {
-      parsed.current_institution = part
-        .replace(/current institution:/i, "")
-        .trim();
-    }
-
-    if (lower.startsWith("country:")) {
-      parsed.country = part.replace(/country:/i, "").trim();
-    }
-
-    if (lower.startsWith("academic scale:")) {
-      parsed.academic_scale = part.replace(/academic scale:/i, "").trim();
-    }
-
-    if (lower.startsWith("career direction:")) {
-      parsed.career_direction = part.replace(/career direction:/i, "").trim();
-    }
-
-    if (lower.startsWith("decision context:")) {
-      parsed.decision_context = part.replace(/decision context:/i, "").trim();
-    }
-  });
-
-  return parsed;
-}
-
-function loadDraft() {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveDraft(form) {
-  localStorage.setItem(
-    DRAFT_KEY,
-    JSON.stringify({
-      ...form,
-      last_saved_at: new Date().toISOString(),
-    })
-  );
-}
-
 function validateProfileStep(form, targetStep) {
   if (targetStep === 1) {
     if (!form.age || !form.country || !form.academic_level || !form.class_degree || !form.marks_cgpa || !form.academic_scale || !form.career_direction) {
       return "Please complete age, country, academic level, class/degree, score, score scale, and career direction.";
     }
-    if (Number(form.age) < 10 || Number(form.age) > 80) return "Please enter a valid age.";
-    if (Number(form.marks_cgpa) <= 0) return "Please enter valid marks or CGPA.";
+    if (!Number.isInteger(Number(form.age)) || Number(form.age) < 10 || Number(form.age) > 80) return "Enter your age as a whole number from 10 to 80.";
+    if (!validAcademicScore(form.marks_cgpa, form.academic_scale)) {
+      return `Enter an academic score greater than 0 and at most ${scoreMaximum[form.academic_scale] || "the selected maximum"}.`;
+    }
   }
   if (targetStep === 2 && form.favorite_subjects.length === 0) return "Please select at least one favorite subject.";
   if (targetStep === 3 && form.interests.length === 0) return "Please select at least one interest.";
@@ -220,6 +124,8 @@ function validateProfileStep(form, targetStep) {
   if (targetStep === 5) {
     if (!form.study_preference) return "Please select your learning preference.";
     if (!form.weekly_study_hours) return "Please enter weekly available study hours.";
+    const hours = Number(form.weekly_study_hours);
+    if (!Number.isFinite(hours) || hours < 0 || hours > 168) return "Enter weekly study hours from 0 to 168.";
     if (!form.preferred_language) return "Please select preferred learning language.";
     if (!form.career_goal_timeline) return "Please select your career goal timeline.";
     if (!form.decision_context) return "Please select the decision you need help with.";
@@ -231,15 +137,21 @@ function ProfileSetup() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedPanel = searchParams.get("step");
+  const editingProfile = searchParams.get("from") === "profile";
+  const uid = auth.currentUser?.uid;
 
   const [step, setStep] = useState(1);
   const stepNavigation = useRef(null);
+  const savedForm = useRef(initialForm);
+  const savedProfile = useRef(false);
   const [highestStep, setHighestStep] = useState(1);
   const [form, setForm] = useState(initialForm);
   const [skillSearch, setSkillSearch] = useState("");
   const [loadingProfile, setLoadingProfile] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [autoSaving, setAutoSaving] = useState(false);
+  const [draftStatus, setDraftStatus] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -295,26 +207,44 @@ function ProfileSetup() {
   const profileContext = [form.academic_level, form.education_stream, form.career_direction].filter(Boolean).join(" · ");
 
   useEffect(() => {
+    let active = true;
+    const panelSteps = { academic: 1, subjects: 2, interests: 3, skills: 4, learning: 5, review: 6 };
+
     function openProfile(prefill, highest = 1) {
-      const requestedStep = requestedPanel === "interests" ? 3 : requestedPanel === "skills" ? 4 : 1;
-      let readyStep = 1;
-      while (readyStep < requestedStep && !validateProfileStep(prefill, readyStep)) readyStep += 1;
-      setForm(prefill);
+      const requestedStep = Object.hasOwn(panelSteps, requestedPanel) ? panelSteps[requestedPanel] : 1;
+      const draft = readProfileDraft(uid);
+      const values = draft ? {
+        ...prefill,
+        ...draft,
+        favorite_subjects: safeArray(draft.favorite_subjects),
+        weak_subjects: safeArray(draft.weak_subjects),
+        interests: safeArray(draft.interests),
+        skills: safeArray(draft.skills),
+      } : prefill;
+      let readyStep = highest === 6 ? requestedStep : 1;
+      while (readyStep < requestedStep && !validateProfileStep(values, readyStep)) readyStep += 1;
+      savedForm.current = prefill;
+      savedProfile.current = highest === 6;
+      setDraftLoaded(Boolean(draft));
+      setDraftStatus(draft ? "Draft saved on this device" : "");
+      setForm(values);
       setStep(readyStep);
       setHighestStep(Math.max(highest, readyStep));
     }
 
     async function loadProfile() {
+      setLoadingProfile(true);
+      setLoadError("");
       try {
-        setLoadingProfile(true);
-
         const profile = await getStudentProfile();
-        const parsedPreference = parseStudyPreference(profile?.study_preference);
+        if (!active) return;
+        const parsedPreference = readProfilePreferences(profile?.study_preference);
 
         openProfile({
           ...initialForm,
+          ...parsedPreference,
           age: profile?.age || "",
-          country: profile?.country || parsedPreference.country,
+          country: profile?.country || parsedPreference.country || "",
           academic_level: profile?.academic_level || "",
           class_degree: profile?.class_degree || "",
           marks_cgpa: profile?.marks_cgpa || "",
@@ -323,51 +253,33 @@ function ProfileSetup() {
           weak_subjects: safeArray(profile?.weak_subjects),
           interests: safeArray(profile?.interests),
           skills: safeArray(profile?.skills),
-          study_preference: parsedPreference.study_preference,
-          weekly_study_hours: parsedPreference.weekly_study_hours,
-          preferred_language: parsedPreference.preferred_language,
-          career_goal_timeline: parsedPreference.career_goal_timeline,
-          education_stream: parsedPreference.education_stream,
-          current_institution: parsedPreference.current_institution,
-          career_direction: parsedPreference.career_direction,
-          decision_context: parsedPreference.decision_context,
         }, 6);
-      } catch {
-        const draft = loadDraft();
-
-        if (draft) {
-          openProfile({
-            ...initialForm,
-            ...draft,
-            favorite_subjects: safeArray(draft.favorite_subjects),
-            weak_subjects: safeArray(draft.weak_subjects),
-            interests: safeArray(draft.interests),
-            skills: safeArray(draft.skills),
-          });
-          setDraftLoaded(true);
+      } catch (error) {
+        if (!active) return;
+        if (isStudentProfileMissing(error)) {
+          openProfile(initialForm);
+        } else {
+          setLoadError("Your profile could not be loaded. Try again to continue editing.");
         }
       } finally {
-        setLoadingProfile(false);
+        if (active) setLoadingProfile(false);
       }
     }
 
     loadProfile();
-  }, [requestedPanel]);
+    return () => { active = false; };
+  }, [requestedPanel, uid, loadAttempt]);
 
   useEffect(() => {
-    if (loadingProfile) return;
-
+    if (loadingProfile || loadError || saving || form === savedForm.current) return;
     const timer = setTimeout(() => {
-      setAutoSaving(true);
-      saveDraft(form);
-
-      setTimeout(() => {
-        setAutoSaving(false);
-      }, 550);
+      const stored = writeProfileDraft(uid, form);
+      setDraftStatus(stored ? "Draft saved on this device" : "Device draft unavailable");
+      if (stored) setDraftLoaded(true);
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [form, loadingProfile]);
+  }, [form, loadingProfile, loadError, saving, uid]);
 
   const currentStep = steps.find((item) => item.id === step);
 
@@ -441,9 +353,12 @@ function ProfileSetup() {
       return;
     }
 
-    saveDraft(form);
+    if (form !== savedForm.current && writeProfileDraft(uid, form)) {
+      setDraftLoaded(true);
+      setDraftStatus("Draft saved on this device");
+    }
     setError("");
-    setSuccess("Step saved successfully.");
+    setSuccess("");
 
     const nextStep = Math.min(step + 1, 6);
     setStep(nextStep);
@@ -526,7 +441,11 @@ function ProfileSetup() {
 
       await saveStudentProfile(payload);
 
-      localStorage.removeItem(DRAFT_KEY);
+      clearProfileDraft(uid);
+      savedForm.current = form;
+      savedProfile.current = true;
+      setDraftLoaded(false);
+      setDraftStatus("");
       setSuccess("Profile saved successfully.");
 
       return true;
@@ -541,22 +460,23 @@ function ProfileSetup() {
 
   const handleFindMatches = async () => {
     if (await handleSaveProfile()) {
-      navigate("/recommendations", { replace: true });
+      navigate(editingProfile ? "/profile?saved=1" : "/recommendations", { replace: true });
     }
   };
 
   const handleSkip = () => {
-    saveDraft(form);
+    if (form !== savedForm.current) writeProfileDraft(uid, form);
     navigate("/dashboard");
   };
 
   const handleClearDraft = () => {
-    localStorage.removeItem(DRAFT_KEY);
-    setForm(initialForm);
+    clearProfileDraft(uid);
+    setForm(savedForm.current);
     setStep(1);
-    setHighestStep(1);
+    setHighestStep(savedProfile.current ? 6 : 1);
     setDraftLoaded(false);
-    setSuccess("Draft cleared successfully.");
+    setDraftStatus("");
+    setSuccess("Device draft discarded.");
     setError("");
   };
 
@@ -576,9 +496,19 @@ function ProfileSetup() {
 
   if (loadingProfile) {
     return (
-      <div className="profile-setup-loading">
+      <div className="profile-setup-loading" role="status">
         <div className="profile-loader"></div>
-        <p>Preparing your AI profile setup...</p>
+        <p>Loading your profile…</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="profile-setup-loading">
+        <p role="alert">{loadError}</p>
+        <button className="primary-action" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Try again</button>
+        <Link to="/dashboard">Back to dashboard</Link>
       </div>
     );
   }
@@ -599,13 +529,14 @@ function ProfileSetup() {
         <nav className="setup-steps" aria-label="Profile setup steps" ref={stepNavigation}>
           {steps.map((item) => {
             const isActive = item.id === step;
-            const isDone = item.id < step || highestStep > item.id;
+              const isDone = item.id < 6 && !validateProfileStep(form, item.id);
             const isLocked = item.id > highestStep;
 
             return (
               <button
                 type="button"
                 key={item.id}
+                disabled={saving}
                 aria-current={isActive ? "step" : undefined}
                 className={[
                   "setup-step",
@@ -622,53 +553,29 @@ function ProfileSetup() {
           })}
         </nav>
 
-        <div className="setup-ai-prompt">
-          <div>
-            <FaRobot />
-            <strong>AI Prompt</strong>
-          </div>
-          <p>
-            Complete your profile to unlock accurate recommendations tailored to
-            your unique academic DNA.
-          </p>
-        </div>
       </aside>
 
       <main className="profile-setup-main">
         <header className="profile-setup-header">
           <div>
-            <span className="profile-ai-badge">
-              <FaRobot />
-              AI Personalization Engine
-            </span>
-            <h1>Build Your Career Profile</h1>
+            <h1>{editingProfile ? "Edit career profile" : "Build your career profile"}</h1>
             <p>
-              Tell us about your academics, interests, and skills so our AI can
-              recommend the best career paths for you.
+              Your subjects, interests, and skills help us suggest study and career pathways for your education stage.
             </p>
           </div>
 
           <div className="completion-box">
             <strong>{completion}% Completed</strong>
-            <div>
+            <div role="progressbar" aria-label="Profile setup completion" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100}>
               <span style={{ width: `${completion}%` }}></span>
             </div>
           </div>
         </header>
 
-        {draftLoaded && (
-          <motion.div
-            className="setup-alert success"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            Draft restored from your previous session.
-          </motion.div>
-        )}
-
         {(error || success) && (
           <motion.div
             className={error ? "setup-alert error" : "setup-alert success"}
+            role={error ? "alert" : "status"}
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
           >
@@ -690,27 +597,28 @@ function ProfileSetup() {
               </div>
             </div>
 
-            <div className="autosave-pill">
-              <FaSave />
-              {autoSaving ? "Auto-saving..." : "Draft saved"}
-            </div>
+            {draftStatus && <div className="autosave-pill" role="status"><FaSave aria-hidden="true" />{draftStatus}</div>}
           </div>
 
           <AnimatePresence mode="wait">
-            <motion.div
+            <motion.fieldset
               key={step}
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.25 }}
               className="setup-step-content"
+              disabled={saving}
             >
               {step === 1 && (
                 <div className="setup-grid">
                   <div className="setup-field">
-                    <label>Age</label>
+                    <label htmlFor="setup-age">Age</label>
                     <input
+                      id="setup-age"
                       type="number"
+                      min={10}
+                      max={80}
                       placeholder="e.g. 20"
                       value={form.age}
                       onChange={(e) => updateField("age", e.target.value)}
@@ -718,8 +626,9 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>Academic Level</label>
+                    <label htmlFor="setup-level">Academic level</label>
                     <select
+                      id="setup-level"
                       value={form.academic_level}
                       disabled={!form.country}
                       onChange={(e) => changeAcademicLevel(e.target.value)}
@@ -732,8 +641,9 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>Country / education system</label>
+                    <label htmlFor="setup-country">Country / education system</label>
                     <select
+                      id="setup-country"
                       value={form.country}
                       onChange={(e) =>
                         setForm((prev) => ({
@@ -757,9 +667,11 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>{form.academic_level ? `Current ${form.academic_level} class or programme` : "Class / Current Degree"}</label>
+                    <label htmlFor="setup-programme">{form.academic_level ? `Current ${form.academic_level} class or programme` : "Current class or degree"}</label>
                     <input
+                      id="setup-programme"
                       type="text"
+                      maxLength={100}
                       placeholder="e.g. BS Computer Science"
                       value={form.class_degree}
                       onChange={(e) =>
@@ -769,9 +681,14 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>Academic Score</label>
+                    <label htmlFor="setup-score">Academic score</label>
                     <input
+                      id="setup-score"
                       type="number"
+                      inputMode="decimal"
+                      min={0.01}
+                      max={scoreMaximum[form.academic_scale]}
+                      step={0.01}
                       placeholder={form.academic_scale === "GPA out of 4" ? "e.g. 3.5" : form.academic_scale === "GPA out of 5" ? "e.g. 4.2" : "e.g. 82"}
                       value={form.marks_cgpa}
                       onChange={(e) =>
@@ -781,8 +698,8 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>Score Scale</label>
-                    <select value={form.academic_scale} onChange={(e) => updateField("academic_scale", e.target.value)}>
+                    <label htmlFor="setup-scale">Score scale</label>
+                    <select id="setup-scale" value={form.academic_scale} onChange={(e) => updateField("academic_scale", e.target.value)}>
                       <option value="percentage">Percentage (out of 100)</option>
                       <option value="GPA out of 4">GPA out of 4</option>
                       <option value="GPA out of 5">GPA out of 5</option>
@@ -790,8 +707,9 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>Academic stream / pathway</label>
+                    <label htmlFor="setup-stream">Academic stream / pathway</label>
                     <select
+                      id="setup-stream"
                       value={form.education_stream}
                       onChange={(e) =>
                         updateField("education_stream", e.target.value)
@@ -805,8 +723,8 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>{stageAssessment.directionLabel}</label>
-                    <select value={form.career_direction} onChange={(e) => updateField("career_direction", e.target.value)}>
+                    <label htmlFor="setup-direction">{stageAssessment.directionLabel}</label>
+                    <select id="setup-direction" value={form.career_direction} onChange={(e) => updateField("career_direction", e.target.value)}>
                       <option value="">Select a direction</option>
                       {optionsWithSaved(stageAssessment.directionOptions, [form.career_direction]).map((option) => (
                         <option key={option} value={option}>{option}</option>
@@ -815,8 +733,9 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
-                    <label>Current Institution</label>
+                    <label htmlFor="setup-institution">Current institution</label>
                     <input
+                      id="setup-institution"
                       type="text"
                       placeholder="e.g. University / College name"
                       value={form.current_institution}
@@ -839,6 +758,7 @@ function ProfileSetup() {
                         <button
                           type="button"
                           key={`fav-${subject}`}
+                          aria-pressed={form.favorite_subjects.includes(subject)}
                           className={
                             form.favorite_subjects.includes(subject)
                               ? "chip selected"
@@ -863,6 +783,7 @@ function ProfileSetup() {
                         <button
                           type="button"
                           key={`weak-${subject}`}
+                          aria-pressed={form.weak_subjects.includes(subject)}
                           className={
                             form.weak_subjects.includes(subject)
                               ? "chip weak selected"
@@ -957,8 +878,8 @@ function ProfileSetup() {
 
                   <div className="setup-grid extra-preferences">
                     <div className="setup-field">
-                      <label>{stageAssessment.contextLabel}</label>
-                      <select value={form.decision_context} onChange={(e) => updateField("decision_context", e.target.value)}>
+                      <label htmlFor="setup-goal">{stageAssessment.contextLabel}</label>
+                      <select id="setup-goal" value={form.decision_context} onChange={(e) => updateField("decision_context", e.target.value)}>
                         <option value="">Select your current goal</option>
                         {optionsWithSaved(stageAssessment.contextOptions, [form.decision_context]).map((option) => (
                           <option key={option} value={option}>{option}</option>
@@ -976,6 +897,7 @@ function ProfileSetup() {
                       <motion.button
                         type="button"
                         key={option}
+                        aria-pressed={form.study_preference === option}
                         className={
                           form.study_preference === option
                             ? "learning-card selected"
@@ -992,9 +914,13 @@ function ProfileSetup() {
 
                   <div className="setup-grid extra-preferences">
                     <div className="setup-field">
-                      <label>Weekly Available Study Hours</label>
+                      <label htmlFor="setup-study-hours">Weekly available study hours</label>
                       <input
+                        id="setup-study-hours"
                         type="number"
+                        min={0}
+                        max={168}
+                        step="any"
                         placeholder="e.g. 10"
                         value={form.weekly_study_hours}
                         onChange={(e) =>
@@ -1004,8 +930,9 @@ function ProfileSetup() {
                     </div>
 
                     <div className="setup-field">
-                      <label>Preferred Learning Language</label>
+                      <label htmlFor="setup-language">Preferred learning language</label>
                       <select
+                        id="setup-language"
                         value={form.preferred_language}
                         onChange={(e) =>
                           updateField("preferred_language", e.target.value)
@@ -1019,8 +946,9 @@ function ProfileSetup() {
                     </div>
 
                     <div className="setup-field">
-                      <label>Career Goal Timeline</label>
+                      <label htmlFor="setup-timeline">Career goal timeline</label>
                       <select
+                        id="setup-timeline"
                         value={form.career_goal_timeline}
                         onChange={(e) =>
                           updateField("career_goal_timeline", e.target.value)
@@ -1097,21 +1025,22 @@ function ProfileSetup() {
                   </div>
                 </div>
               )}
-            </motion.div>
+            </motion.fieldset>
           </AnimatePresence>
 
           <div className="setup-actions">
             <button
               type="button"
               className="back-btn"
-              onClick={step === 1 ? () => navigate("/welcome") : goBack}
+              disabled={saving}
+              onClick={step === 1 ? () => navigate(editingProfile ? "/profile" : "/welcome") : goBack}
             >
               <FaArrowLeft />
-              {step === 1 ? "Back to Welcome" : "Back"}
+              {step === 1 ? (editingProfile ? "Back to profile" : "Back to welcome") : "Back"}
             </button>
 
             <div>
-              <button type="button" className="skip-btn" onClick={handleSkip}>
+              <button type="button" className="skip-btn" onClick={handleSkip} disabled={saving}>
                 Skip for now
               </button>
 
@@ -1119,15 +1048,16 @@ function ProfileSetup() {
                 <button
                   type="button"
                   className="skip-btn"
+                  disabled={saving}
                   onClick={handleClearDraft}
                 >
-                  Clear Draft
+                  Discard device draft
                 </button>
               )}
 
-              {step < 6 ? (
+              {step < 6 && !editingProfile ? (
                 <button type="button" className="primary-action" onClick={goNext}>
-                  Save & Continue
+                  Continue
                   <FaArrowRight />
                 </button>
               ) : (
@@ -1137,7 +1067,7 @@ function ProfileSetup() {
                   onClick={handleFindMatches}
                   disabled={saving}
                 >
-                  {saving ? "Saving..." : "Save Profile and Find Matches"}
+                  {saving ? "Saving…" : editingProfile ? "Save profile" : "Save profile and find matches"}
                   <FaArrowRight />
                 </button>
               )}
@@ -1145,24 +1075,6 @@ function ProfileSetup() {
           </div>
         </motion.section>
 
-        <div className="profile-support-grid">
-          <div className="students-card">
-            <img
-              src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80"
-              alt="students"
-            />
-            <div>Join 50,000+ students navigating their futures</div>
-          </div>
-
-          <div className="did-you-know">
-            <FaBrain />
-            <h3>Did you know?</h3>
-            <p>
-              Profiles with complete academic info receive more accurate career
-              matching.
-            </p>
-          </div>
-        </div>
       </main>
 
     </div>

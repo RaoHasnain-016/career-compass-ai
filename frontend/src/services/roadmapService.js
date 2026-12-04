@@ -5,7 +5,7 @@ import { getStudentProfile } from "./profileService";
 export async function getRoadmap(careerId) {
   if (!careerId) return { career: null, roadmap: [] };
 
-  const response = await get(`/roadmaps/${careerId}`, { auth: false });
+  const response = await get(`/roadmaps/${encodeURIComponent(careerId)}`, { auth: false });
 
   return {
     career: response?.career || null,

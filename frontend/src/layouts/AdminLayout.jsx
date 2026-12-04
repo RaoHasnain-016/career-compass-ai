@@ -1,27 +1,29 @@
 import { NavLink } from "react-router-dom";
+import "../styles/student-layout.css";
+import "../styles/admin-workspace.css";
 
 const adminLinks = [
-  ["/admin", "Dashboard"],
-  ["/admin/users", "Manage Users"],
-  ["/admin/careers", "Manage Careers"],
-  ["/admin/roadmaps", "Manage Roadmaps"],
-  ["/admin/resources", "Manage Resources"],
+  ["/admin", "Overview"],
+  ["/admin/users", "Users"],
+  ["/admin/careers", "Careers"],
+  ["/admin/roadmaps", "Roadmaps"],
+  ["/admin/resources", "Resources"],
+  ["/admin/learning", "Learning content"],
   ["/admin/reports", "Reports"],
-  ["/dashboard", "Student App"],
+  ["/dashboard", "Student workspace"],
 ];
 
 export default function AdminLayout({ children }) {
   return (
-    <div className="sidebar-layout">
-      <aside className="sidebar">
-        <div className="logo">Admin Panel</div>
+    <div className="admin-workspace">
+      <a className="student-skip-link" href="#admin-content">Skip to content</a>
+      <aside className="admin-nav-panel">
+        <NavLink className="admin-brand" to="/admin" end>Career Compass AI</NavLink>
         <nav aria-label="Admin navigation">
-          {adminLinks.map(([to, name]) => (
-            <NavLink key={to} to={to} end>{name}</NavLink>
-          ))}
+          {adminLinks.map(([to, name]) => <NavLink key={to} to={to} end>{name}</NavLink>)}
         </nav>
       </aside>
-      <main className="page">{children}</main>
+      <main className="admin-content" id="admin-content" tabIndex={-1}>{children}</main>
     </div>
   );
 }

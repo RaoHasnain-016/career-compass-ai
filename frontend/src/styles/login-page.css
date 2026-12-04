@@ -1,10 +1,10 @@
 :root {
-  --login-primary: #0b67c2;
-  --login-primary-dark: #084d93;
-  --login-text: #111827;
-  --login-muted: #667085;
-  --login-border: #d7dfeb;
-  --login-bg: #f8fbff;
+  --login-primary: var(--product-primary);
+  --login-primary-dark: var(--product-primary-hover);
+  --login-text: var(--product-ink);
+  --login-muted: var(--product-muted);
+  --login-border: var(--product-line);
+  --login-bg: var(--product-bg);
   --login-white: #ffffff;
   --login-error-bg: #fff1f2;
   --login-error-border: #fecdd3;
@@ -17,7 +17,7 @@
 
 .login-page {
   min-height: 100vh;
-  background: #f5f8fc;
+  background: var(--product-bg);
 }
 
 .login-shell {
@@ -51,7 +51,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--login-primary), #0a7ae4);
+  background: var(--login-primary);
   color: white;
   box-shadow: 0 10px 24px rgba(11, 103, 194, 0.22);
 }
