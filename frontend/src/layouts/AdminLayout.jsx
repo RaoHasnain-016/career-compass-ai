@@ -9,6 +9,7 @@ const adminLinks = [
   ["/admin/roadmaps", "Roadmaps"],
   ["/admin/resources", "Resources"],
   ["/admin/learning", "Learning content"],
+  ["/admin/education", "Education updates"],
   ["/admin/reports", "Reports"],
   ["/dashboard", "Student workspace"],
 ];

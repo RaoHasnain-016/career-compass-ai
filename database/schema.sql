@@ -38,6 +38,7 @@ CREATE TABLE careers (
   related_interests TEXT[],
   future_scope TEXT,
   difficulty_level VARCHAR(50),
+  minimum_marks NUMERIC(5,2) DEFAULT 0,
   status BOOLEAN DEFAULT TRUE
 );
 
@@ -65,7 +66,8 @@ CREATE TABLE roadmap_stages (
   title VARCHAR(150) NOT NULL,
   description TEXT NOT NULL,
   required_skills TEXT[],
-  suggested_resources TEXT[]
+  suggested_resources TEXT[],
+  status BOOLEAN DEFAULT TRUE
 );
 
 CREATE TABLE learning_resources (

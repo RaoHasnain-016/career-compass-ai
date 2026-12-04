@@ -17,6 +17,7 @@ from app.services.learning_articles import suggested_articles
 from app.services.pathway_plan_service import build_pathway_recommendations
 from app.services.resource_service import find_missing_skills, normalize_list, normalize_text
 from app.services.video_learning_service import recommend_video_courses
+from app.utils.admin_dependency import require_active_admin
 from app.utils.auth_dependency import get_current_firebase_user
 
 router = APIRouter(
@@ -54,12 +55,6 @@ def resource_to_dict(resource: LearningResource):
         "is_free": resource.is_free,
         "status": resource.status,
     }
-
-
-def require_resource_admin(firebase_user=Depends(get_current_firebase_user), db: Session = Depends(get_db)):
-    user = get_current_db_user(firebase_user, db)
-    if user.role.casefold() != "admin" or user.status.casefold() != "active":
-        raise HTTPException(403, "An active admin account is required to manage resources.")
 
 
 def _learning_items(db, required_skills, missing_skills, field, *, include_field_matches):
@@ -138,7 +133,7 @@ def get_pathway_resources(
     }
 
 
-@router.post("", dependencies=[Depends(require_resource_admin)])
+@router.post("", dependencies=[Depends(require_active_admin)])
 def create_resource(
     resource_data: LearningResourceCreate,
     db: Session = Depends(get_db)
@@ -279,7 +274,7 @@ def get_recommended_video_courses(
     }
 
 
-@router.put("/{resource_id}", dependencies=[Depends(require_resource_admin)])
+@router.put("/{resource_id}", dependencies=[Depends(require_active_admin)])
 def update_resource(
     resource_id: UUID,
     resource_data: LearningResourceUpdate,
@@ -311,7 +306,7 @@ def update_resource(
     }
 
 
-@router.delete("/{resource_id}", dependencies=[Depends(require_resource_admin)])
+@router.delete("/{resource_id}", dependencies=[Depends(require_active_admin)])
 def delete_resource(
     resource_id: UUID,
     db: Session = Depends(get_db)

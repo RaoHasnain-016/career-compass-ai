@@ -5,7 +5,7 @@ import re
 from statistics import median, quantiles
 from time import perf_counter
 from unittest.mock import patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import firebase_admin
 from fastapi.testclient import TestClient
@@ -97,6 +97,14 @@ def main():
             db.commit()
         hub = client.get("/learning/hub")
         assert hub.status_code == 200 and hub.json()["stats"]["started"] == 0
+        assert hub.json()["learner_context"]["career_goal"] == "Synthetic software role"
+        assert "python" in {row["skill"] for row in hub.json()["skill_gap_courses"]}
+        with SessionLocal() as db:
+            profile = db.query(StudentProfile).filter_by(selected_career_id=UUID(career_id)).one()
+            profile.skills = ["python"]
+            db.commit()
+        refreshed = client.get("/learning/hub").json()
+        assert "python" not in {row["skill"] for row in refreshed["skill_gap_courses"]}
         url = "/learning/courses/harvard-cs50p-lecture-playlist"
         course = client.get(url).json()
         assert len(course["lessons"]) == 10 and course["lessons"][0]["id"] == "lecture-0"
@@ -111,18 +119,40 @@ def main():
         }).json()
         assert reply["reply_mode"] == "learning_guidance" and "1 of 10 lessons" in reply["response"]
         plan_response = client.put("/learning/planner", json={
-            "career_id": career_id, "weekly_minutes": 120, "weekly_target": 2,
+            "career_id": career_id, "weekly_minutes": 120, "weekly_target": 2, "study_days": [2, 6],
         })
         assert plan_response.status_code == 200, plan_response.text
         plan = plan_response.json()["plan"]
         assert plan["career_id"] == career_id and plan["total_tasks"] > 0
+        assert plan["study_days"] == [2, 6]
         assert plan["weeks"][0]["objective"] == "Write your first Python program"
+        task = plan["weeks"][0]["tasks"][0]
+        moved = client.put("/learning/planner/reschedule", json={
+            "course_id": task["course_id"], "lesson_id": task["lesson_id"], "week_number": 1, "study_day": 6,
+        })
+        assert moved.status_code == 200, moved.text
+        saved_task = next(item for item in moved.json()["plan"]["weeks"][0]["tasks"] if
+                          (item["course_id"], item["lesson_id"]) == (task["course_id"], task["lesson_id"]))
+        assert saved_task["scheduled_day"] == 6
         note = client.put(f"{url}/notes", json={"lesson_id": lesson, "text": "Synthetic private note"})
         assert note.status_code == 200 and note.json()["notes"][lesson] == "Synthetic private note"
+        project_url = "/learning/courses/career-compass-web-project"
+        project = client.put(f"{project_url}/project", json={
+            "summary": "Synthetic QA project", "reflection": "Synthetic QA reflection",
+        })
+        assert project.status_code == 200 and project.json()["project"]["status"] == "submitted"
+        for task in client.get(project_url).json()["lessons"]:
+            checked = client.put(f"{project_url}/state", json={"action": "complete", "lesson_id": task["id"]})
+            assert checked.status_code == 200, checked.text
+        listed = client.put(f"{project_url}/portfolio", json={"listed": True})
+        assert listed.status_code == 200 and listed.json()["project"]["status"] == "completed"
+        portfolio = client.get("/learning/portfolio")
+        assert portfolio.status_code == 200 and portfolio.json()["projects"][0]["id"] == "career-compass-web-project"
         active["uid"] = f"learning-qa-b-{suffix}"
         assert client.get(url).json()["progress"]["percentage"] == 0
         assert client.get(f"{url}/studio").json()["notes"] == {}
         assert client.get("/learning/planner").json()["plan"] is None
+        assert client.get("/learning/portfolio").json() == {"projects": []}
 
         for endpoint in ("/learning/hub", "/learning/catalog?q=python", url):
             samples = []
@@ -149,7 +179,7 @@ def main():
         for table in ("learning_courses", "learning_student_state", "learning_student_plans"):
             assert connection.scalar(text(f"SELECT COUNT(*) FROM {table}")) == 0
         connection.rollback()
-    print("PostgreSQL smoke passed: RLS deny, ordered lessons, explicit progress, student isolation, admin rejection, grounded chat.")
+    print("PostgreSQL smoke passed: RLS denial, explicit lesson progress, refreshed profile gaps, study days, private portfolio and notes, role checks, grounded chat.")
 
 
 if __name__ == "__main__":

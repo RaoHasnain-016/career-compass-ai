@@ -6,6 +6,7 @@ import { auth } from "../firebase/firebase";
 import { getRoadmap, getTopRecommendedCareerId } from "../services/roadmapService";
 import { readRoadmapCompletion, roadmapCompletionCount, writeRoadmapCompletion } from "../services/roadmapProgress.js";
 import { resourcesPath, roadmapStagePath } from "../services/learningLinks.js";
+import { notifyStudentNotificationsChanged, recordRoadmapCheck } from "../services/studentUpdatesService";
 import "../styles/roadmap-page.css";
 
 export default function Roadmap() {
@@ -17,6 +18,7 @@ export default function Roadmap() {
   const [attempt, setAttempt] = useState(0);
   const [completedStages, setCompletedStages] = useState([]);
   const [storageError, setStorageError] = useState(false);
+  const [noticeFailed, setNoticeFailed] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -49,12 +51,24 @@ export default function Roadmap() {
   const progress = stages.length ? Math.round(completedCount / stages.length * 100) : 0;
   const nextStage = stages.find((stage) => !checked.has(stage.stage_id));
 
+  async function sendMilestoneNotice(stageId) {
+    setNoticeFailed((failed) => failed === stageId ? "" : failed);
+    try {
+      await recordRoadmapCheck(stageId);
+      notifyStudentNotificationsChanged();
+    } catch {
+      setNoticeFailed(stageId);
+    }
+  }
+
   function toggleStage(stageId) {
-    const updated = checked.has(stageId)
+    const checking = !checked.has(stageId);
+    const updated = !checking
       ? completedStages.filter((id) => id !== stageId)
       : [...completedStages, stageId];
     setCompletedStages(updated);
     setStorageError(!writeRoadmapCompletion(uid, careerId, updated));
+    if (checking) void sendMilestoneNotice(stageId);
   }
 
   return (
@@ -100,6 +114,10 @@ export default function Roadmap() {
             <progress value={progress} max="100" aria-label="Checked milestones" />
             <p>Checkmarks are saved on this device. They do not sync to your account.</p>
             {storageError && <p role="status">This browser could not save your checkmarks. They are available until you leave this page.</p>}
+            {noticeFailed && checked.has(noticeFailed) && <p role="status">
+              The milestone notice could not be saved to your inbox.{" "}
+              <button type="button" className="cc-btn secondary" onClick={() => { void sendMilestoneNotice(noticeFailed); }}>Retry notice</button>
+            </p>}
           </section>
 
           {nextStage && (

@@ -31,6 +31,9 @@ function lessonDraft(lesson = {}) {
     localKey: lesson.id || crypto.randomUUID(),
     id: lesson.id, title: lesson.title || "", source_url: lesson.source_url || "",
     duration_minutes: lesson.duration_minutes || "", description: lesson.description || "",
+    playbackProvider: lesson.playback?.provider || "", playbackUrl: lesson.playback?.url || "",
+    playbackApproved: lesson.playback?.approved === true, captionsUrl: lesson.playback?.captions_url || "",
+    captionsLanguage: lesson.playback?.captions_language || "",
   };
 }
 
@@ -85,6 +88,34 @@ function LessonEditor({ lessons, setLessons, busy }) {
             <label>Source URL<input className="cc-input" type="url" required value={lesson.source_url} onChange={(event) => change(index, "source_url", event.target.value)} /></label>
             <label>Duration in minutes<input className="cc-input" type="number" min="1" max="10000" value={lesson.duration_minutes} onChange={(event) => change(index, "duration_minutes", event.target.value)} /></label>
             <label className="wide">Description<textarea className="cc-textarea" maxLength={3000} value={lesson.description} onChange={(event) => change(index, "description", event.target.value)} /></label>
+            <label>Video playback
+              <select className="cc-select" value={lesson.playbackProvider} onChange={(event) => {
+                const provider = event.target.value;
+                setLessons((current) => current.map((row, position) => index === position ? {
+                  ...row, playbackProvider: provider, playbackUrl: "", playbackApproved: false, captionsUrl: "", captionsLanguage: "",
+                } : row));
+              }}>
+                <option value="">Provider page only</option>
+                <option value="youtube">YouTube embed</option>
+                <option value="vimeo">Vimeo embed</option>
+                <option value="html5">Authorized MP4 or WebM</option>
+              </select>
+            </label>
+            {lesson.playbackProvider && <>
+              <label>Video URL<input className="cc-input" type="url" required maxLength={2000} value={lesson.playbackUrl}
+                onChange={(event) => setLessons((current) => current.map((row, position) => position === index ? {
+                  ...row, playbackUrl: event.target.value, playbackApproved: false,
+                } : row))} /></label>
+              {lesson.playbackProvider === "html5" && <>
+                <label>WebVTT captions URL (optional)<input className="cc-input" type="url" maxLength={2000} value={lesson.captionsUrl}
+                  onChange={(event) => change(index, "captionsUrl", event.target.value)} /></label>
+                <label>Captions language<input className="cc-input" maxLength={32} placeholder="en" value={lesson.captionsLanguage}
+                  required={Boolean(lesson.captionsUrl)} disabled={!lesson.captionsUrl}
+                  onChange={(event) => change(index, "captionsLanguage", event.target.value)} /></label>
+              </>}
+              <label className="wide"><span><input type="checkbox" required checked={lesson.playbackApproved}
+                onChange={(event) => change(index, "playbackApproved", event.target.checked)} /> The publisher allows this video to play inside Career Compass AI.</span></label>
+            </>}
           </div>
           <div className="cc-actions">
             <button type="button" className="cc-btn secondary" onClick={() => move(index, -1)} disabled={!index || busy}>Move up</button>
@@ -122,9 +153,13 @@ function CourseEditor({ course, busy, onSave, onClose }) {
       description: fields.description || null, language: fields.language || null, thumbnail_url: fields.thumbnail_url || null,
       duration_minutes: fields.duration_minutes ? Number(fields.duration_minutes) : null,
       is_free: fields.price ? fields.price === "free" : null,
-      lessons: lessons.map(({ id, title, source_url, duration_minutes, description }) => ({
+      lessons: lessons.map(({ id, title, source_url, duration_minutes, description, playbackProvider, playbackUrl, playbackApproved, captionsUrl, captionsLanguage }) => ({
         ...(id && { id }), title, source_url, description: description || null,
         duration_minutes: duration_minutes ? Number(duration_minutes) : null,
+        playback: playbackProvider ? {
+          provider: playbackProvider, url: playbackUrl, approved: playbackApproved,
+          ...(playbackProvider === "html5" && captionsUrl && { captions_url: captionsUrl, captions_language: captionsLanguage }),
+        } : null,
       })),
     });
     onSave(values);

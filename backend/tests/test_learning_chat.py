@@ -2,8 +2,11 @@ import os
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from uuid import UUID
 
 import firebase_admin
+from fastapi import HTTPException
+from pydantic import ValidationError
 
 with (
     patch.dict(os.environ, {"DATABASE_URL": "sqlite+pysqlite:///:memory:"}),
@@ -83,3 +86,55 @@ class LearningChatTests(unittest.TestCase):
         answer.assert_called_once_with(db, "authenticated-student", request.message, "python-course")
         self.assertEqual(save.call_args.args[3].mode, "learning_guidance")
         self.assertEqual(response["reply_mode"], "learning_guidance")
+
+    def test_lesson_context_reports_catalog_limits_and_preserves_its_source(self):
+        details = dict(self.python, lessons=[{"id": "intro", "title": "Introduction",
+                                             "source_url": "https://example.edu/python/intro"}])
+        with patch("app.services.learning_service.build_learning_course", return_value=details) as fetch:
+            reply, evidence = learning_chat.answer_learning_lesson("db", "owner", "python-course", "intro")
+        fetch.assert_called_once_with("db", "owner", "python-course")
+        self.assertIn("no lesson outline or transcript", reply)
+        self.assertEqual(evidence["items"][0]["url"], "https://example.edu/python/intro")
+
+    def test_hidden_education_opportunity_has_no_details_or_links(self):
+        key = UUID("00000000-0000-4000-8000-000000000001")
+        with patch("app.services.education_updates_service.visible_education_opportunity", return_value=None) as fetch:
+            reply, evidence = learning_chat.answer_education_opportunity("db", "owner", key)
+        fetch.assert_called_once_with("db", "owner", key)
+        self.assertIn("unavailable", reply)
+        self.assertEqual(evidence["items"], [])
+
+    def test_scoped_lesson_requires_active_student_and_course(self):
+        with self.assertRaises(ValidationError):
+            ChatbotRequest(message="Help with this lesson", learning_lesson_id="intro")
+        request = ChatbotRequest(message="Help with this lesson", learning_course_id="python-course", learning_lesson_id="intro")
+        with (
+            patch.object(chatbot_routes, "get_current_db_user", return_value=SimpleNamespace(
+                user_id="disabled-student", role="student", status="inactive",
+            )),
+            patch.object(chatbot_routes, "answer_learning_lesson") as answer,
+            self.assertRaises(HTTPException) as denied,
+        ):
+            chatbot_routes.ask_chatbot(request, {"uid": "firebase"}, object())
+        self.assertEqual(denied.exception.status_code, 403)
+        answer.assert_not_called()
+
+    def test_saved_scholarship_question_filters_owners_verified_saved_education(self):
+        item = {"title": "Learning scholarship", "source": "University", "url": "https://example.edu/apply", "deadline": "2027-01-22"}
+        with (
+            patch("app.services.education_updates_service.load_audience", return_value="audience") as audience,
+            patch("app.services.education_updates_service.education_feed", return_value={"items": [item]}) as feed,
+        ):
+            reply, evidence = learning_chat.answer_saved_education("db", "owner", "Show my saved scholarships.")
+        audience.assert_called_once_with("db", "owner")
+        feed.assert_called_once_with("db", "owner", "audience", category="scholarship", only_saved=True, limit=3)
+        self.assertIn("2027-01-22", reply)
+        self.assertEqual(evidence["items"][0]["url"], item["url"])
+
+    def test_practice_result_uses_actual_score_instead_of_course_completion(self):
+        reply, evidence = learning_chat.answer_learning_question("db", "student", "Show my practice scores.")
+        self.assertIn("no saved knowledge-check scores", reply)
+        self.home["assessment_summary"] = {"latest_score": 2, "latest_total": 3}
+        reply, evidence = learning_chat.answer_learning_question("db", "student", "Show my practice scores.")
+        self.assertIn("2 of 3 correct answers", reply)
+        self.assertEqual(evidence["items"], [])

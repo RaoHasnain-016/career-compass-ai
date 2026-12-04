@@ -13,6 +13,7 @@ from app.models.saved_career_model import SavedCareer
 from app.models.chat_model import ChatMessage
 from app.models.video_resource_model import VideoResource
 from app.services.education_stage_service import education_stage
+from app.utils.admin_dependency import require_active_admin
 from app.utils.auth_dependency import get_current_firebase_user
 
 router = APIRouter(
@@ -171,16 +172,12 @@ def get_users(
     }
 
 
-@router.put("/users/{user_id}/role")
+@router.put("/users/{user_id}/role", dependencies=[Depends(require_active_admin)])
 def update_user_role(
     user_id: str,
     role: str,
-    firebase_user=Depends(get_current_firebase_user),
     db: Session = Depends(get_db)
 ):
-    current_user = get_current_db_user(firebase_user, db)
-    require_admin(current_user)
-
     if role.lower() not in ["student", "admin"]:
         raise HTTPException(
             status_code=400,
@@ -211,16 +208,12 @@ def update_user_role(
     }
 
 
-@router.put("/users/{user_id}/status")
+@router.put("/users/{user_id}/status", dependencies=[Depends(require_active_admin)])
 def update_user_status(
     user_id: str,
     status: str,
-    firebase_user=Depends(get_current_firebase_user),
     db: Session = Depends(get_db)
 ):
-    current_user = get_current_db_user(firebase_user, db)
-    require_admin(current_user)
-
     if status.lower() not in ["active", "blocked", "disabled"]:
         raise HTTPException(
             status_code=400,

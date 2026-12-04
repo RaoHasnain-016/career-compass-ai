@@ -53,6 +53,28 @@ export function LearningArtwork({ item, priority = false, hideLabel = false, dec
   );
 }
 
+function RecommendationEvidence({ evidence }) {
+  if (!evidence) return null;
+  const rows = [
+    ["Skills developed", evidence.skills_developed || evidence.matched_skills],
+    ["Skill gaps", evidence.missing_skills],
+    ["Career fields", evidence.career_fields],
+    ["Roadmap skills", evidence.roadmap_skills],
+    ["Prerequisites", evidence.prerequisites],
+    ["Prerequisites to build", evidence.missing_prerequisites],
+  ].filter(([, values]) => values?.length);
+  if (!rows.length && !evidence.suitability) return null;
+  return (
+    <details className="learning-recommendation-evidence">
+      <summary>Why this fits</summary>
+      {evidence.suitability && <p>{evidence.suitability}</p>}
+      {rows.length > 0 && <dl>{rows.map(([label, values]) => (
+        <div key={label}><dt>{label}</dt><dd>{values.join(", ")}</dd></div>
+      ))}</dl>}
+    </details>
+  );
+}
+
 export function LearningCard({ item, onSave, onDismiss, compact = false, busy = "" }) {
   const progress = item.progress;
   const hasProgress = Boolean(progress?.last_accessed_at || progress?.completed_at || progress?.lessons_completed);
@@ -77,6 +99,7 @@ export function LearningCard({ item, onSave, onDismiss, compact = false, busy = 
         )}
         {!compact && item.career_fields?.length > 0 && <p className="learning-card-meta">For {item.career_fields.slice(0, 2).join(", ")}</p>}
         {item.reason && <p className="learning-card-reason">{item.reason}</p>}
+        <RecommendationEvidence evidence={item.recommendation_evidence} />
         {hasProgress && (
           <div className="learning-card-progress">
             <span>{progress.completed_at ? "Completed" : `${percentage}% complete`}</span>

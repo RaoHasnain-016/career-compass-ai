@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, String, Text, Uuid, func
+from sqlalchemy import Column, DateTime, ForeignKey, Index, JSON, String, Text, Uuid, func
 
 from app.database import Base
 
@@ -24,3 +24,5 @@ class StudentUpdateRead(Base):
     user_id = Column(Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True)
     notification_id = Column(String(120), primary_key=True)
     read_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    archived_at = Column(DateTime(timezone=True), nullable=True)
+    archived_payload = Column(JSON, nullable=True)

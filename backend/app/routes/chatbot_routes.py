@@ -41,7 +41,8 @@ from app.services.chatbot_knowledge_service import (
 )
 from app.services.general_chat_service import answer_general_question
 from app.services.learning_chat import (
-    answer_learning_question, is_learning_follow_up, is_learning_question, previous_learning_id,
+    answer_education_opportunity, answer_learning_lesson, answer_learning_question, answer_saved_education,
+    is_learning_follow_up, is_learning_question, is_saved_education_question, previous_learning_id,
 )
 from app.services.local_chat_service import (
     LocalChatError, ask_local_chatbot, ask_local_general_chatbot, local_chat_pilot_available, reply_language,
@@ -177,6 +178,17 @@ def ask_chatbot(
     casual = answer_casual_chat(question)
     if casual is not None:
         return save_chat_reply(db, user_id, question, ChatbotReply(casual, "casual_chat"))
+    saved_education_question = is_saved_education_question(question)
+    if request.learning_lesson_id or request.education_opportunity_id or saved_education_question:
+        if user.role != "student" or user.status != "active":
+            raise HTTPException(status_code=403, detail="An active student account is required.")
+        if request.learning_lesson_id:
+            reply, evidence = answer_learning_lesson(db, user_id, request.learning_course_id, request.learning_lesson_id)
+        elif request.education_opportunity_id:
+            reply, evidence = answer_education_opportunity(db, user_id, request.education_opportunity_id)
+        else:
+            reply, evidence = answer_saved_education(db, user_id, question)
+        return save_chat_reply(db, user_id, question, ChatbotReply(reply, "learning_guidance"), evidence)
     if reference := answer_from_knowledge_base(question):
         reply, evidence = reference
         return save_chat_reply(db, user_id, question, ChatbotReply(reply, "knowledge_base"), evidence)

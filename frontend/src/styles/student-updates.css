@@ -158,6 +158,105 @@
   border-bottom: 0;
 }
 
+.student-notification-actions {
+  display: grid;
+  gap: .4rem;
+}
+
+.education-feed {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.education-opportunity,
+.education-admin-form,
+.education-filter-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.education-opportunity h2 {
+  margin-block: .6rem .4rem;
+  font-size: clamp(1.15rem, 2.5vw, 1.4rem);
+}
+
+.education-opportunity dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .6rem;
+  margin-block: .85rem;
+}
+
+.education-opportunity dt { font-size: .8rem; color: var(--student-muted); }
+.education-opportunity dd { margin: .15rem 0 0; }
+.education-opportunity .cc-actions { margin-top: .8rem; }
+.education-deadline { font-weight: 650; color: var(--student-danger, #ae2636); }
+
+.education-admin-form,
+.education-filters {
+  display: grid;
+  gap: .8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  margin-block: .75rem;
+}
+
+.education-admin-form h2,
+.education-form-wide {
+  grid-column: 1 / -1;
+}
+
+.education-admin-form label,
+.education-filters label {
+  min-width: 0;
+  display: grid;
+  gap: .3rem;
+  font-size: .87rem;
+  font-weight: 600;
+}
+
+.education-admin-form input:not([type="checkbox"]),
+.education-filters input:not([type="checkbox"]),
+.education-admin-form select,
+.education-filters select,
+.education-admin-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .55rem .65rem;
+  background: var(--student-card, #fff);
+  color: var(--student-text, #171a2b);
+  border: 1px solid var(--student-border, #e3e5ee);
+  border-radius: .6rem;
+  font: inherit;
+}
+
+.education-admin-form textarea { min-height: 5rem; resize: vertical; }
+
+.education-admin-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: .55rem .75rem;
+  border: 1px solid var(--student-border, #e3e5ee);
+  border-radius: .6rem;
+}
+
+.education-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .25rem .65rem;
+}
+
+.education-admin-form .education-option,
+.education-filters .education-option {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+}
+
 .student-update-icon {
   width: 34px;
   height: 34px;

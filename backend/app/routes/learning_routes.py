@@ -12,22 +12,27 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.learning_model import LearningCourse
-from app.models.profile_model import StudentProfile
 from app.models.resource_model import LearningResource
 from app.models.user_model import User
 from app.services.education_stage_service import education_stage
+from app.services.learning_media import approved_playback, lesson_playback
+from app.services.learning_playback import save_playback_position
 from app.services.learning_service import (
-    YOUTUBE_ANNOTATIONS, aware_date, build_learning_course, build_learning_hub, catalog_categories, date_string,
-    course_payload, learning_signals, load_catalog,
-    public_course_filter, purge_expired_provider_metadata, recommend_courses, utc_now, write_state,
+    YOUTUBE_ANNOTATIONS, _matching, aware_date, build_learning_course, build_learning_hub, catalog_categories, date_string,
+    course_payload, learning_path_sequence, learning_signals, load_catalog, matching_career_fields,
+    public_course_filter, purge_expired_provider_metadata, recommend_courses, related_learning_candidate, utc_now, write_state,
 )
 from app.services.learning_sources import LearningSourceError, fetch_youtube_playlist, search_youtube_playlists
-from app.services.learning_studio import read_planner, read_studio, save_knowledge_attempt, save_note, save_planner, save_project
+from app.services.learning_studio import (
+    read_planner, read_portfolio, read_studio, reschedule_plan_task, save_knowledge_attempt, save_note,
+    save_planner, save_project, set_portfolio_listing,
+)
 from app.utils.auth_dependency import get_current_firebase_user
 
 CourseFormat = Literal["course", "playlist", "path", "project", "article", "video"]
 SAFE_TOKEN = r"^[A-Za-z0-9_-]+$"
 AnswerToken = Annotated[str, Field(min_length=1, max_length=80, pattern=SAFE_TOKEN)]
+StudyDay = Annotated[int, Field(ge=1, le=7)]
 
 
 def private_response(response: Response):
@@ -55,6 +60,22 @@ class CourseStateChange(BaseModel):
         return self
 
 
+class LessonPlaybackEdit(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    provider: Literal["youtube", "vimeo", "html5"]
+    url: str = Field(min_length=1, max_length=2000)
+    approved: Literal[True]
+    captions_url: str | None = Field(None, max_length=2000)
+    captions_language: str | None = Field(None, max_length=35)
+
+
+class LessonPlaybackPosition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lesson_id: str = Field(min_length=1, max_length=120, pattern=SAFE_TOKEN)
+    position_seconds: float = Field(ge=0, le=864000, strict=True, allow_inf_nan=False)
+    duration_seconds: float | None = Field(None, gt=0, le=864000, strict=True, allow_inf_nan=False)
+
+
 class LessonEdit(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     id: str | None = Field(None, min_length=1, max_length=120, pattern=SAFE_TOKEN)
@@ -64,6 +85,7 @@ class LessonEdit(BaseModel):
     duration_minutes: int | None = Field(None, ge=1, le=10000)
     video_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{11}$")
     embeddable: bool | None = None
+    playback: LessonPlaybackEdit | None = None
 
 
 class CourseEdit(BaseModel):
@@ -86,6 +108,7 @@ class CourseEdit(BaseModel):
     image_source: str | None = Field(None, max_length=240)
     image_license: str | None = Field(None, max_length=240)
     prerequisites: list[str] | None = Field(None, max_length=30)
+    prerequisite_skills: list[str] | None = Field(None, max_length=30)
     outcomes: list[str] | None = Field(None, max_length=30)
     lessons: list[LessonEdit] | None = Field(None, max_length=2000)
     featured: bool | None = None
@@ -103,6 +126,12 @@ class ProjectEvidenceEdit(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     summary: str = Field(min_length=5, max_length=4000)
     evidence_url: str | None = Field(None, max_length=2000)
+    reflection: str | None = Field(None, max_length=4000)
+
+
+class PortfolioEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    listed: bool
 
 
 class KnowledgeCheckSubmission(BaseModel):
@@ -116,6 +145,15 @@ class LearnerPlanEdit(BaseModel):
     career_id: str | None = Field(None, min_length=1, max_length=120, pattern=SAFE_TOKEN)
     weekly_minutes: int = Field(ge=15, le=2400)
     weekly_target: int = Field(ge=1, le=12)
+    study_days: list[StudyDay] | None = Field(None, max_length=7)
+
+
+class LearnerTaskReschedule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    course_id: str = Field(min_length=1, max_length=120, pattern=SAFE_TOKEN)
+    lesson_id: str = Field(min_length=1, max_length=120, pattern=SAFE_TOKEN)
+    week_number: int = Field(ge=1, le=4)
+    study_day: StudyDay
 
 
 def student_user(db: Session = Depends(get_db), firebase_user=Depends(get_current_firebase_user)):
@@ -156,9 +194,29 @@ def learning_planner(db: Session = Depends(get_db), user: User = Depends(student
 @router.put("/planner")
 def update_learning_planner(edit: LearnerPlanEdit, db: Session = Depends(get_db), user: User = Depends(student_user)):
     try:
-        return save_planner(db, user.user_id, edit.career_id, edit.weekly_minutes, edit.weekly_target)
+        return save_planner(
+            db, user.user_id, edit.career_id, edit.weekly_minutes, edit.weekly_target,
+            list(dict.fromkeys(edit.study_days)) if edit.study_days is not None else None,
+        )
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+
+
+@router.put("/planner/reschedule")
+def reschedule_learning_task(
+    edit: LearnerTaskReschedule, db: Session = Depends(get_db), user: User = Depends(student_user),
+):
+    try:
+        return reschedule_plan_task(db, user.user_id, edit.course_id, edit.lesson_id, edit.week_number, edit.study_day)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.get("/portfolio")
+def portfolio(db: Session = Depends(get_db), user: User = Depends(student_user)):
+    return read_portfolio(db, user.user_id)
 
 
 @router.get("/catalog")
@@ -169,12 +227,14 @@ def catalog(
     difficulty: str | None = Query(None, max_length=40),
     language: str | None = Query(None, max_length=40),
     provider: str | None = Query(None, max_length=100),
+    skill: str | None = Query(None, max_length=100),
+    career: str | None = Query(None, max_length=100),
     academic_level: str | None = Query(None, max_length=60),
     duration_max: int | None = Query(None, ge=1, le=100000),
     is_free: bool | None = None,
     featured: bool | None = None,
     verification: Literal["verified", "reviewed"] | None = None,
-    sort: Literal["relevant", "recent", "verified", "shortest"] = "relevant",
+    sort: Literal["relevant", "recommended", "recent", "verified", "shortest"] = "relevant",
     limit: int = Query(24, ge=1, le=60),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
@@ -187,6 +247,8 @@ def catalog(
         for key in ("format", "difficulty", "language", "provider")
     }
     facets["academic_levels"] = sorted({value for item in items for value in item["academic_levels"]}, key=str.casefold)
+    for name in ("skills", "career_fields"):
+        facets[name] = sorted({value for item in items for value in item[name]}, key=str.casefold)
     categories = catalog_categories(items)
     words = q.casefold().split()
     filters = {"category": category, "format": format, "difficulty": difficulty, "language": language, "provider": provider}
@@ -199,6 +261,10 @@ def catalog(
              *item["skills"], *item["career_fields"]]
         ).casefold()
         if any(word not in searchable for word in words):
+            continue
+        if skill and not _matching([skill], item["skills"]):
+            continue
+        if career and not matching_career_fields([career], item["career_fields"]):
             continue
         if academic_level and item["academic_levels"] and education_stage(academic_level) not in {
             education_stage(value) for value in item["academic_levels"]
@@ -226,7 +292,13 @@ def catalog(
             index = position.get(item["id"])
             if index is not None:
                 item["reason"] = ranked[index]["reason"]
-        filtered.sort(key=lambda item: (position.get(item["id"], len(position)), item["title"].casefold(), item["id"]))
+                item["recommendation_evidence"] = ranked[index]["recommendation_evidence"]
+        def relevance(item):
+            title = item["title"].casefold()
+            title_matches = sum(word in title for word in words) if sort == "relevant" else 0
+            return (-title_matches, position.get(item["id"], len(position)), title, item["id"])
+
+        filtered.sort(key=relevance)
     return {"items": filtered[offset:offset + limit], "total": len(filtered), "offset": offset, "limit": limit,
             "categories": categories, "facets": facets}
 
@@ -249,12 +321,17 @@ def course_detail(course_id: str, db: Session = Depends(get_db), user: User = De
     details = build_learning_course(db, user.user_id, course_id)
     if not details:
         raise HTTPException(404, "This course is unavailable.")
-    stage = db.scalar(select(StudentProfile.academic_level).where(StudentProfile.user_id == user.user_id))
-    related = recommend_courses(
-        [item for item in load_catalog(db, user.user_id) if item["id"] != course_id],
-        {"gaps": details["skills"], "career_fields": details["career_fields"] or [details["category"]],
-         "academic_level": stage},
-    )
+    items = load_catalog(db, user.user_id)
+    signals = learning_signals(db, user.user_id)
+    related_candidates = [
+        item for item in items if item["id"] != course_id and related_learning_candidate(item, signals) and (
+            _matching(details["skills"], item["skills"]) or
+            matching_career_fields(details["career_fields"], item["career_fields"])
+        )
+    ]
+    ranked_related = recommend_courses(related_candidates, signals)
+    recommended = {item["id"] for item in ranked_related}
+    related = [*ranked_related, *(item for item in related_candidates if item["id"] not in recommended)]
     related_resources = []
     if details["skills"]:
         resources = db.execute(select(
@@ -267,7 +344,10 @@ def course_detail(course_id: str, db: Session = Depends(get_db), user: User = De
             {"id": str(item.resource_id), "title": item.title, "provider": item.platform, "source_url": item.url}
             for item in resources if _safe_url(item.url)
         ][:6]
-    return {**details, "related": related[:6], "related_resources": related_resources}
+    return {
+        **details, "related": related[:6], "related_resources": related_resources,
+        "learning_path_sequence": learning_path_sequence(details, items),
+    }
 
 
 @router.put("/courses/{course_id}/state")
@@ -282,6 +362,18 @@ def change_state(course_id: str, change: CourseStateChange, db: Session = Depend
 @router.get("/courses/{course_id}/studio")
 def course_studio(course_id: str, db: Session = Depends(get_db), user: User = Depends(student_user)):
     return read_studio(db, user.user_id, _public_course(db, course_id))
+
+
+@router.put("/courses/{course_id}/playback")
+def update_lesson_playback(course_id: str, position: LessonPlaybackPosition, db: Session = Depends(get_db),
+                           user: User = Depends(student_user)):
+    course = _public_course(db, course_id)
+    lesson = next((item for item in course.content.get("lessons", []) if item["id"] == position.lesson_id), None)
+    if lesson is None or not (playback := lesson_playback(course, lesson)):
+        raise HTTPException(404, "This lesson does not offer in-app playback.")
+    return {"playback": save_playback_position(
+        db, user.user_id, course, lesson, playback, position.position_seconds, position.duration_seconds,
+    )}
 
 
 @router.put("/courses/{course_id}/notes")
@@ -304,7 +396,19 @@ def update_project_evidence(course_id: str, edit: ProjectEvidenceEdit, db: Sessi
         raise HTTPException(404, "This item does not accept project evidence.")
     if edit.evidence_url and not _safe_url(edit.evidence_url):
         raise HTTPException(422, "Enter a public HTTPS link for your project evidence.")
-    return {"project": save_project(db, user.user_id, course, edit.summary, edit.evidence_url or None)}
+    return {"project": save_project(db, user.user_id, course, edit.summary, edit.evidence_url or None, edit.reflection)}
+
+
+@router.put("/courses/{course_id}/portfolio")
+def update_project_portfolio(course_id: str, edit: PortfolioEdit, db: Session = Depends(get_db),
+                             user: User = Depends(student_user)):
+    course = _public_course(db, course_id) if edit.listed else db.get(LearningCourse, course_id)
+    if not course or (edit.listed and course.content["format"] != "project"):
+        raise HTTPException(404, "This project is unavailable.")
+    try:
+        return {"project": set_portfolio_listing(db, user.user_id, course, edit.listed)}
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @router.post("/courses/{course_id}/knowledge-check")
@@ -337,6 +441,11 @@ def _commit_course(db, course):
 def _edit_course(course, edit):
     fields = edit.model_dump(exclude_unset=True)
     content = dict(course.content)
+    lesson_publication = dict(content.get("lesson_publication") or {})
+    if (course.provenance != "youtube" and course.publication_status == "published"
+            and course.verification_status in ("verified", "reviewed")):
+        for lesson in content.get("lessons", []):
+            lesson_publication.setdefault(lesson["id"], None)
     source_url = fields.pop("source_url", course.source_url)
     publication = fields.pop("publication_status", None)
     lesson_edits = fields.pop("lessons", None)
@@ -356,7 +465,7 @@ def _edit_course(course, edit):
         content["moderator_fields"] = sorted(set(content.get("moderator_fields") or ()).union(fields))
     if not all(content.get(field) for field in ("title", "provider", "format", "category")):
         raise HTTPException(422, "Title, provider, format, and category are required.")
-    for name in ("skills", "career_fields", "academic_levels", "prerequisites", "outcomes"):
+    for name in ("skills", "career_fields", "academic_levels", "prerequisites", "prerequisite_skills", "outcomes"):
         tags = [tag.strip() for tag in content.get(name) or [] if tag.strip()]
         if any(len(tag) > 200 for tag in tags):
             raise HTTPException(422, "List entries must be 200 characters or fewer.")
@@ -369,11 +478,20 @@ def _edit_course(course, edit):
         for lesson in lesson_edits:
             if not _safe_url(lesson["source_url"]):
                 raise HTTPException(422, "Every lesson needs a public HTTPS URL.")
-            ident = lesson["id"] or f"lesson-{uuid4().hex}"
+            ident = lesson.get("id") or f"lesson-{uuid4().hex}"
             previous = old.get(ident, {})
             lesson["id"] = ident
             lesson["video_id"] = previous.get("video_id") if lesson["source_url"] == previous.get("source_url") else None
             lesson["embeddable"] = bool(lesson["video_id"] and previous.get("embeddable"))
+            if "playback" in lesson:
+                try:
+                    lesson["playback"] = approved_playback(lesson["playback"])
+                except ValueError as error:
+                    raise HTTPException(422, str(error)) from error
+            elif "playback" in previous and lesson["source_url"] == previous["source_url"]:
+                lesson["playback"] = previous["playback"]
+            if lesson_playback(course, lesson) != lesson_playback(course, previous):
+                links_changed = True
             edited.append(lesson)
         if len({lesson["id"] for lesson in edited}) != len(edited):
             raise HTTPException(422, "Lesson IDs must be unique.")
@@ -396,9 +514,19 @@ def _edit_course(course, edit):
     if publication == "published":
         if course.verification_status not in ("verified", "reviewed") or not content.get("lessons"):
             raise HTTPException(422, "Review the source and add lessons before publishing.")
-        course.published_at = course.published_at or utc_now()
+        published_at = utc_now()
+        course.published_at = course.published_at or published_at
+        if course.provenance != "youtube":
+            # Without a published baseline, we cannot identify genuinely new lessons.
+            new_lessons = [lesson["id"] for lesson in content["lessons"] if lesson["id"] not in lesson_publication]
+            lesson_stamp = date_string(published_at) if lesson_publication and new_lessons else None
+            lesson_publication.update(dict.fromkeys(new_lessons, lesson_stamp))
+            if lesson_stamp:
+                content["latest_lesson_publication"] = lesson_stamp
     if publication:
         course.publication_status = publication
+    if lesson_publication:
+        content["lesson_publication"] = lesson_publication
     course.content = content
 
 

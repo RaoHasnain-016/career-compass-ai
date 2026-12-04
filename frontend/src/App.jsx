@@ -19,6 +19,7 @@ const RoadmapStageDetail = lazy(() => import("./pages/RoadmapStageDetail"));
 const SkillGap = lazy(() => import("./pages/SkillGap"));
 const LearningResources = lazy(() => import("./pages/LearningResources"));
 const LearningHub = lazy(() => import("./pages/LearningHub"));
+const WorkspaceSearch = lazy(() => import("./pages/WorkspaceSearch"));
 const LearningCourse = lazy(() => import("./pages/LearningCourse"));
 const LearningPlanner = lazy(() => import("./pages/LearningPlanner"));
 const ProjectLab = lazy(() => import("./pages/ProjectLab"));
@@ -30,6 +31,7 @@ const CompareCareers = lazy(() => import("./pages/CompareCareers"));
 const StudentProfile = lazy(() => import("./pages/StudentProfile"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Notifications = lazy(() => import("./pages/Notifications"));
+const EducationUpdates = lazy(() => import("./pages/EducationUpdates"));
 const Universities = lazy(() => import("./pages/Universities"));
 const HelpFAQ = lazy(() => import("./pages/HelpFAQ"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
@@ -46,6 +48,7 @@ const ManageResources = lazy(() => import("./pages/admin/ManageResources"));
 const ManageLearning = lazy(() => import("./pages/admin/ManageLearning"));
 const ManageRoadmaps = lazy(() => import("./pages/admin/ManageRoadmaps"));
 const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
+const ManageEducation = lazy(() => import("./pages/admin/ManageEducation"));
 
 // These modules import Firebase and icon code. Loading them only when the
 // visitor opens a protected route keeps the public landing page lightweight.
@@ -88,6 +91,7 @@ function App() {
         <Route path="/skill-gap" element={protectedPage(<SkillGap />)} />
         <Route path="/resources" element={protectedPage(<LearningResources />)} />
         <Route path="/learning" element={protectedPage(<LearningHub />)} />
+        <Route path="/search" element={protectedPage(<WorkspaceSearch />)} />
         <Route path="/learning/item/:id" element={protectedPage(<LearningCourse />)} />
         <Route path="/learning-plan" element={protectedPage(<LearningPlanner />)} />
         <Route path="/learning/projects" element={protectedPage(<ProjectLab />)} />
@@ -99,6 +103,7 @@ function App() {
         <Route path="/profile" element={protectedPage(<StudentProfile />)} />
         <Route path="/settings" element={protectedPage(<Settings />)} />
         <Route path="/notifications" element={protectedPage(<Notifications />)} />
+        <Route path="/education-updates" element={protectedPage(<EducationUpdates />)} />
         <Route path="/universities" element={protectedPage(<Universities />)} />
         <Route path="/help" element={protectedPage(<HelpFAQ />)} />
         <Route path="/no-recommendation" element={protectedPage(<NoRecommendationFound />)} />
@@ -115,6 +120,7 @@ function App() {
         <Route path="/admin/resources" element={adminPage(<ManageResources />)} />
         <Route path="/admin/learning" element={adminPage(<ManageLearning />)} />
         <Route path="/admin/reports" element={adminPage(<AdminReports />)} />
+        <Route path="/admin/education" element={adminPage(<ManageEducation />)} />
 
         <Route path="*" element={<NotFound />} />
         </Routes>

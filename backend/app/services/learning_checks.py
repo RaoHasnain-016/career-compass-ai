@@ -3,6 +3,7 @@
 CHECKS = {
     "harvard-cs50p": {
         "version": "python-foundations-1",
+        "topics": ("python",),
         "source_url": "https://docs.python.org/3/tutorial/controlflow.html",
         "questions": [
             ("return", "What does return do inside a function?", (
@@ -20,6 +21,7 @@ CHECKS = {
     },
     "postgresql-sql-tutorial": {
         "version": "sql-query-1",
+        "topics": ("sql",),
         "source_url": "https://www.postgresql.org/docs/current/tutorial-select.html",
         "questions": [
             ("rows", "Which clause selects only rows that satisfy a condition?", (
@@ -37,6 +39,7 @@ CHECKS = {
     },
     "mdn-web-foundations": {
         "version": "html-foundations-1",
+        "topics": ("html",),
         "source_url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content",
         "questions": [
             ("link", "Which HTML element creates a link to another page?", (
@@ -79,8 +82,13 @@ def score_knowledge_check(course_id, version, answers):
     ):
         raise ValueError("Select one valid answer for every question.")
     feedback = [
-        {"question_id": key, "correct": answers[key] == expected, "explanation": explanation}
-        for key, _, _, expected, explanation in questions
+        {
+            "question_id": key, "question": prompt, "correct": answers[key] == expected,
+            "selected_answer": dict(options)[answers[key]], "correct_answer": dict(options)[expected],
+            "explanation": explanation,
+            "recommended_revision": explanation if answers[key] != expected else None,
+        }
+        for key, prompt, options, expected, explanation in questions
     ]
     score = sum(item["correct"] for item in feedback)
     return {"version": version, "score": score, "total": len(questions), "passed": score >= 2, "feedback": feedback}

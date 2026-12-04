@@ -3,11 +3,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FaArrowRight, FaSearch } from "react-icons/fa";
 import LearningRail, { LearningArtwork, LearningCard, learningFormatLabel } from "../components/LearningRail";
 import LearningCollections, { LearningActivity } from "../components/LearningCollections";
+import { auth } from "../firebase/firebase";
 import StudentLayout from "../layouts/StudentLayout";
 import { getLearningCatalog, getLearningHome, updateLearningState } from "../services/learningService";
 
 const catalogLimit = 12;
-const catalogFields = ["q", "category", "format", "difficulty", "language", "provider", "academic_level", "duration_max", "is_free", "verification", "featured", "sort", "offset"];
+const catalogFields = ["q", "category", "format", "difficulty", "language", "provider", "academic_level", "duration_max", "is_free", "verification", "featured", "skill", "career", "sort", "offset"];
 
 function LearningSkeleton({ text }) {
   return (
@@ -51,6 +52,8 @@ function CatalogSearch({ params, catalogMode, catalog, categories, onSubmit }) {
             <Filter name="academic_level" label="Education stage" options={facets.academic_levels} filters={params} />
             <Filter name="language" label="Language" options={facets.languages} filters={params} />
             <Filter name="provider" label="Provider" options={facets.providers} filters={params} />
+            <Filter name="skill" label="Skill" options={facets.skills} filters={params} />
+            <Filter name="career" label="Career field" options={facets.career_fields} filters={params} />
             <label><span>Duration</span>
               <select className="cc-select" name="duration_max" defaultValue={params.get("duration_max") || ""}>
                 <option value="">Any duration</option><option value="30">30 minutes or less</option>
@@ -103,6 +106,7 @@ export default function LearningHub() {
   const [status, setStatus] = useState({ text: "", error: false });
 
   const catalogMode = params.has("browse") || catalogFields.some((field) => params.has(field));
+  const savedMode = params.get("view") === "saved" && !catalogMode;
   const catalogKey = catalogMode ? params.toString() : null;
   const currentCatalog = catalog?.key === catalogKey && catalog.attempt === retry ? catalog : null;
 
@@ -172,7 +176,11 @@ export default function LearningHub() {
     ...hub,
     ...Object.fromEntries(["recommendations", "recently_added", "recently_verified", "foundations", "featured"].map((key) => [key, withUpdate(hub[key])])),
     recommendation_groups: Object.fromEntries(Object.entries(hub.recommendation_groups || {}).map(([key, items]) => [key, withUpdate(items)])),
+    skill_gap_courses: (hub.skill_gap_courses || []).map(({ skill, items }) => ({ skill, items: withUpdate(items) })),
   };
+  const context = hub?.learner_context;
+  const profileLabels = [...new Set([context?.qualification || context?.academic_level, context?.academic_field, context?.country].filter(Boolean))];
+  const learner = auth.currentUser?.displayName?.trim().split(/\s+/)[0];
   const cover = hub?.featured?.[0] || hub?.recommendations?.[0] || hub?.foundations?.[0];
   const saveToggle = (item) => updateItem(item, { saved: !item.progress?.saved }, item.progress?.saved ? "Removed from saved learning." : "Added to saved learning.");
   const dismiss = (item) => updateItem(item, { dismissed: true }, "Removed from your suggestions.");
@@ -184,11 +192,17 @@ export default function LearningHub() {
       <header className="learning-hero">
         <div>
           <h1>Learning Hub</h1>
-          <p>Explore courses, playlists, and practical learning for your next study or career step.</p>
+          <p>{context?.career_goal ? `${learner ? learner + ", build" : "Build"} the skills for your goal of ${context.career_goal}.`
+            : `${learner ? learner + ", choose" : "Choose"} a course, playlist, or project for your next step.`}</p>
+          {profileLabels.length > 0 && (
+            <ul className="learning-profile-context" aria-label="Your academic context">
+              {profileLabels.map((label) => <li key={label}>{label}</li>)}
+            </ul>
+          )}
           <div className="cc-actions">
-            {catalogMode ? <Link className="cc-btn" to="/learning">See your learning</Link> : <Link className="cc-btn" to="/learning?browse=1">Browse catalog <FaArrowRight aria-hidden="true" /></Link>}
+            {catalogMode || savedMode ? <Link className="cc-btn" to="/learning">See your learning</Link> : <Link className="cc-btn" to="/learning?browse=1">Browse catalog <FaArrowRight aria-hidden="true" /></Link>}
             <Link className="cc-btn secondary" to="/learning-plan">Learning planner</Link>
-            <Link className="cc-btn secondary" to="/learning/projects">Project lab</Link>
+            {!savedMode && <Link className="cc-btn secondary" to="/learning?view=saved">Saved learning</Link>}
           </div>
         </div>
         {cover && <LearningArtwork item={cover} hideLabel decorative priority />}
@@ -214,7 +228,15 @@ export default function LearningHub() {
         </nav>
       )}
 
-      {catalogMode ? (
+      {savedMode ? (
+        <section aria-labelledby="saved-learning-heading">
+          <header className="learning-section-heading"><h2 id="saved-learning-heading">Saved learning</h2></header>
+          {!visibleHome && <LearningSkeleton text="Loading saved resources" />}
+          {visibleHome?.error && <HubStatus message="Saved resources could not be loaded." retry={refresh} />}
+          {hub && !savedItems.length && <div className="cc-empty"><h3>No saved resources yet</h3><p>Save a course, video, or article to return to it here.</p><Link className="cc-btn secondary" to="/learning?browse=1">Browse learning</Link></div>}
+          {savedItems.length > 0 && <div className="learning-result-grid">{savedItems.map((item) => <LearningCard key={item.id} item={item} {...railProps} />)}</div>}
+        </section>
+      ) : catalogMode ? (
         <section aria-labelledby="learning-catalog-title">
           <header className="learning-section-heading">
             <h2 id="learning-catalog-title" tabIndex={-1}>{params.get("category") || "Catalog results"}</h2>
@@ -242,7 +264,7 @@ export default function LearningHub() {
             <LearningRail title="Continue learning" description="Pick up where you last opened a lesson." items={withUpdate(hub.continue_learning)} {...railProps} />
             {!hub.personalized && <p className="cc-status">Explore the foundation materials below. <Link className="learning-text-link" to="/profile-setup">Add subjects, interests, and skills for personal suggestions</Link>.</p>}
             <LearningCollections home={homeCollections} excluded={(hub.continue_learning || []).map(({ id }) => id)} onDismiss={dismiss} {...railProps} />
-            <LearningActivity stats={hub.stats} achievements={hub.achievements} />
+            <LearningActivity stats={hub.stats} achievements={hub.achievements} assessment={hub.assessment_summary} />
             <LearningRail title="Saved learning" items={savedItems} compact {...railProps} />
             <LearningRail title="Recently viewed" items={withUpdate(hub.recently_viewed)} compact {...railProps} />
             <LearningRail title="Completed learning" items={withUpdate(hub.completed)} compact {...railProps} />

@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models.career_model import Career
 from app.models.roadmap_model import RoadmapStage
 from app.schemas.roadmap_schema import RoadmapStageCreate, RoadmapStageUpdate
+from app.utils.admin_dependency import require_active_admin
 
 router = APIRouter(
     prefix="/roadmaps",
@@ -27,7 +28,7 @@ def roadmap_to_dict(stage: RoadmapStage):
     }
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_active_admin)])
 def create_roadmap_stage(
     stage_data: RoadmapStageCreate,
     db: Session = Depends(get_db)
@@ -89,7 +90,7 @@ def get_roadmap_by_career(
     }
 
 
-@router.put("/{stage_id}")
+@router.put("/{stage_id}", dependencies=[Depends(require_active_admin)])
 def update_roadmap_stage(
     stage_id: UUID,
     stage_data: RoadmapStageUpdate,
@@ -116,7 +117,7 @@ def update_roadmap_stage(
     }
 
 
-@router.delete("/{stage_id}")
+@router.delete("/{stage_id}", dependencies=[Depends(require_active_admin)])
 def delete_roadmap_stage(
     stage_id: UUID,
     db: Session = Depends(get_db)

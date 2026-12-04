@@ -75,7 +75,12 @@ export default function SkillGap() {
           <h1>Skill gap analysis</h1>
           <p>Compare your recorded skills with a career's requirements and find what to study next.</p>
         </div>
-        <Link className="cc-btn secondary" to={resourcesPath(selectedQuery)}>Learning resources</Link>
+        <div className="cc-actions">
+          <Link className="cc-btn secondary" to={resourcesPath(selectedQuery)}>Learning resources</Link>
+          {recommendation && <Link className="cc-btn secondary" to="/chatbot" state={{
+            careerId: recommendation.career_id, careerTitle: recommendation.title, prompt: "What are my missing skills?",
+          }}>Ask AI about this skill gap</Link>}
+        </div>
       </header>
 
       {status === "loading" && <p className="cc-card" role="status">Loading recorded skills and career requirements…</p>}

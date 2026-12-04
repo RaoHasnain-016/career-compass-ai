@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { FaBell, FaBookOpen, FaGraduationCap, FaRegCheckCircle } from "react-icons/fa";
+import { FaArchive, FaBell, FaBookOpen, FaGraduationCap, FaRegCheckCircle, FaUndo } from "react-icons/fa";
 import StudentUpdateLink from "./StudentUpdateLink";
+import { NOTIFICATION_CATEGORIES } from "../services/studentUpdatesService";
 
 const categories = {
   career_news: { title: "Career news", icon: FaBookOpen },
@@ -45,13 +46,13 @@ export function NotificationStatus({ data, loading, error }) {
   return null;
 }
 
-export default function NotificationItems({ items, compact = false, reading, onRead }) {
+export default function NotificationItems({ items, compact = false, reading, onRead, onArchive, onRestore }) {
   if (!items.length) return null;
 
   return (
     <ul className={`student-notification-list${compact ? " compact" : ""}`}>
       {items.map((item) => {
-        const category = categories[item.category] || categories.system;
+        const category = categories[item.category] || { title: NOTIFICATION_CATEGORIES[item.category] || categories.system.title, icon: FaGraduationCap };
         const Icon = category.icon;
         const published = formatUpdateDate(item.published_at);
         return (
@@ -62,21 +63,26 @@ export default function NotificationItems({ items, compact = false, reading, onR
                 <span>{category.title}</span>
                 {item.country && <span>{item.country}</span>}
                 {published && <time dateTime={item.published_at}>{published}</time>}
+                {item.priority === "high" && <span className="education-deadline">High priority</span>}
                 {!item.read && <span className="student-unread-label">Unread</span>}
               </div>
               <h3>{item.title}</h3>
               {!compact && item.summary && <p>{item.summary}</p>}
               {!compact && item.source && <div className="student-update-source">{item.source}</div>}
+              {!compact && item.deadline && (
+                <p className="student-update-source">Deadline <time dateTime={item.deadline}>{item.deadline}</time></p>
+              )}
               <StudentUpdateLink
                 className="student-update-link"
                 url={item.url}
                 label={`View update: ${item.title}`}
-                onClick={() => { if (!item.read) void onRead([item.id]); }}
+                onClick={() => { if (!item.read && onRead) void onRead([item.id]); }}
               >
                 View update
               </StudentUpdateLink>
             </div>
-            {!item.read && (
+            <div className="student-notification-actions">
+            {!item.read && onRead && (
               <button
                 className="student-mark-button"
                 type="button"
@@ -87,6 +93,15 @@ export default function NotificationItems({ items, compact = false, reading, onR
                 <FaRegCheckCircle aria-hidden="true" />
               </button>
             )}
+            {onArchive && (
+              <button className="student-mark-button" type="button" disabled={reading} aria-label={`Archive ${item.title}`}
+                onClick={() => { void onArchive(item.id); }}><FaArchive aria-hidden="true" /></button>
+            )}
+            {onRestore && (
+              <button className="student-mark-button" type="button" disabled={reading} aria-label={`Restore ${item.title}`}
+                onClick={() => { void onRestore(item.id); }}><FaUndo aria-hidden="true" /></button>
+            )}
+            </div>
           </li>
         );
       })}

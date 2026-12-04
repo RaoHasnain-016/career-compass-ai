@@ -344,7 +344,11 @@ export default function Chatbot() {
   const careerTitle = location.state?.careerTitle || "";
   const prompt = typeof location.state?.prompt === "string" ? location.state.prompt : "";
   const requestedCourse = location.state?.learningCourseId;
+  const requestedLesson = location.state?.learningLessonId;
+  const requestedOpportunity = location.state?.educationOpportunityId;
   const [learningCourseId, setLearningCourseId] = useState(requestedCourse || "");
+  const [learningLessonId, setLearningLessonId] = useState(requestedLesson || "");
+  const [educationOpportunityId, setEducationOpportunityId] = useState(requestedOpportunity || "");
   const historyRef = useRef(null);
   const inputRef = useRef(null);
   const followLatest = useRef(true);
@@ -367,7 +371,9 @@ export default function Chatbot() {
   useEffect(() => {
     if (prompt) setInput(prompt);
     setLearningCourseId(requestedCourse || "");
-  }, [prompt, requestedCourse]);
+    setLearningLessonId(requestedLesson || "");
+    setEducationOpportunityId(requestedOpportunity || "");
+  }, [prompt, requestedCourse, requestedLesson, requestedOpportunity]);
 
   useEffect(() => {
     let active = true;
@@ -427,6 +433,8 @@ export default function Chatbot() {
     setCopyStatus("");
     setInput("");
     setLearningCourseId("");
+    setLearningLessonId("");
+    setEducationOpportunityId("");
     setHistoryError("");
     inputRef.current?.focus();
   };
@@ -464,6 +472,8 @@ export default function Chatbot() {
       const response = await askChatbot(trimmed, {
         careerId,
         learningCourseId,
+        learningLessonId,
+        educationOpportunityId,
         pilot: pilotAvailable && usePilot,
         contextAfterId: conversationBoundary.current,
         includePriorContext: !(conversationBoundary.current === "" && !latestMessageId.current),
@@ -515,7 +525,11 @@ export default function Chatbot() {
           <p>
             {careerTitle
               ? `Focused on ${careerTitle} with your roadmap context.`
-              : learningCourseId
+              : educationOpportunityId
+                ? "Ask about the source, eligibility, or deadline for this opportunity."
+                : learningLessonId
+                  ? "Ask about this lesson using its published guide."
+                  : learningCourseId
                 ? "Ask about this course, its lessons, or what to study next."
                 : "Ask a question, plan your studies, or compare career pathways in English, Urdu, or Roman Urdu."}
           </p>

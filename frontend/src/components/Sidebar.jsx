@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   FaBars, FaBell, FaBookOpen, FaBookmark, FaCalendarAlt, FaChartLine, FaChevronLeft, FaChevronRight, FaFlask,
-  FaCog, FaCompass, FaGraduationCap, FaHome, FaQuestionCircle, FaRobot, FaRoute,
+  FaCog, FaCompass, FaGraduationCap, FaHome, FaNewspaper, FaQuestionCircle, FaRobot, FaRoute,
   FaSearch, FaStar, FaTimes, FaUser,
 } from "react-icons/fa";
 
@@ -24,7 +24,10 @@ const groups = [
     ["/resources", "Learning Resources", FaBookOpen, ["/resource/"]],
     ["/skill-gap", "Skill Gap", FaChartLine],
   ]],
-  ["Education", [["/universities", "Universities & Study", FaGraduationCap]]],
+  ["Education", [
+    ["/education-updates", "Education Updates", FaNewspaper],
+    ["/universities", "Universities & Study", FaGraduationCap],
+  ]],
   ["Personal", [
     ["/profile", "My Profile", FaUser, ["/profile-setup", "/assessment-summary"]],
     ["/notifications", "Notifications", FaBell],
@@ -38,6 +41,7 @@ const detailLabels = {
   "/chat-history": "Chat History",
   "/roadmap-stage": "Roadmap Milestone",
   "/profile-setup": "Edit Profile",
+  "/search": "Search",
 };
 
 function matchesPath(pathname, to, related = []) {

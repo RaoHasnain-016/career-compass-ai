@@ -1,0 +1,33 @@
+.studio-workspace.with-video {
+  grid-template-columns: minmax(0, 1.8fr) minmax(180px, .75fr);
+  align-items: start;
+}
+
+.studio-workspace.with-video .studio-study-column { min-width: 0; }
+.studio-video-player { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; }
+.studio-video-player p { margin: 0; }
+.studio-video-frame, .studio-video-media {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  border: 0;
+  background: #181b2a;
+  border-radius: 12px;
+}
+.studio-video-frame { overflow: hidden; }
+.studio-video-alert { padding: 12px; border: 1px solid var(--student-border); border-radius: 9px; background: var(--student-tint); }
+.studio-playback-rate { justify-self: end; display: inline-flex; gap: 8px; align-items: center; color: var(--student-muted); }
+.studio-path-sequence { padding-inline-start: 1.5rem; }
+.studio-path-sequence li + li { margin-top: 1rem; }
+.studio-path-sequence p { margin-block: .25rem; }
+
+@media (min-width: 761px) {
+  .studio-workspace.with-video .studio-outline { position: sticky; top: 16px; max-height: 72vh; overflow: auto; }
+}
+
+@media (max-width: 760px) {
+  .studio-workspace.with-video { grid-template-columns: minmax(0, 1fr); }
+}

@@ -15,6 +15,20 @@
 .learning-hero h1 { margin: 0 0 10px; font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.06; letter-spacing: -.045em; }
 .learning-hero p { margin: 0; color: #484365; line-height: 1.65; max-width: 54ch; }
 .learning-hero .cc-actions { margin-top: 16px; }
+.learning-profile-context { display: flex; flex-wrap: wrap; list-style: none; gap: 7px; margin: 14px 0 0; padding: 0; }
+.learning-profile-context li { padding: 5px 9px; border: 1px solid var(--student-border); border-radius: 6px; background: var(--student-card); font-size: .83rem; }
+.learning-gap-group { display: grid; min-width: 0; }
+.learning-gap-shelves { display: grid; gap: 14px; min-width: 0; }
+.learning-gap-shelves .learning-rail { padding: 12px; border: 1px solid var(--student-border); border-radius: var(--student-radius); background: var(--student-card); }
+.learning-recommendation-evidence { font-size: .8rem; color: var(--student-muted); }
+.learning-recommendation-evidence summary { min-height: 34px; display: list-item; align-content: center; color: var(--student-primary-hover); cursor: pointer; font-weight: 650; }
+.learning-recommendation-evidence p { margin: 5px 0; }
+.learning-recommendation-evidence dl { margin: 4px 0 8px; display: grid; gap: 5px; }
+.learning-recommendation-evidence dt { font-weight: 700; }
+.learning-recommendation-evidence dd { margin: 0; }
+.learning-assessment-summary { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--student-border); }
+.learning-assessment-summary h3 { font-size: .92rem; margin: 0 0 7px; }
+.learning-assessment-summary p { margin: 4px 0; color: var(--student-muted); font-size: .84rem; }
 .learning-hero:has(> .learning-artwork) .learning-artwork { border-radius: 10px; }
 .learning-hero:not(:has(> .learning-artwork)) { grid-template-columns: minmax(0, 1fr); }
 

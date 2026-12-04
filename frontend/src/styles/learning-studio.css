@@ -158,3 +158,10 @@
   }
   .studio-outline button { transition: border-color .15s ease, background .15s ease; }
 }
+.studio-study-days { border: 1px solid var(--student-border); border-radius: 9px; margin: 0; padding: 8px 11px; min-inline-size: 0; }
+.studio-study-days > div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.studio-study-days .studio-choice { min-height: 38px; }
+.studio-reschedule { margin-top: 8px; }
+.studio-reschedule summary { cursor: pointer; color: var(--student-primary-hover); width: fit-content; font-size: .84rem; padding: 6px 0; }
+.studio-move-task { display: flex; align-items: end; flex-wrap: wrap; gap: 7px; margin: 7px 0; }
+.studio-move-task label { display: grid; gap: 3px; font-size: .8rem; }

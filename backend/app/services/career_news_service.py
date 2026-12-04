@@ -454,6 +454,7 @@ class _CareerFeedCache:
                     "name": source.name,
                     "country": source.country,
                     "status": ("live" if source in self._fresh_sources else "stale") if source in available else "unavailable",
+                    "checked_at": available[source][0].isoformat() if source in available else None,
                 }
                 for source in self.sources
             ],

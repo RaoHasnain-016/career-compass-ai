@@ -42,9 +42,11 @@ from app.routes import (
     saved_career_routes,
     admin_routes,
     student_update_routes,
+    education_admin_routes,
     learning_routes,
 )
 from app.services.learning_service import purge_expired_provider_metadata, seed_learning_catalog
+from app.services.education_updates_service import setup_education_schema
 
 logger = logging.getLogger(__name__)
 
@@ -127,8 +129,11 @@ def apply_startup_schema_patches():
                 "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS selected_career_id UUID"
             )
         )
+        connection.execute(text("ALTER TABLE careers ADD COLUMN IF NOT EXISTS minimum_marks NUMERIC(5,2) DEFAULT 0"))
+        connection.execute(text("ALTER TABLE roadmap_stages ADD COLUMN IF NOT EXISTS status BOOLEAN DEFAULT TRUE"))
         StudentUpdate.__table__.create(connection, checkfirst=True)
         StudentUpdateRead.__table__.create(connection, checkfirst=True)
+        setup_education_schema(connection)
         RecommendationFeedback.__table__.create(connection, checkfirst=True)
         LearningCourse.__table__.create(connection, checkfirst=True)
         LearningState.__table__.create(connection, checkfirst=True)
@@ -207,6 +212,7 @@ app.include_router(chatbot_routes.router)
 app.include_router(saved_career_routes.router)
 app.include_router(admin_routes.router)
 app.include_router(student_update_routes.router)
+app.include_router(education_admin_routes.router)
 app.include_router(learning_routes.router)
 
 

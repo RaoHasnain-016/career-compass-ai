@@ -85,7 +85,7 @@ export default function DashboardLearning() {
           ) : <p className="cc-status">Open the learning catalog to see available courses and resources.</p>}
           {!home.personalized && <p className="overview-learning-note">Add your subjects, interests and skills to get more specific suggestions. <Link to="/profile-setup">Update your profile</Link></p>}
           <LearningCollections home={home} excluded={[resume?.id, spotlight?.id]} limit={4} />
-          <LearningActivity stats={home.stats} achievements={home.achievements} />
+          <LearningActivity stats={home.stats} achievements={home.achievements} assessment={home.assessment_summary} />
         </>
       )}
     </section>

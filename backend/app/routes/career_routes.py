@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.career_model import Career
 from app.schemas.career_schema import CareerCreate, CareerUpdate
+from app.utils.admin_dependency import require_active_admin
 
 router = APIRouter(
     prefix="/careers",
@@ -30,7 +31,7 @@ def career_to_dict(career: Career):
     }
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(require_active_admin)])
 def create_career(
     career_data: CareerCreate,
     db: Session = Depends(get_db)
@@ -81,7 +82,7 @@ def get_career(
     return career_to_dict(career)
 
 
-@router.put("/{career_id}")
+@router.put("/{career_id}", dependencies=[Depends(require_active_admin)])
 def update_career(
     career_id: UUID,
     career_data: CareerUpdate,
@@ -106,7 +107,7 @@ def update_career(
     }
 
 
-@router.delete("/{career_id}")
+@router.delete("/{career_id}", dependencies=[Depends(require_active_admin)])
 def delete_career(
     career_id: UUID,
     db: Session = Depends(get_db)

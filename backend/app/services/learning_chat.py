@@ -6,7 +6,7 @@ COURSE_ID = r"[a-zA-Z0-9_-]{1,100}"
 COURSE_PATH = re.compile(rf"\[([^\]\n]+)\]\(/learning/item/({COURSE_ID})\)")
 LEARNING_QUESTION = re.compile(
     r"\b(courses?|playlists?|learning plans?|learn first|learn next|what should i learn|"
-    r"learning trends?|learning paths?|coursework|course progress)\b", re.I
+    r"learning trends?|learning paths?|coursework|course progress|my knowledge checks?|my practice scores?)\b", re.I
 )
 FOLLOW_UP = re.compile(
     r"^(and\s+)?(why\b|what about\b|what next\b|how long\b|how much\b|"
@@ -16,6 +16,8 @@ FOLLOW_UP = re.compile(
 AFTER_TOPIC = re.compile(r"\blearn after ([\w+# -]{2,55})", re.I)
 NAMED_TOPIC = re.compile(r"\b(?:courses?|playlists?)\s+(?:for|about|in|on)\s+([\w+# -]{2,70})", re.I)
 GENERAL_TOPIC = re.compile(r"\b(my|me|career goal|missing skills|academic level|beginners?|this month|next)\b", re.I)
+PRACTICE_PROGRESS = re.compile(r"\b(my knowledge checks?|my practice scores?)\b", re.I)
+SAVED_EDUCATION = re.compile(r"\bmy saved (education opportunities|scholarships|admissions)\b", re.I)
 
 
 def is_learning_question(question):
@@ -73,6 +75,8 @@ def _answer_course(item, question, reason):
         lines.append(f"Prerequisites: {', '.join(map(_text, prerequisites))}.")
     if skills := item.get("skills"):
         lines.append(f"Skills covered: {', '.join(map(_text, skills[:4]))}.")
+    if fields := item.get("career_fields"):
+        lines.append(f"Related career fields in the catalog: {', '.join(map(_text, fields[:3]))}.")
     if progress.get("completed_at"):
         lines.append(f"You checked all {len(lessons)} lessons.")
     elif progress.get("last_accessed_at"):
@@ -85,6 +89,71 @@ def _answer_course(item, question, reason):
     if re.search(r"\b(project|practice)\b", question, re.I):
         lines.append("For practice, pick an exercise from the curriculum and create a small example you can explain in your own words.")
     return _reply("\n\n".join(lines), [item])
+
+
+def answer_learning_lesson(db, user_id, course_id, lesson_id):
+    from app.services.learning_service import build_learning_course
+
+    course = build_learning_course(db, user_id, course_id)
+    lesson = next((row for row in (course or {}).get("lessons", []) if row["id"] == lesson_id), None)
+    if not lesson:
+        return _reply("This lesson is unavailable in your learning catalog.")
+    lines = [f"**{_text(lesson['title'])}** is part of {_link(course)}."]
+    if description := _text(lesson.get("description")):
+        lines.append(f"The published lesson guide says: {description}")
+    else:
+        lines.append("The catalog has the lesson title and source. It has no lesson outline or transcript to summarize.")
+    if skills := lesson.get("skills") or course.get("skills"):
+        lines.append(f"Related skills: {', '.join(map(_text, skills[:4]))}.")
+    lines.append("After reviewing the lesson, explain one idea in your own words and try one example.")
+    return _reply("\n\n".join(lines), [{
+        "title": lesson["title"], "provider": course.get("provider"),
+        "source_url": lesson.get("source_url") or course.get("source_url"),
+    }])
+
+
+def answer_education_opportunity(db, user_id, opportunity_id):
+    from app.services.education_updates_service import visible_education_opportunity
+
+    opportunity = visible_education_opportunity(db, user_id, opportunity_id)
+    evidence = {"topic": "education_opportunity", "status": "reference", "checked_at": None, "items": []}
+    if not opportunity:
+        return "This opportunity is unavailable in your current verified education feed.", evidence
+    verified_at = opportunity.get("last_verified_at")
+    if verified_at:
+        evidence["checked_at"] = str(verified_at)
+    lines = [f"**{_text(opportunity['title'])}**", _text(opportunity.get("summary"))]
+    if deadline := opportunity.get("deadline"):
+        lines.append(f"Recorded deadline: {_text(deadline)}.")
+    if eligibility := opportunity.get("eligibility"):
+        text = ", ".join(map(_text, eligibility)) if isinstance(eligibility, list) else _text(eligibility)
+        lines.append(f"Published eligibility: {text}")
+    lines.append("Use the official source to confirm the application requirements before applying.")
+    evidence["items"] = [{"title": opportunity["title"], "source": opportunity.get("source"), "url": opportunity["url"]}]
+    return "\n\n".join(filter(None, lines)), evidence
+
+
+def is_saved_education_question(question):
+    return bool(SAVED_EDUCATION.search(question))
+
+
+def answer_saved_education(db, user_id, question):
+    from app.services.education_updates_service import education_feed, load_audience
+
+    topic = SAVED_EDUCATION.search(question)[1].casefold()
+    category = {"scholarships": "scholarship", "admissions": "admissions"}.get(topic)
+    results = education_feed(db, user_id, load_audience(db, user_id), category=category, only_saved=True, limit=3)
+    evidence = {"topic": "education_opportunity", "status": "reference", "checked_at": None, "items": []}
+    if not results["items"]:
+        return "You have no saved, active verified matches in that category. Browse Education Updates to find opportunities.", evidence
+    entries = []
+    for item in results["items"]:
+        label = _text(item["title"])
+        if deadline := item.get("deadline"):
+            label += f" · Recorded deadline {_text(deadline)}"
+        entries.append(f"- {label}")
+        evidence["items"].append({"title": item["title"], "source": item.get("source"), "url": item["url"]})
+    return "From your saved education opportunities\n\n" + "\n".join(entries), evidence
 
 
 def _topic_matches(item, topic):
@@ -110,6 +179,14 @@ def answer_learning_question(db, user_id, question, course_id=None):
         return _answer_course(item, question, reason)
 
     home = build_learning_hub(db, user_id)
+    if PRACTICE_PROGRESS.search(question):
+        practice = home.get("assessment_summary") or {}
+        if practice.get("latest_score") is None:
+            return _reply("You have no saved knowledge-check scores yet. Open a course with a practice check to get started.")
+        return _reply(
+            f"Your most recent practice check had {practice['latest_score']} of {practice['latest_total']} correct answers. "
+            "Open the course’s attempt history to review answers and explanations."
+        )
     recommendations = home["recommendations"]
     candidates = recommendations or home["foundations"]
     heading = "From your learning catalog" if recommendations else "Start with these foundation courses"

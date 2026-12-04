@@ -25,7 +25,7 @@ export function LearningCategories({ categories = [], limit = categories.length 
   );
 }
 
-export function LearningActivity({ stats, achievements = [] }) {
+export function LearningActivity({ stats, achievements = [], assessment }) {
   if (!stats) return null;
   return (
     <section className="cc-card learning-activity">
@@ -39,6 +39,15 @@ export function LearningActivity({ stats, achievements = [] }) {
         <div><dt>Lessons checked</dt><dd>{stats.lessons_completed}</dd></div>
         {Number.isFinite(stats.active_learning_days) && <div><dt>Active days</dt><dd>{stats.active_learning_days}</dd></div>}
       </dl>
+      {assessment && (
+        <div className="learning-assessment-summary">
+          <h3>Practice check performance</h3>
+          {Number.isFinite(assessment.latest_score) && Number.isFinite(assessment.latest_total) ? <>
+            <p><strong>{assessment.latest_score} of {assessment.latest_total}</strong> correct on your latest check</p>
+            <p>{assessment.attempted_courses} {assessment.attempted_courses === 1 ? "course" : "courses"} with practice attempts</p>
+          </> : <p>Complete a knowledge check to see your first practice score.</p>}
+        </div>
+      )}
       {achievements.length > 0 && (
         <ul className="learning-achievements" aria-label="Earned achievements">
           {achievements.map(({ id, title, description }) => (
@@ -61,10 +70,10 @@ export default function LearningCollections({ home, excluded = [], limit = 6, on
   const recommendations = home.recommendations || [];
   const groups = home.recommendation_groups || {};
   const discovery = [...recommendations, ...(home.featured || []), ...(home.recently_verified || []), ...(home.recently_added || [])];
-  const take = (items = [], reserved = []) => {
+  const take = (items = [], reserved = [], maxItems = limit) => {
     const chosen = [];
     for (const item of items) {
-      if (chosen.length >= limit) break;
+      if (chosen.length >= maxItems) break;
       if (present.has(item.id) || item.progress?.dismissed || reserved.includes(item.format)) continue;
       present.add(item.id);
       chosen.push(item);
@@ -72,15 +81,19 @@ export default function LearningCollections({ home, excluded = [], limit = 6, on
     return chosen;
   };
   const specializedFormats = ["playlist", "video", "project"];
+  const mappedSkills = (home.skill_gap_courses || []).slice(0, 4).map(({ skill, items }) => ({
+    skill, items: take(items, specializedFormats, 3),
+  })).filter(({ items }) => items.length);
   const reservedForPersonalization = new Set(recommendations
     .filter((item) => !present.has(item.id) && !item.progress?.dismissed && !specializedFormats.includes(item.format))
     .slice(0, 3)
     .map((item) => item.id));
   const foundations = take((home.foundations || []).filter((item) => !reservedForPersonalization.has(item.id)), specializedFormats);
-  const skillGaps = take(groups.skill_gap, specializedFormats);
+  const skillGaps = mappedSkills.length ? [] : take(groups.skill_gap, specializedFormats);
   const tailored = take([...recommendations, ...(groups.academic || []), ...(groups.advanced || [])], [...specializedFormats, "path"]);
   const playlists = take(discovery.filter((item) => ["playlist", "video"].includes(item.format)));
   const paths = take([...(groups.career || []), ...discovery].filter((item) => item.format === "path"));
+  const articles = take(discovery.filter((item) => item.format === "article"));
   const verified = take(home.recently_verified, specializedFormats);
   const projects = take([...(groups.projects || []), ...discovery].filter((item) => item.format === "project"));
   const newItems = take(home.recently_added);
@@ -91,6 +104,7 @@ export default function LearningCollections({ home, excluded = [], limit = 6, on
     ["Playlists and videos", "Follow a complete lesson sequence or focus on one topic.", playlists, { format: "playlist" }],
     ["Recently verified", "Explore items with a recent source check on record.", verified, { sort: "verified" }],
     ["Learning paths", "Work through an ordered set of topics at your own pace.", paths, { format: "path" }],
+    ["Explore articles", "Read guides and reference material on topics in the catalog.", articles, { format: "article" }],
     ["Practical projects", "Apply your learning and record an example of your work.", projects, { format: "project" }],
     ["New in the catalog", "See other learning materials recently added to the catalog.", newItems, { sort: "recent" }],
   ];
@@ -103,6 +117,16 @@ export default function LearningCollections({ home, excluded = [], limit = 6, on
     <>
       {renderRail(rails[0])}
       <LearningCategories categories={home.categories} limit={8} />
+      {mappedSkills.length > 0 && <section className="learning-gap-group" aria-labelledby="targeted-learning-title">
+        <header className="learning-section-heading"><div><h2 id="targeted-learning-title">Close your skill gaps</h2><p className="learning-section-description">These resources address skills identified in your career analysis.</p></div>
+          <Link className="learning-text-link" to="/skill-gap">View skill analysis <FaArrowRight aria-hidden="true" /></Link></header>
+        <div className="learning-gap-shelves">
+          {mappedSkills.map(({ skill, items }) => (
+            <LearningRail key={skill} title={skill} items={items} onSave={onSave} onDismiss={onDismiss} busy={busy} compact
+              action={<Link className="learning-text-link" to={catalogLink({ skill })}>More resources <FaArrowRight aria-hidden="true" /></Link>} />
+          ))}
+        </div>
+      </section>}
       {rails.slice(1).map(renderRail)}
     </>
   );

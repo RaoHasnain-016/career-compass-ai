@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { FaLink, FaRegCheckCircle, FaRegStickyNote } from "react-icons/fa";
-import { saveLessonNote, saveProjectEvidence, submitKnowledgeCheck } from "../services/learningStudioService";
+import { saveLessonNote, saveProjectEvidence, setProjectPortfolio, submitKnowledgeCheck } from "../services/learningStudioService";
 import { webResourceUrl } from "../services/learningLinks";
 
 const noteLimit = 4000;
@@ -87,9 +87,10 @@ export function LessonNotes({ courseId, lesson, notes, onSaved }) {
   );
 }
 
-export function ProjectEvidence({ courseId, project }) {
+export function ProjectEvidence({ courseId, project, completed = false }) {
   const [summary, setSummary] = useState(project?.summary || "");
   const [url, setUrl] = useState(project?.evidence_url || "");
+  const [reflection, setReflection] = useState(project?.reflection || "");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState(null);
   const [record, setRecord] = useState(project);
@@ -104,11 +105,25 @@ export function ProjectEvidence({ courseId, project }) {
     setPending(true);
     setNotice(null);
     try {
-      const result = await saveProjectEvidence(courseId, { summary: summary.trim(), evidence_url: url.trim() || null });
+      const result = await saveProjectEvidence(courseId, { summary: summary.trim(), evidence_url: url.trim() || null, reflection: reflection.trim() });
       setRecord(result.project);
       setNotice({ text: "Project evidence saved to your account." });
     } catch (error) {
       setNotice({ error: true, text: error?.status === 422 ? "Check the description and evidence link." : "Project evidence could not be saved. Try again." });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function togglePortfolio() {
+    setPending(true);
+    setNotice(null);
+    try {
+      const { project: updated } = await setProjectPortfolio(courseId, !record.in_portfolio);
+      setRecord(updated);
+      setNotice({ text: updated.in_portfolio ? "Added to your private portfolio." : "Removed from your portfolio." });
+    } catch {
+      setNotice({ text: "The portfolio could not be updated. Check that all project steps are complete.", error: true });
     } finally {
       setPending(false);
     }
@@ -128,9 +143,16 @@ export function ProjectEvidence({ courseId, project }) {
           placeholder="What did you build and what would you improve?" onChange={(event) => setSummary(event.target.value)} /></label>
         <label>Evidence link <span className="studio-hint">(optional)</span><input className="cc-input" type="url" maxLength={2000} value={url}
           placeholder="https://…" onChange={(event) => setUrl(event.target.value)} /></label>
+        <label>What you learned<textarea className="cc-textarea" rows={3} maxLength={2000} value={reflection}
+          onChange={(event) => setReflection(event.target.value)} /></label>
         <div className="studio-form-actions"><button className="cc-btn" type="submit" disabled={pending || summary.trim().length < 5}>{pending ? "Saving…" : "Save project evidence"}</button></div>
         {notice && <p className="studio-notice" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
       </form>
+      {record?.submitted_at && (record.in_portfolio || record.status === "completed" || completed) && (
+        <button className="cc-btn secondary" type="button" onClick={togglePortfolio} disabled={pending}>
+          {record.in_portfolio ? "Remove from portfolio" : "Add to private portfolio"}
+        </button>
+      )}
     </section>
   );
 }
@@ -138,6 +160,7 @@ export function ProjectEvidence({ courseId, project }) {
 export function KnowledgeCheck({ courseId, check }) {
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(check.latest_result || null);
+  const [attempts, setAttempts] = useState(check.attempts || []);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const resultHeading = useRef(null);
@@ -150,6 +173,7 @@ export function KnowledgeCheck({ courseId, check }) {
     try {
       const response = await submitKnowledgeCheck(courseId, { version: check.version, answers });
       setResult(response);
+      setAttempts((current) => [...current, response].slice(-20));
       requestAnimationFrame(() => resultHeading.current?.focus());
     } catch (error) {
       setError(error?.status === 409 ? "This check has changed. Reload the course before submitting." : "Your answers could not be checked. Try again.");
@@ -169,9 +193,12 @@ export function KnowledgeCheck({ courseId, check }) {
           {result.feedback?.length > 0 && <ol>{result.feedback.map((item) => (
             <li key={item.question_id}>
               <strong>{questions.find((question) => question.id === item.question_id)?.prompt || (item.correct ? "Correct" : "Review this answer")}</strong>
-              <div>{item.explanation}</div>
+              <div>{item.correct ? "Correct" : "Review"} · {item.explanation}</div>
+              {!item.correct && item.selected_answer && <p className="studio-hint">Your answer · {item.selected_answer}</p>}
+              {item.correct_answer && <p className="studio-hint">Correct answer · {item.correct_answer}</p>}
             </li>
           ))}</ol>}
+          {result.feedback?.some((item) => item.recommended_revision) && <p className="studio-hint">Review the explanations for the questions you missed before trying again.</p>}
           <button className="cc-btn secondary" type="button" onClick={() => { setAnswers({}); setResult(null); }}>Try again</button>
         </div>
       ) : (
@@ -196,6 +223,15 @@ export function KnowledgeCheck({ courseId, check }) {
           </div>
         </form>
       )}
+      {attempts.length > 0 && <details className="studio-attempts">
+        <summary>Attempt history</summary>
+        <ol>{[...attempts].reverse().map((attempt, index) => (
+          <li key={attempt.attempt_id || `${attempt.submitted_at}-${index}`}>
+            <strong>{attempt.score} of {attempt.total} correct</strong>{attempt.passed ? " · Passed" : " · Review"}
+            {attempt.submitted_at && <time dateTime={attempt.submitted_at}> · {new Date(attempt.submitted_at).toLocaleString()}</time>}
+          </li>
+        ))}</ol>
+      </details>}
     </section>
   );
 }

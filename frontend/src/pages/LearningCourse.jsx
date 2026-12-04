@@ -3,8 +3,10 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { FaBookmark, FaCheck, FaChevronLeft, FaChevronRight, FaExternalLinkAlt, FaPlay, FaRegBookmark, FaRobot } from "react-icons/fa";
 import LearningRail, { LearningArtwork, learningDuration, learningFormatLabel } from "../components/LearningRail";
 import { KnowledgeCheck, LessonNotes, ProjectEvidence, ShareLearning } from "../components/LearningStudioTools";
+import LearningVideoPlayer from "../components/LearningVideoPlayer";
 import StudentLayout from "../layouts/StudentLayout";
 import { webResourceUrl } from "../services/learningLinks";
+import { formatPlaybackTime, learningPlayback, resumePlaybackPosition } from "../services/learningPlayback.mjs";
 import { getLearningCourse, learningItemPath, updateLearningState } from "../services/learningService";
 import { getLearningStudio } from "../services/learningStudioService";
 import "../styles/learning-studio.css";
@@ -62,7 +64,8 @@ function CourseReader({ item, onUpdate }) {
   const started = Boolean(progress.last_accessed_at || completed.size);
   const providerLink = webResourceUrl(item.source_url);
   const lessonLink = webResourceUrl(selected?.source_url);
-  const embedded = selected?.embeddable === true && /^[\w-]{11}$/.test(selected.video_id || "");
+  const media = learningPlayback(selected);
+  const videoLesson = Boolean(media || selected?.video_id || ["playlist", "video"].includes(item.format));
   const verified = formatVerifiedDate(item.last_verified_at);
   const activeLesson = selected && progress.last_lesson_id === selected.id;
   const unit = isArticle ? "reading section" : isProject ? "step" : "lesson";
@@ -78,6 +81,9 @@ function CourseReader({ item, onUpdate }) {
   const outlineTitle = isArticle ? "Reading guide" : isProject ? "Project instructions" : "Curriculum";
   const currentStudio = studio?.attempt === studioAttempt ? studio : null;
   const studyTools = currentStudio?.data;
+  const playback = studyTools?.playback?.[selected?.id];
+  const resumeAt = resumePlaybackPosition(playback);
+  const curriculum = selected && <Curriculum title={outlineTitle} lessons={lessons} selected={selected} completed={completed} onSelect={openLesson} busy={busy} />;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -114,6 +120,13 @@ function CourseReader({ item, onUpdate }) {
       setEmbedLessonId(embed ? lesson.id : "");
       if (focus) requestAnimationFrame(() => viewerHeading.current?.focus());
     }
+  }
+
+  function onPlaybackSaved(lessonId, position) {
+    setStudio((current) => current?.data ? {
+      ...current,
+      data: { ...current.data, playback: { ...current.data.playback, [lessonId]: position } },
+    } : current);
   }
 
   return (
@@ -167,8 +180,8 @@ function CourseReader({ item, onUpdate }) {
       )}
 
       {selected && (
-        <div className="learning-curriculum studio-workspace">
-          <Curriculum title={outlineTitle} lessons={lessons} selected={selected} completed={completed} onSelect={openLesson} busy={busy} />
+        <div className={"learning-curriculum studio-workspace" + (videoLesson ? " with-video" : "")}>
+          {!videoLesson && curriculum}
           <div className="studio-study-column">
           <section className="cc-card learning-viewer studio-panel" id="studio-reader" aria-labelledby="learning-current-lesson">
             <p className="studio-reader-eyebrow">{unit[0].toUpperCase() + unit.slice(1)} {selectedIndex + 1} of {lessons.length} · {learningFormatLabel(item.format)}</p>
@@ -176,19 +189,15 @@ function CourseReader({ item, onUpdate }) {
             {selected.description && <p>{selected.description}</p>}
             {selected.duration_minutes > 0 && <p>{learningDuration(selected.duration_minutes)}</p>}
             {isArticle && <p className="studio-provider-note">Read this material on {item.provider || "the publisher’s site"} and check it off when you finish.</p>}
-            {embedded && embedLessonId === selected.id && (
-              <iframe
-                title={selected.title}
-                src={"https://www.youtube-nocookie.com/embed/" + selected.video_id}
-                loading="lazy"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allow="encrypted-media; picture-in-picture"
-                allowFullScreen
-              />
+            {media && embedLessonId === selected.id && (
+              <LearningVideoPlayer key={selected.id} courseId={item.id} lessonId={selected.id}
+                media={media} title={selected.title} record={playback} onSaved={onPlaybackSaved} />
             )}
+            {videoLesson && !media && <p className="studio-provider-note">This lesson is available on the provider’s website.</p>}
             <div className="cc-actions">
-              {embedded && embedLessonId !== selected.id && <button type="button" className="cc-btn" disabled={Boolean(busy)} onClick={() => openLesson(selected, { embed: true })}><FaPlay aria-hidden="true" /> Play video</button>}
-              {lessonLink && <a className="cc-btn secondary" href={lessonLink} target="_blank" rel="noopener noreferrer" onClick={() => { if (!activeLesson) void openLesson(selected); }}>{sourceAction} <FaExternalLinkAlt aria-hidden="true" /></a>}
+              {media && embedLessonId !== selected.id && <button type="button" className="cc-btn" disabled={Boolean(busy) || !currentStudio} onClick={() => openLesson(selected, { embed: true })}><FaPlay aria-hidden="true" /> {resumeAt >= 1 ? `Resume video at ${formatPlaybackTime(resumeAt)}` : "Play video"}</button>}
+              {(lessonLink || (videoLesson && providerLink)) && <a className="cc-btn secondary" href={lessonLink || providerLink} target="_blank" rel="noopener noreferrer" onClick={() => { if (!activeLesson) void openLesson(selected); }}>{sourceAction} <FaExternalLinkAlt aria-hidden="true" /></a>}
+              <Link className="cc-btn secondary" to="/chatbot" state={{ learningCourseId: item.id, learningLessonId: selected.id, prompt: "Help me understand this lesson." }}><FaRobot aria-hidden="true" /> Ask AI about lesson</Link>
               {(activeLesson || completed.has(selected.id)) && (
                 <button type="button" className="cc-btn secondary" disabled={Boolean(busy)} onClick={() => save("progress", {
                   action: completed.has(selected.id) ? "reopen" : "complete", lesson_id: selected.id,
@@ -203,7 +212,26 @@ function CourseReader({ item, onUpdate }) {
           {studyTools && <LessonNotes courseId={item.id} lesson={selected} notes={studyTools.notes || {}}
             onSaved={(notes) => setStudio((current) => ({ ...current, data: { ...current.data, notes } }))} />}
           </div>
+          {videoLesson && curriculum}
         </div>
+      )}
+      {item.learning_path_sequence?.length > 0 && (
+        <section className="cc-card studio-panel" aria-labelledby="learning-path-sequence">
+          <h2 id="learning-path-sequence">Courses in this path</h2>
+          <ol className="studio-path-sequence">
+            {item.learning_path_sequence.map((course) => (
+              <li key={course.id}>
+                <Link className="learning-text-link" to={learningItemPath(course.id)}>{course.title}</Link>
+                {course.description && <p>{course.description}</p>}
+                <p className="studio-hint">{[
+                  learningFormatLabel(course.format), learningDuration(course.duration_minutes),
+                  course.progress?.completed_at ? "Completed" : Number.isFinite(course.progress?.percentage)
+                    ? `${course.progress.percentage}% complete` : "",
+                ].filter(Boolean).join(" · ")}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
       {!currentStudio && <p className="studio-hint" role="status">Loading study tools…</p>}
       {currentStudio?.error && <div className="cc-status" role="alert">
@@ -219,7 +247,7 @@ function CourseReader({ item, onUpdate }) {
           <CourseFact title="Related career fields" values={item.career_fields} />
         </section>
       )}
-      {isProject && studyTools && <ProjectEvidence courseId={item.id} project={studyTools.project} />}
+      {isProject && studyTools && <ProjectEvidence courseId={item.id} project={studyTools.project} completed={Boolean(progress.completed_at)} />}
       {studyTools?.knowledge_check?.questions?.length > 0 && <KnowledgeCheck courseId={item.id} check={studyTools.knowledge_check} />}
       {isArticle && <LearningRail title="Related reading" compact items={(item.related || []).filter((row) => row.format === "article")} />}
       <LearningRail title={isArticle ? "Related courses and projects" : "Related learning"} compact items={(item.related || []).filter((row) => !isArticle || row.format !== "article")} />
