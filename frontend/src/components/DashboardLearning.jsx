@@ -8,10 +8,10 @@ import { learningPriorities } from "../services/profileDetails";
 
 const personalCatalog = (filters = {}) => `/learning?${new URLSearchParams({ collection: "profile", ...filters })}`;
 const learningShelves = [
-  { title: "Courses for your next step", formats: ["course", "path"], description: "Structured learning matched to what you need next." },
-  { title: "Videos and playlists", formats: ["video", "playlist"] },
+  { title: "Courses and learning paths", formats: ["course", "path"] },
+  { title: "Video lessons and playlists", formats: ["video", "playlist"] },
   { title: "Articles and guides", formats: ["article"] },
-  { title: "Practice projects", formats: ["project"] },
+  { title: "Projects to build experience", formats: ["project"] },
 ];
 
 function LearningSpotlight({ item, resume = false, priority }) {
@@ -68,7 +68,7 @@ export default function DashboardLearning() {
   }, [attempt]);
 
   const resume = home?.continue_learning?.[0];
-  const spotlight = home?.recommendations?.find((item) => item.id !== resume?.id);
+  const spotlight = resume || home?.recommendations?.[0];
   const context = home?.learner_context;
   const personal = home?.personalized_formats || {};
   const catalogueSize = (home?.categories || []).reduce((total, category) => total + (Number(category.count) || 0), 0);
@@ -143,25 +143,19 @@ export default function DashboardLearning() {
             <div><dt>Learning formats</dt><dd>{learningFormatCount}</dd><small>formats matched to your profile</small></div>
             <div><dt>New this month</dt><dd>{(home.recently_added || []).length}</dd><small>recently published resources</small></div>
           </dl>
-          {(resume || spotlight) && (
-            <div className={`overview-learning-focus ${resume && spotlight ? "with-resume" : ""}`}>
-              {resume && <LearningSpotlight item={resume} resume priority />}
-              {spotlight && <LearningSpotlight item={spotlight} priority={!resume} />}
-            </div>
-          )}
+          {spotlight && <div className="overview-learning-focus"><LearningSpotlight item={spotlight} resume={Boolean(resume)} priority /></div>}
           {!hasMatches && <p className="overview-learning-note">No catalog items match your profile yet. <Link to="/profile-setup">Review your subjects, interests, and skills</Link> or <Link to="/learning?browse=1">browse the catalog</Link>.</p>}
-          {matchedCategories.length > 0 && (
-            <nav aria-label="Topics matched to your profile">
-              <h3 className="overview-learning-topic-heading">Your learning topics</h3>
-              <ul className="learning-categories">
-                {matchedCategories.slice(0, 8).map((category) => <li key={category}><Link to={personalCatalog({ category })}>{category}</Link></li>)}
-              </ul>
-            </nav>
-          )}
+          {matchedCategories.length > 0 && <p className="overview-learning-catalog-note">Personalized across {matchedCategories.slice(0, 3).join(", ")}{matchedCategories.length > 3 ? ` and ${matchedCategories.length - 3} more topics` : ""}.</p>}
+          {(home.skill_gap_courses || []).slice(0, 4).map(({ skill, items }) => {
+            const skillItems = (items || []).filter((item) => item.id !== spotlight?.id).slice(0, 8);
+            if (!skillItems.length) return null;
+            return <LearningRail key={`skill-${skill}`} className="dashboard-learning-grid" compact title={`Build ${skill}`} items={skillItems}
+              action={<Link className="learning-text-link" to={personalCatalog({ skill })}>All {skill} resources <FaArrowRight aria-hidden="true" /></Link>} />;
+          })}
           {learningShelves.map(({ title, formats, description }) => {
-            const items = formats.flatMap((format) => (personal[format] || []).filter((item) => item.id !== resume?.id)).slice(0, 8);
+            const items = formats.flatMap((format) => (personal[format] || []).filter((item) => item.id !== spotlight?.id)).slice(0, 8);
             if (!items.length) return null;
-            return <LearningRail key={title} className="dashboard-learning-grid" title={title} description={description} items={items} action={formats.map((format) => (
+            return <LearningRail key={title} className="dashboard-learning-grid" compact title={title} description={description} items={items} action={formats.map((format) => (
               <Link key={format} className="learning-text-link" to={personalCatalog({ format })}>{learningFormatLabel(format)}s <FaArrowRight aria-hidden="true" /></Link>
             ))} />;
           })}
