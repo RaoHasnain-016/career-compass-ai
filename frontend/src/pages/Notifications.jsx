@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaBell, FaSyncAlt } from "react-icons/fa";
 import NotificationItems, { formatUpdateDate, NotificationStatus } from "../components/NotificationItems";
+import NotificationChannels from "../components/NotificationChannels";
 import useStudentNotifications from "../hooks/useStudentNotifications";
 import StudentLayout from "../layouts/StudentLayout";
 import {
@@ -11,6 +12,7 @@ import {
 import "../styles/student-updates.css";
 
 const preferenceCategories = Object.entries(NOTIFICATION_CATEGORIES);
+const learningCategories = new Set(["learning", "roadmap", "recommendation"]);
 
 function Preferences({ value, onChange, onSave, busy }) {
   const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -52,6 +54,7 @@ function Preferences({ value, onChange, onSave, busy }) {
 export default function Notifications() {
   const [view, setView] = useState("inbox");
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [topic, setTopic] = useState("all");
   const [category, setCategory] = useState("");
   const [history, setHistory] = useState(null);
   const [offset, setOffset] = useState(0);
@@ -63,7 +66,12 @@ export default function Notifications() {
   const unreadIds = data?.items.filter((item) => !item.read).map((item) => item.id) || [];
   const counts = view === "history" ? history : data;
   const items = (counts?.items || []).filter((item) => (
-    (!category || item.category === category) && (view !== "inbox" || !unreadOnly || !item.read)
+    (!category || item.category === category) && (view !== "inbox" || ((!unreadOnly || !item.read) && (
+      topic === "all" || (topic === "deadlines" && (item.deadline || item.category === "application_deadline"))
+      || (topic === "important" && item.priority === "high")
+      || (topic === "learning" && learningCategories.has(item.category))
+      || (topic === "education" && (item.id.startsWith("education:") || item.id.startsWith("deadline:")))
+    )))
   ));
   const categories = [...new Set((counts?.items || []).map((item) => item.category))];
   const checkedAt = formatUpdateDate(data?.refreshed_at);
@@ -145,6 +153,7 @@ export default function Notifications() {
         <section className="cc-card student-updates-card" aria-labelledby="notification-preferences">
           <h2 id="notification-preferences">Preferences</h2>
           {preferences && <Preferences value={preferences} onChange={setPreferences} onSave={savePreferences} busy={pending} />}
+          <NotificationChannels />
         </section>
       ) : (
         <section className="cc-card student-updates-card" aria-labelledby="inbox-heading">
@@ -165,6 +174,10 @@ export default function Notifications() {
                 {unreadIds.length > 0 && (
                   <button className="cc-btn" type="button" disabled={reading} onClick={() => { void markRead(unreadIds); }}>Mark all as read</button>
                 )}
+              </div>
+              <div className="student-inbox-filter" role="group" aria-label="Notification topics">
+                {[["all", "All"], ["education", "Education"], ["learning", "Learning"], ["deadlines", "Deadlines"], ["important", "Important"]].map(([key, label]) =>
+                  <button key={key} type="button" aria-pressed={topic === key} onClick={() => { setTopic(key); setCategory(""); }}>{label}</button>)}
               </div>
             </>
           )}

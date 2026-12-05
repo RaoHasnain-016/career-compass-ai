@@ -182,6 +182,44 @@
   font-weight: 650;
 }
 .student-workspace-search:hover { background: var(--student-tint); }
+.student-workspace-tools { display: flex; gap: 4px; align-items: center; margin-inline-start: auto; }
+.student-account-menu { position: relative; }
+.student-account-menu > summary {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 50%;
+  color: var(--student-primary-hover);
+  background: var(--student-tint);
+  font-weight: 760;
+}
+.student-account-menu > summary::-webkit-details-marker { display: none; }
+.student-account-panel {
+  position: absolute;
+  z-index: 18;
+  inset: calc(100% + 8px) 0 auto auto;
+  display: grid;
+  width: min(220px, calc(100vw - 32px));
+  padding: 7px;
+  border: 1px solid var(--student-border);
+  border-radius: var(--product-radius);
+  background: var(--product-surface);
+  box-shadow: var(--product-shadow);
+}
+.student-account-panel > strong { overflow-wrap: anywhere; padding: 6px 10px; font-size: .86rem; }
+.student-account-panel :is(a, button) { min-height: 42px; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 0; border-radius: var(--product-control-radius); color: var(--student-ink); background: transparent; text-align: start; cursor: pointer; font-size: .86rem; }
+.student-account-panel :is(a, button):hover { background: var(--student-tint); }
+.student-account-panel p { margin: 5px 10px; color: var(--product-danger); font-size: .8rem; }
+@media (max-width: 505px) {
+  .student-workspace-search { min-width: 42px; justify-content: center; }
+  .student-workspace-search span { display: none; }
+  .student-workspace-bar .student-notification { position: static; }
+  .student-workspace-bar { position: relative; }
+  .student-workspace-bar .student-bell-panel { inset-inline: 0; width: auto; max-width: none; }
+}
 .student-breadcrumb {
   display: flex;
   flex-wrap: wrap;

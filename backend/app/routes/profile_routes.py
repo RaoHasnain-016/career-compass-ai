@@ -5,6 +5,8 @@ from app.database import get_db
 from app.models.user_model import User
 from app.models.profile_model import StudentProfile
 from app.schemas.profile_schema import StudentProfileCreate, StudentProfileUpdate
+from app.services.career_assessment_service import profile_preference_text
+from app.services.recommendation_profile import preference_fields
 from app.services.student_updates_service import record_student_update
 from app.utils.auth_dependency import get_current_firebase_user
 
@@ -71,7 +73,7 @@ def create_profile(
         weak_subjects=profile_data.weak_subjects,
         interests=profile_data.interests,
         skills=profile_data.skills,
-        study_preference=profile_data.study_preference,
+        study_preference=profile_preference_text(profile_data.study_preference),
     )
 
     db.add(profile)
@@ -97,7 +99,7 @@ def create_profile(
             "weak_subjects": profile.weak_subjects,
             "interests": profile.interests,
             "skills": profile.skills,
-            "study_preference": profile.study_preference,
+            "study_preference": profile_preference_text(profile.study_preference),
         }
     }
 
@@ -134,7 +136,7 @@ def get_profile(
         "weak_subjects": profile.weak_subjects,
         "interests": profile.interests,
         "skills": profile.skills,
-        "study_preference": profile.study_preference,
+        "study_preference": profile_preference_text(profile.study_preference),
     }
 
 
@@ -149,6 +151,7 @@ def update_profile(
     profile = (
         db.query(StudentProfile)
         .filter(StudentProfile.user_id == user.user_id)
+        .with_for_update()
         .first()
     )
 
@@ -159,6 +162,9 @@ def update_profile(
         )
 
     update_data = profile_data.model_dump(exclude_unset=True)
+    if "study_preference" in update_data:
+        assessment = preference_fields(profile.study_preference).get("career assessment")
+        update_data["study_preference"] = profile_preference_text(update_data["study_preference"], assessment)
     changed = {key for key, value in update_data.items() if profile_field_changed(profile, key, value)}
 
     for key, value in update_data.items():
@@ -193,6 +199,6 @@ def update_profile(
             "weak_subjects": profile.weak_subjects,
             "interests": profile.interests,
             "skills": profile.skills,
-            "study_preference": profile.study_preference,
+            "study_preference": profile_preference_text(profile.study_preference),
         }
     }

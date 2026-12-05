@@ -1,3 +1,4 @@
+import os
 import re
 from collections import Counter
 from typing import Annotated, Literal
@@ -17,15 +18,20 @@ from app.models.user_model import User
 from app.services.education_stage_service import education_stage
 from app.services.learning_media import approved_playback, lesson_playback
 from app.services.learning_playback import save_playback_position
+from app.services.learning_feeds import search_crossref_articles
 from app.services.learning_service import (
-    YOUTUBE_ANNOTATIONS, _matching, aware_date, build_learning_course, build_learning_hub, catalog_categories, date_string,
+    YOUTUBE_ANNOTATIONS, _matching, apply_provider_metadata, aware_date, build_learning_course, build_learning_hub, catalog_categories, date_string,
     course_payload, learning_path_sequence, learning_signals, load_catalog, matching_career_fields,
     public_course_filter, purge_expired_provider_metadata, recommend_courses, related_learning_candidate, utc_now, write_state,
 )
-from app.services.learning_sources import LearningSourceError, fetch_youtube_playlist, search_youtube_playlists
+from app.services.learning_sources import LearningSourceError, fetch_youtube_playlist, search_youtube_playlists, youtube_key_configured
+from app.services.youtube_service import search_youtube_videos
 from app.services.learning_studio import (
     read_planner, read_portfolio, read_studio, reschedule_plan_task, save_knowledge_attempt, save_note,
     save_planner, save_project, set_portfolio_listing,
+)
+from app.services.learning_sync import (
+    LearningSyncUnavailable, list_sync_sources, queue_learning_sync, set_sync_source_enabled,
 )
 from app.utils.auth_dependency import get_current_firebase_user
 
@@ -46,13 +52,16 @@ class CourseStateChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
     saved: bool | None = None
     dismissed: bool | None = None
+    recommendation_feedback: Literal[
+        "relevant", "not_interested", "already_know", "too_easy", "too_advanced", "wrong_stage", "explore", "clear"
+    ] | None = None
     action: Literal["open", "complete", "reopen"] | None = None
     lesson_id: str | None = Field(None, min_length=1, max_length=120, pattern=SAFE_TOKEN)
 
     @model_validator(mode="after")
     def validate_action(self):
-        if self.saved is None and self.dismissed is None and not self.action:
-            raise ValueError("Supply a save, dismiss, or lesson action.")
+        if self.saved is None and self.dismissed is None and not self.action and not self.recommendation_feedback:
+            raise ValueError("Supply a save, dismiss, lesson action, or recommendation feedback.")
         if self.action in ("complete", "reopen") and not self.lesson_id:
             raise ValueError("A lesson ID is required to change completion.")
         if self.lesson_id and not self.action:
@@ -156,6 +165,11 @@ class LearnerTaskReschedule(BaseModel):
     study_day: StudyDay
 
 
+class LearningSyncPreference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
 def student_user(db: Session = Depends(get_db), firebase_user=Depends(get_current_firebase_user)):
     return _account(db, firebase_user, "student")
 
@@ -184,6 +198,50 @@ def _public_course(db, course_id):
 @router.get("/hub")
 def hub(db: Session = Depends(get_db), user: User = Depends(student_user)):
     return build_learning_hub(db, user.user_id)
+
+
+@router.get("/discover")
+def discover_learning_online(
+    response: Response,
+    q: str = Query(min_length=3, max_length=120),
+    db: Session = Depends(get_db),
+    user: User = Depends(student_user),
+):
+    """Fetch live scholarly and video metadata only after a signed-in student searches."""
+    query = " ".join(q.split())
+    private_response(response)
+    providers = []
+    items = []
+    try:
+        papers = search_crossref_articles(query, mailto=os.getenv("CROSSREF_MAILTO", ""))
+        items.extend({**item, "live_source": "Crossref", "live_result": True} for item in papers)
+        providers.append({"id": "crossref", "name": "Crossref research", "status": "searched", "count": len(papers)})
+    except (LearningSourceError, ValueError):
+        providers.append({"id": "crossref", "name": "Crossref research", "status": "unavailable", "count": 0})
+
+    if not youtube_key_configured():
+        providers.append({"id": "youtube", "name": "YouTube videos", "status": "setup_required", "count": 0})
+    else:
+        videos = search_youtube_videos(query, max_results=5)
+        for video in videos:
+            items.append({
+                "id": f"youtube-live-{video['youtube_video_id']}",
+                "title": video["title"],
+                "description": f"Video published by {video['channel_title'] or 'a YouTube channel'}. Open the provider page to check availability and details.",
+                "provider": "YouTube",
+                "channel_title": video["channel_title"],
+                "source_url": video["video_url"],
+                "thumbnail_url": video["thumbnail_url"],
+                "format": "video",
+                "category": "Videos and playlists",
+                "skills": [],
+                "career_fields": [],
+                "live_source": "YouTube",
+                "live_result": True,
+            })
+        providers.append({"id": "youtube", "name": "YouTube videos", "status": "searched", "count": len(videos)})
+
+    return {"query": query, "providers": providers, "items": items}
 
 
 @router.get("/planner")
@@ -233,6 +291,7 @@ def catalog(
     duration_max: int | None = Query(None, ge=1, le=100000),
     is_free: bool | None = None,
     featured: bool | None = None,
+    collection: Literal["profile", "practical"] | None = None,
     verification: Literal["verified", "reviewed"] | None = None,
     sort: Literal["relevant", "recommended", "recent", "verified", "shortest"] = "relevant",
     limit: int = Query(24, ge=1, le=60),
@@ -241,6 +300,12 @@ def catalog(
     user: User = Depends(student_user),
 ):
     items = load_catalog(db, user.user_id)
+    signals = learning_signals(db, user.user_id) if collection or sort in ("relevant", "recommended") else {}
+    if collection == "practical":
+        items = [item for item in items if item.get("practical_course") and related_learning_candidate(item, signals)]
+    ranked = recommend_courses(items, signals, profile_only=True) if collection == "profile" else None
+    if ranked is not None:
+        items = ranked
     facets = {
         f"{key}s" if key != "difficulty" else "difficulties":
         sorted({item[key] for item in items if item.get(key)}, key=str.casefold)
@@ -249,7 +314,7 @@ def catalog(
     facets["academic_levels"] = sorted({value for item in items for value in item["academic_levels"]}, key=str.casefold)
     for name in ("skills", "career_fields"):
         facets[name] = sorted({value for item in items for value in item[name]}, key=str.casefold)
-    categories = catalog_categories(items)
+    categories = catalog_categories([item for item in items if not (collection and format) or item["format"] == format])
     words = q.casefold().split()
     filters = {"category": category, "format": format, "difficulty": difficulty, "language": language, "provider": provider}
     filtered = []
@@ -286,13 +351,13 @@ def catalog(
     elif sort == "shortest":
         filtered.sort(key=lambda item: (item.get("duration_minutes") or float("inf"), item["title"].casefold()))
     else:
-        ranked = recommend_courses(filtered, learning_signals(db, user.user_id))
-        position = {item["id"]: index for index, item in enumerate(ranked)}
+        ranking = ranked if ranked is not None else recommend_courses(filtered, signals)
+        position = {item["id"]: index for index, item in enumerate(ranking)}
         for item in filtered:
             index = position.get(item["id"])
             if index is not None:
-                item["reason"] = ranked[index]["reason"]
-                item["recommendation_evidence"] = ranked[index]["recommendation_evidence"]
+                item["reason"] = ranking[index]["reason"]
+                item["recommendation_evidence"] = ranking[index]["recommendation_evidence"]
         def relevance(item):
             title = item["title"].casefold()
             title_matches = sum(word in title for word in words) if sort == "relevant" else 0
@@ -556,6 +621,27 @@ def admin_learning_overview(db: Session = Depends(get_db)):
     }
 
 
+@router.get("/admin/sync", dependencies=[Depends(admin_user)])
+def learning_sync_health(db: Session = Depends(get_db)):
+    return list_sync_sources(db)
+
+
+@router.put("/admin/sync/{source}", dependencies=[Depends(admin_user)])
+def change_learning_sync_source(source: str, preference: LearningSyncPreference, db: Session = Depends(get_db)):
+    try:
+        return set_sync_source_enabled(db, source, preference.enabled)
+    except LearningSyncUnavailable as error:
+        raise HTTPException(error.status_code, str(error)) from error
+
+
+@router.post("/admin/sync/{source}", status_code=202, dependencies=[Depends(admin_user)])
+def request_learning_sync(source: str, db: Session = Depends(get_db)):
+    try:
+        return queue_learning_sync(db, source)
+    except LearningSyncUnavailable as error:
+        raise HTTPException(error.status_code, str(error)) from error
+
+
 @router.post("/admin/courses", status_code=201, dependencies=[Depends(admin_user)])
 def create_course(edit: CourseEdit, db: Session = Depends(get_db)):
     course = LearningCourse(id=f"course-{uuid4().hex}", provenance="manual", content={},
@@ -605,22 +691,6 @@ def discover_courses(q: str = Query(min_length=3, max_length=80)):
                       for item in items]}
 
 
-def _apply_provider_metadata(course, item):
-    fields = {"id", "source_url", "last_verified_at", "published_at", "verification_status", "publication_status"}
-    content = {key: value for key, value in item.items() if key not in fields}
-    content["discovered_at"] = (course.content.get("discovered_at") or date_string(course.created_at)
-                                or content.get("discovered_at"))
-    # These annotations are selected by moderators, independent of the provider snapshot.
-    content.update({key: value for key, value in course.content.items()
-                    if key in (course.content.get("moderator_fields") or ())})
-    if course.content.get("moderator_fields"):
-        content["moderator_fields"] = course.content["moderator_fields"]
-    course.source_url = item["source_url"]
-    course.content = content
-    course.last_verified_at = aware_date(item["last_verified_at"])
-    course.verification_status = "verified"
-
-
 @router.post("/admin/import/{playlist_id}", status_code=201, dependencies=[Depends(admin_user)])
 def import_course(playlist_id: str, db: Session = Depends(get_db)):
     if db.get(LearningCourse, f"youtube-{playlist_id}"):
@@ -628,7 +698,7 @@ def import_course(playlist_id: str, db: Session = Depends(get_db)):
     db.rollback()
     item = _provider_call(fetch_youtube_playlist, playlist_id)
     course = LearningCourse(id=item["id"], provenance="youtube", content={}, publication_status="draft")
-    _apply_provider_metadata(course, item)
+    apply_provider_metadata(course, item)
     db.add(course)
     return _commit_course(db, course)
 
@@ -654,5 +724,5 @@ def refresh_course(course_id: str, db: Session = Depends(get_db)):
     course = _admin_course(db, course_id, lock=True)
     if course.last_verified_at and aware_date(course.last_verified_at) > aware_date(item["last_verified_at"]):
         return course_payload(course, detail=True)
-    _apply_provider_metadata(course, item)
+    apply_provider_metadata(course, item)
     return _commit_course(db, course)

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { FaCheck, FaRoute } from "react-icons/fa";
 import StudentLayout from "../layouts/StudentLayout";
+import CareerPathways from "../components/CareerPathways";
 import { auth } from "../firebase/firebase";
 import { getRoadmap, getTopRecommendedCareerId } from "../services/roadmapService";
 import { readRoadmapCompletion, roadmapCompletionCount, writeRoadmapCompletion } from "../services/roadmapProgress.js";
@@ -10,6 +11,20 @@ import { notifyStudentNotificationsChanged, recordRoadmapCheck } from "../servic
 import "../styles/roadmap-page.css";
 
 export default function Roadmap() {
+  const [params] = useSearchParams();
+  if (params.get("pathwayId")) {
+    return <StudentLayout className="roadmap-page">
+      <header className="cc-page-header">
+        <div><h1>Study roadmap</h1><p>Review the stages and branches of your selected study route.</p></div>
+        <Link className="cc-btn secondary" to={`/recommendations?${params}#pathway-explorer`}>Back to recommendations</Link>
+      </header>
+      <CareerPathways roadmapView />
+    </StudentLayout>;
+  }
+  return <CareerRoadmap />;
+}
+
+function CareerRoadmap() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const requestedCareerId = searchParams.get("careerId") || location.state?.careerId || "";

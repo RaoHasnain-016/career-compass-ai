@@ -36,8 +36,8 @@ test("profile drafts are scoped by account and old unowned drafts are ignored", 
 });
 
 test("profile preference text supports stored fields, legacy text, and missing-profile errors", () => {
-  assert.deepEqual(readProfilePreferences("Project-based learning | Weekly study hours: 5 | Academic Scale: GPA out of 4"), {
-    study_preference: "Project-based learning", weekly_study_hours: "5", academic_scale: "GPA out of 4",
+  assert.deepEqual(readProfilePreferences("Project-based learning | Weekly study hours: 5 | Academic Scale: GPA out of 4 | Learning priority: skill_gaps"), {
+    study_preference: "Project-based learning", weekly_study_hours: "5", academic_scale: "GPA out of 4", learning_priority: "skill_gaps",
   });
   assert.deepEqual(readProfilePreferences("Career direction: Technology | Preferred language: Urdu"), {
     study_preference: "", career_direction: "Technology", preferred_language: "Urdu",

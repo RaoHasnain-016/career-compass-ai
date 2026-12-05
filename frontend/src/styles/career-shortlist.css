@@ -1,0 +1,19 @@
+.career-save-button[aria-pressed="true"] {
+  color: var(--student-primary-hover);
+  background: var(--student-tint);
+  border-color: var(--student-primary);
+}
+.career-save-button svg { flex: none; }
+.shortlist-feedback {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--student-border);
+  border-radius: 9px;
+  background: var(--student-card);
+  color: var(--student-text);
+}
+.shortlist-feedback p { margin: 0; }

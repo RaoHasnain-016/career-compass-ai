@@ -1,0 +1,55 @@
+.career-assessment-page .career-assessment-card {
+  max-width: 58rem;
+}
+
+.career-assessment-card fieldset {
+  border: 0;
+  margin: 0 0 1.25rem;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.career-assessment-card legend {
+  font-size: clamp(1.125rem, 3vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.career-assessment-progress {
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.career-assessment-choices,
+.career-assessment-report {
+  display: grid;
+  gap: .625rem;
+}
+
+.career-assessment-choices label {
+  align-items: center;
+  border: 1px solid #d5dce9;
+  border-radius: .75rem;
+  cursor: pointer;
+  display: flex;
+  gap: .625rem;
+  min-height: 44px;
+  padding: .65rem .8rem;
+}
+
+.career-assessment-choices label:has(input:checked) {
+  border-color: currentColor;
+  font-weight: 650;
+}
+
+.career-assessment-choices input {
+  flex: none;
+}
+
+.career-assessment-report dt {
+  font-weight: 700;
+}
+
+.career-assessment-report dd {
+  margin: .25rem 0 0;
+}

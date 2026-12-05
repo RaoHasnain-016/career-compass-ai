@@ -11,7 +11,7 @@ import "../../styles/student-updates.css";
 
 const sourceDefaults = { name: "", url: "", country: "Pakistan", enabled: true };
 const announcementDefaults = {
-  source_id: "", title: "", summary: "", category: "announcement", url: "", organization: "",
+  source_id: "", title: "", summary: "", category: "announcement", url: "", application_url: "", organization: "",
   country: "", location: "", eligibility: "", academic_levels: [], fields: [], institution: "",
   qualifications: [], tags: [], published_at: "", deadline: "",
 };
@@ -19,7 +19,7 @@ const reviewActions = {
   publish: "Approve and publish", reject: "Reject", mark_broken: "Mark source link broken", return_to_draft: "Return to draft",
 };
 const announcementFields = [
-  ["title", "Title", 180], ["url", "Official notice URL", 1500],
+  ["title", "Title", 180], ["url", "Official notice URL", 1500], ["application_url", "Official application URL (optional)", 1500],
   ["organization", "Organization", 160], ["country", "Audience country (blank for any)", 80],
   ["location", "Location or delivery method", 120], ["institution", "Required current institution (optional)", 160],
 ];
@@ -36,10 +36,23 @@ function announcementPayload(value) {
   }
   return {
     ...payload, published_at: published ? new Date(published).toISOString() : null,
-    deadline: value.deadline || null,
+    deadline: value.deadline || null, application_url: value.application_url.trim() || null,
     qualifications: value.qualifications.filter(Boolean),
     tags: value.tags.filter(Boolean),
   };
+}
+
+function SourceSyncReport({ sync }) {
+  const labels = { live: "Refreshed", waiting: "Waiting for first refresh", refreshing: "Refreshing", retry_scheduled: "Retry scheduled", paused: "Paused" };
+  return (
+    <dl aria-label="Feed synchronization">
+      <div><dt>Refresh status</dt><dd>{labels[sync.status] || "Unknown"}</dd></div>
+      {sync.last_success_at && <div><dt>Last success</dt><dd><time dateTime={sync.last_success_at}>{formatUpdateDate(sync.last_success_at)}</time></dd></div>}
+      {sync.last_failure_at && <div><dt>Last failure</dt><dd><time dateTime={sync.last_failure_at}>{formatUpdateDate(sync.last_failure_at)}</time></dd></div>}
+      {sync.next_attempt_at && <div><dt>Next check</dt><dd><time dateTime={sync.next_attempt_at}>{formatUpdateDate(sync.next_attempt_at)}</time></dd></div>}
+      {sync.counts && <div><dt>Last successful run</dt><dd>{sync.counts.added} added · {sync.counts.duplicates} existing or duplicate · {sync.counts.rejected} rejected</dd></div>}
+    </dl>
+  );
 }
 
 function SourceForm({ value, setValue, onSubmit, busy }) {
@@ -74,7 +87,7 @@ function AnnouncementForm({ value, setValue, sources, fields, onSubmit, busy }) 
         {Object.entries(EDUCATION_CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
       {announcementFields.map(([key, label, length]) => (
-        <label key={key}>{label}<input type={key === "url" ? "url" : "text"} required={key === "title" || key === "url"} maxLength={length} {...binding(key)} /></label>
+        <label key={key}>{label}<input type={key.endsWith("url") ? "url" : "text"} required={key === "title" || key === "url"} maxLength={length} {...binding(key)} /></label>
       ))}
       <label>Summary<textarea required minLength={3} maxLength={1200} {...binding("summary")} /></label>
       <label>Eligibility from official notice<textarea maxLength={1200} {...binding("eligibility")} /></label>
@@ -156,7 +169,9 @@ export default function ManageEducation() {
         <button className="cc-btn secondary" type="button" disabled={busy} onClick={() => { void run(async () => {
           const result = await refreshHecAnnouncements();
           await refresh(offset);
-          return `Fresh verified HEC entries processed: ${result.candidates_checked}.`;
+          if (!result.attempted) return "A new refresh is unavailable right now. See Sources for its status.";
+          if (result.sync?.status === "retry_scheduled") return "The HEC source is unavailable. A retry has been scheduled.";
+          return `Verified HEC entries checked: ${result.candidates_checked}. New notices: ${result.sync?.counts?.added ?? 0}.`;
         }); }}>Refresh HEC feed</button>
       </header>
       <div className="student-inbox-filter" role="group" aria-label="Education administration sections">
@@ -182,6 +197,7 @@ export default function ManageEducation() {
               <article className="cc-card education-opportunity" key={item.id}>
                 <h2>{item.name}</h2>
                 <p>{item.country} · {item.enabled ? "Enabled" : "Disabled"} · {item.access_method === "public_api" ? "Official feed" : "Manual review"}</p>
+                {item.sync && <SourceSyncReport sync={item.sync} />}
                 <div className="cc-actions">
                   <StudentUpdateLink className="cc-btn secondary" url={item.url}>Open source</StudentUpdateLink>
                   <button type="button" className="cc-btn secondary" onClick={() => setSource(item)}>Edit</button>

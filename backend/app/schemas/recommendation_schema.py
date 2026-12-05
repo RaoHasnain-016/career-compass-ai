@@ -1,5 +1,5 @@
 from typing import List, Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 FeedbackValue = Literal["helpful", "less_relevant"]
@@ -7,6 +7,12 @@ FeedbackValue = Literal["helpful", "less_relevant"]
 
 class RecommendationFeedbackRequest(BaseModel):
     feedback: FeedbackValue | None
+
+
+class CareerAssessmentRequest(BaseModel):
+    question_id: str = Field(default="", max_length=32)
+    choice: str = Field(default="", max_length=32)
+    reset: bool = False
 
 
 class RecommendationCareerResponse(BaseModel):

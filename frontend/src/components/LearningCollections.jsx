@@ -65,6 +65,13 @@ export function LearningActivity({ stats, achievements = [], assessment }) {
   );
 }
 
+export function PracticalLearning({ items = [], onSave, busy }) {
+  return <LearningRail title="Build skills for paid work"
+    description="Explore open courses in digital marketing, design, video editing, spreadsheets, and web development. Each course includes a practice idea for your portfolio."
+    items={items} onSave={onSave} busy={busy} showOutcome
+    action={<Link className="learning-text-link" to={catalogLink({ collection: "practical" })}>Explore practical courses <FaArrowRight aria-hidden="true" /></Link>} />;
+}
+
 export default function LearningCollections({ home, excluded = [], limit = 6, onSave, onDismiss, busy }) {
   const present = new Set(excluded);
   const recommendations = home.recommendations || [];
@@ -91,25 +98,27 @@ export default function LearningCollections({ home, excluded = [], limit = 6, on
   const foundations = take((home.foundations || []).filter((item) => !reservedForPersonalization.has(item.id)), specializedFormats);
   const skillGaps = mappedSkills.length ? [] : take(groups.skill_gap, specializedFormats);
   const tailored = take([...recommendations, ...(groups.academic || []), ...(groups.advanced || [])], [...specializedFormats, "path"]);
-  const playlists = take(discovery.filter((item) => ["playlist", "video"].includes(item.format)));
+  const playlists = take(discovery.filter((item) => item.format === "playlist"));
+  const videos = take(discovery.filter((item) => item.format === "video"));
   const paths = take([...(groups.career || []), ...discovery].filter((item) => item.format === "path"));
   const articles = take(discovery.filter((item) => item.format === "article"));
   const verified = take(home.recently_verified, specializedFormats);
   const projects = take([...(groups.projects || []), ...discovery].filter((item) => item.format === "project"));
-  const newItems = take(home.recently_added);
+  const newItems = (home.recently_added || []).filter((item) => item.catalog_added_at && !item.progress?.dismissed).slice(0, limit);
   const rails = [
     ["Foundation courses", "Build skills you can use across subjects and careers.", foundations, {}],
     ["Build a missing skill", "Courses matched to skills in your career analysis.", skillGaps, { sort: "relevant" }, true],
     ["Recommended for you", "Explore learning that matches your profile and career goals.", tailored, { sort: "relevant" }, true],
-    ["Playlists and videos", "Follow a complete lesson sequence or focus on one topic.", playlists, { format: "playlist" }],
+    ["Complete playlists", "Follow an ordered lesson sequence.", playlists, { format: "playlist" }],
+    ["Video learning", "Focus on one topic with an individual lesson.", videos, { format: "video" }],
     ["Recently verified", "Explore items with a recent source check on record.", verified, { sort: "verified" }],
     ["Learning paths", "Work through an ordered set of topics at your own pace.", paths, { format: "path" }],
     ["Explore articles", "Read guides and reference material on topics in the catalog.", articles, { format: "article" }],
     ["Practical projects", "Apply your learning and record an example of your work.", projects, { format: "project" }],
-    ["New in the catalog", "See other learning materials recently added to the catalog.", newItems, { sort: "recent" }],
+    ["Recently added", "Published in the Career Compass catalog within the last 30 days.", newItems, { sort: "recent" }, false, true],
   ];
-  const renderRail = ([title, description, items, filters, dismissible]) => (
-    <LearningRail key={title} title={title} description={description} items={items} onSave={onSave}
+  const renderRail = ([title, description, items, filters, dismissible, showAdded]) => (
+    <LearningRail key={title} title={title} description={description} items={items} onSave={onSave} showAdded={showAdded}
       onDismiss={dismissible ? onDismiss : undefined} busy={busy}
       action={<Link className="learning-text-link" to={catalogLink(filters)}>View all <FaArrowRight aria-hidden="true" /></Link>} />
   );

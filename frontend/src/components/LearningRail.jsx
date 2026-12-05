@@ -75,13 +75,14 @@ function RecommendationEvidence({ evidence }) {
   );
 }
 
-export function LearningCard({ item, onSave, onDismiss, compact = false, busy = "" }) {
+export function LearningCard({ item, onSave, onDismiss, compact = false, showAdded = false, showOutcome = false, busy = "" }) {
   const progress = item.progress;
   const hasProgress = Boolean(progress?.last_accessed_at || progress?.completed_at || progress?.lessons_completed);
   const percentage = Number.isFinite(progress?.percentage) ? progress.percentage : 0;
   const times = [learningDuration(item.duration_minutes), item.difficulty, item.lesson_count > 0 && `${item.lesson_count} ${item.lesson_count === 1 ? "lesson" : "lessons"}`].filter(Boolean);
   const link = learningItemPath(item.id);
   const publicationDate = item.provider_published_at && Date.parse(item.provider_published_at);
+  const addedDate = item.catalog_added_at && Date.parse(item.catalog_added_at);
 
   return (
     <article className={`learning-card${compact ? " compact" : ""}`} data-format={item.format}>
@@ -90,6 +91,7 @@ export function LearningCard({ item, onSave, onDismiss, compact = false, busy = 
         <p className="learning-card-provider">{[item.channel_title || item.provider, item.category].filter(Boolean).join(" · ")}</p>
         <h3><Link to={link}>{item.title}</Link></h3>
         {times.length > 0 && <p className="learning-card-meta">{times.join(" · ")}</p>}
+        {showAdded && Number.isFinite(addedDate) && <p className="learning-card-meta"><strong>New</strong> · Added <time dateTime={item.catalog_added_at}>{new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(addedDate)}</time></p>}
         {item.format === "article" && item.description && <p className="learning-card-description">{item.description}</p>}
         {item.format === "article" && Number.isFinite(publicationDate) && <p className="learning-card-meta"><time dateTime={item.provider_published_at}>{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(publicationDate)}</time></p>}
         {!compact && item.skills?.length > 0 && (
@@ -99,6 +101,7 @@ export function LearningCard({ item, onSave, onDismiss, compact = false, busy = 
         )}
         {!compact && item.career_fields?.length > 0 && <p className="learning-card-meta">For {item.career_fields.slice(0, 2).join(", ")}</p>}
         {item.reason && <p className="learning-card-reason">{item.reason}</p>}
+        {showOutcome && item.outcomes?.[0] && <p className="learning-card-description"><strong>Portfolio idea</strong> · {item.outcomes[0]}</p>}
         <RecommendationEvidence evidence={item.recommendation_evidence} />
         {hasProgress && (
           <div className="learning-card-progress">
@@ -117,7 +120,7 @@ export function LearningCard({ item, onSave, onDismiss, compact = false, busy = 
   );
 }
 
-export default function LearningRail({ title, description, items = [], action, empty, compact = false, onSave, onDismiss, busy = "" }) {
+export default function LearningRail({ title, description, items = [], action, empty, compact = false, showAdded = false, showOutcome = false, onSave, onDismiss, busy = "", className = "" }) {
   const labelId = useId();
   const railId = useId();
   const scrolling = useRef(null);
@@ -148,7 +151,7 @@ export default function LearningRail({ title, description, items = [], action, e
 
   if (!items.length && !empty) return null;
   return (
-    <section className={`learning-rail${compact ? " compact" : ""}`} aria-labelledby={labelId}>
+    <section className={`learning-rail${compact ? " compact" : ""} ${className}`.trim()} aria-labelledby={labelId}>
       <header className="learning-section-heading">
         <div><h2 id={labelId}>{title}</h2>{description && <p className="learning-section-description">{description}</p>}</div>
         <div className="learning-section-actions">
@@ -163,7 +166,7 @@ export default function LearningRail({ title, description, items = [], action, e
       </header>
       {items.length ? (
         <ul ref={scrolling} id={railId} className="learning-rail-track" tabIndex={0} aria-labelledby={labelId}>
-          {items.map((item) => <li key={item.id}><LearningCard item={item} compact={compact} onSave={onSave} onDismiss={onDismiss} busy={busy} /></li>)}
+          {items.map((item) => <li key={item.id}><LearningCard item={item} compact={compact} showAdded={showAdded} showOutcome={showOutcome} onSave={onSave} onDismiss={onDismiss} busy={busy} /></li>)}
         </ul>
       ) : <div className="cc-status">{empty}</div>}
     </section>

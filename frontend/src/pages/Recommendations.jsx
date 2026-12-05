@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { FaArrowsRotate, FaBookmark, FaDownload, FaRegBookmark } from "react-icons/fa6";
+import { FaArrowsRotate, FaCompass, FaDownload, FaWandMagicSparkles } from "react-icons/fa6";
 import CareerPathways from "../components/CareerPathways";
+import CareerSaveButton, { ShortlistNotice } from "../components/CareerSaveButton";
 import StudentLayout from "../layouts/StudentLayout";
+import useCareerShortlist from "../hooks/useCareerShortlist";
 import { auth } from "../firebase/firebase";
+import { profileFieldCompletion } from "../data/dashboardInsights.mjs";
+import { studentStageFor } from "../data/educationCatalog";
 import {
   generateCareerRecommendations,
   getMyRecommendationRanking,
@@ -11,8 +15,8 @@ import {
   recommendationCalculationError,
   updateRecommendationFeedback,
 } from "../services/recommendationService";
-import { getSavedCareers, removeSavedCareer, saveCareer } from "../services/savedCareerService";
 import { getStudentProfile, selectCareer } from "../services/profileService";
+import { learningPriorities, profileItems, readProfilePreferences } from "../services/profileDetails";
 import { downloadCareerReport } from "../services/reportService";
 import {
   careerIdOf, careerLabels, compareCareersPath, eligibilityLabel, matchScoreLabel,
@@ -31,6 +35,10 @@ const personalizationLabels = {
 };
 const titleOf = (career) => career.title || career.career?.title || "Career";
 const fieldOf = (career) => career.field || career.career?.field || "Field unavailable";
+const stageNames = {
+  school: "Secondary school", senior_secondary: "Senior secondary", diploma: "Diploma or vocational training",
+  undergraduate: "Undergraduate study", postgraduate: "Postgraduate study", exploring: "Exploring education options",
+};
 
 function Evidence({ title, values, empty }) {
   const labels = careerLabels(values);
@@ -39,7 +47,7 @@ function Evidence({ title, values, empty }) {
 
 export default function Recommendations() {
   const [ranking, setRanking] = useState(null);
-  const [saved, setSaved] = useState([]);
+  const shortlist = useCareerShortlist("career");
   const [profile, setProfile] = useState(null);
   const [sort, setSort] = useState("recommended");
   const [query, setQuery] = useState("");
@@ -48,21 +56,20 @@ export default function Recommendations() {
   const [busy, setBusy] = useState("loading");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [pathwayRevision, setPathwayRevision] = useState(0);
   const activeId = careerIdOf({ career_id: profile?.selected_career_id });
   const recommendations = useMemo(() => uniqueCareerRecords(ranking?.recommendations || []), [ranking]);
 
   async function load() {
     setBusy("loading");
     setError("");
-    const [result, shortlist, student] = await Promise.allSettled([
+    const [result, student] = await Promise.allSettled([
       getMyRecommendationRanking(),
-      getSavedCareers(),
       getStudentProfile(),
     ]);
     if (result.status === "fulfilled") setRanking(result.value);
-    if (shortlist.status === "fulfilled") setSaved(shortlist.value.map(careerIdOf));
     if (student.status === "fulfilled") setProfile(student.value);
-    const failure = [result, shortlist, student].find(({ status, reason }) => status === "rejected" && reason?.status !== 404);
+    const failure = [result, student].find(({ status, reason }) => status === "rejected" && reason?.status !== 404);
     if (failure) setError(failure.reason.message || "Some recommendation information could not be loaded.");
     setBusy("");
   }
@@ -95,6 +102,8 @@ export default function Recommendations() {
   }
 
   async function regenerate() {
+    setPathwayRevision((value) => value + 1);
+    if (!ranking || ranking.discoveryPath || !canCalculate) return;
     await perform("generate", async () => {
       const generated = await generateCareerRecommendations().catch((error) => {
         throw new Error(recommendationCalculationError(error));
@@ -107,13 +116,14 @@ export default function Recommendations() {
     });
   }
 
-  async function bookmark(id, isSaved) {
-    await perform(id, async () => {
-      if (isSaved) await removeSavedCareer(id);
-      else await saveCareer(id);
-      setSaved((previous) => isSaved ? previous.filter((value) => value !== id) : [...previous, id]);
-      if (sort === "personalized") setRanking(await getMyRecommendationRanking("personalized"));
-      setNotice(isSaved ? "Career removed from your shortlist." : "Career saved to your shortlist.");
+  async function refreshPersonalizedRanking() {
+    if (sort !== "personalized") return;
+    await perform("ranking", async () => {
+      try {
+        setRanking(await getMyRecommendationRanking("personalized"));
+      } catch {
+        throw new Error("Your shortlist was updated. Personalized order could not refresh.");
+      }
     });
   }
 
@@ -146,8 +156,24 @@ export default function Recommendations() {
   const scoreOrder = [...recommendations].filter((career) => matchScoreOf(career) !== null)
     .sort((a, b) => matchScoreOf(b) - matchScoreOf(a));
   const top = recommendations[0];
+  const preferences = readProfilePreferences(profile?.study_preference);
+  const profileBasis = profile && [
+    ["Education level", [profile.academic_level, profile.class_degree]],
+    ["Academic stage", [stageNames[studentStageFor(profile.academic_level)]]],
+    ["Country and education system", [profile.country || preferences.country, preferences.education_stream]],
+    ["Career direction", [preferences.career_direction]],
+    ["Subjects", profileItems(profile.favorite_subjects)],
+    ["Interests", profileItems(profile.interests)],
+    ["Skills", profileItems(profile.skills)],
+  ].map(([label, values]) => [label, values.filter(Boolean).join(", ")]);
+  const completion = profile ? profileFieldCompletion(profile) : null;
+  const generatedAt = ranking?.matchStatus?.generated_at;
+  const updatedAt = generatedAt ? new Date(generatedAt) : null;
+  const updateLabel = updatedAt && Number.isFinite(updatedAt.getTime())
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(updatedAt)
+    : "";
   const matchState = ranking?.matchStatus?.state;
-  const canCalculate = matchState !== "profile_required" && matchState !== "catalog_empty";
+  const canCalculate = !["profile_required", "catalog_empty", "insufficient_profile"].includes(matchState);
   const search = query.trim().toLocaleLowerCase();
   const filtered = recommendations.filter((career) => (
     (!field || fieldOf(career) === field) &&
@@ -168,13 +194,44 @@ export default function Recommendations() {
 
   return (
     <StudentLayout className="recommendations-page">
-      <header className="cc-page-header">
-        <div><h1>Career Recommendations</h1><p>Review your study pathways and the careers that match your saved profile.</p></div>
-        <Link className="cc-btn secondary" to="/career-discovery?view=matches">Explore Career Discovery</Link>
+      <header className="rec-hero">
+        <div>
+          <h1>Your Career Recommendations</h1>
+          <p>Discover study pathways and career opportunities based on your academic background, interests and skills.</p>
+          <div className="cc-actions">
+            <button className="cc-btn" type="button" onClick={regenerate} disabled={Boolean(busy)}>
+              <FaArrowsRotate aria-hidden="true" />{busy === "generate" ? "Refreshing…" : "Refresh recommendations"}
+            </button>
+            <Link className="cc-btn secondary" to="/profile-setup?step=academic">Review Profile</Link>
+            <Link className="cc-btn secondary" to="/career-assessment">{ranking?.matchStatus?.clarification_suggested ? "Clarify career interests" : "Career assessment"}</Link>
+            <Link className="cc-btn secondary" to="/chatbot" state={{
+              prompt: "Help me understand my career recommendations and decide what to do next.",
+            }}><FaWandMagicSparkles aria-hidden="true" /> AI Career Assistant</Link>
+          </div>
+        </div>
+        <div className="rec-hero-status">
+          {completion !== null && <div><span>Profile completion</span><strong>{completion}%</strong>
+            <progress aria-label="Profile completion" value={completion} max={100} /></div>}
+          {updateLabel && <div><span>Career matches updated</span><time dateTime={generatedAt}>{updateLabel}</time></div>}
+          <a href="#recommendation-pathways"><FaCompass aria-hidden="true" /> Explore pathways</a>
+        </div>
       </header>
-      <CareerPathways />
       {error && <div className="cc-error" role="alert"><p>{error}</p><button type="button" className="cc-btn secondary" onClick={load} disabled={Boolean(busy)}>Reload recommendations</button></div>}
       {notice && <p className="rec-notice" role="status">{notice}</p>}
+      {profileBasis && (
+        <section className="cc-card rec-profile-basis" aria-labelledby="rec-profile-basis">
+          <div className="rec-heading">
+            <div><h2 id="rec-profile-basis">Your Profile at a Glance</h2>
+              <p>Education stage and country guide which study routes appear. Subjects, interests, and skills help rank eligible options.</p></div>
+            {preferences.learning_priority && <span className="rec-focus">{learningPriorities[preferences.learning_priority] || learningPriorities.balanced}</span>}
+          </div>
+          <dl>
+            {profileBasis.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Not added"}</dd></div>)}
+          </dl>
+        </section>
+      )}
+      <div id="recommendation-pathways"><CareerPathways profile={profile} revision={pathwayRevision} /></div>
+      <ShortlistNotice shortlist={shortlist} label="Saved careers" />
       {busy === "loading" && <p role="status" className="cc-card">Loading individual matches…</p>}
       {ranking && !ranking.discoveryPath && <>
         <section className="rec-heading" aria-labelledby="individual-matches">
@@ -195,6 +252,7 @@ export default function Recommendations() {
             <h2>{matchState === "catalog_empty" ? "Career catalog empty" : "No career matches yet"}</h2>
             <p>{matchState === "catalog_empty" ? "Career matches become available when careers are published."
               : matchState === "profile_required" ? "Save a student profile to calculate career matches."
+              : matchState === "insufficient_profile" ? "Add your current qualification and subjects or career interests to calculate matches."
                 : "Calculate matches using your saved academic details, interests and skills."}</p>
             {matchState !== "catalog_empty" && <Link className="cc-btn secondary" to="/profile-setup">Open profile setup</Link>}
           </div>
@@ -246,7 +304,6 @@ export default function Recommendations() {
             {filtered.map((career) => {
               const id = careerIdOf(career);
               const title = titleOf(career);
-              const isSaved = saved.includes(id);
               const active = id === activeId;
               return <article className="cc-card rec-career" key={id}>
                 <header>
@@ -281,7 +338,7 @@ export default function Recommendations() {
                   <Link className="cc-btn secondary" to={`/roadmap?careerId=${id}`}>Roadmap</Link>
                   <Link className="cc-btn secondary" to="/chatbot" state={{ careerId: id, careerTitle: title }}>Ask AI</Link>
                   <button className="cc-btn secondary" type="button" disabled={Boolean(busy) || active} onClick={() => choose(id)}>{active ? "Active career" : "Choose career"}</button>
-                  <button className="cc-btn secondary" type="button" aria-label={isSaved ? `Remove ${title} from shortlist` : `Save ${title}`} disabled={Boolean(busy)} onClick={() => bookmark(id, isSaved)}>{isSaved ? <FaBookmark aria-hidden="true" /> : <FaRegBookmark aria-hidden="true" />}{isSaved ? "Saved" : "Save"}</button>
+                  <CareerSaveButton id={id} item={career} title={title} shortlist={shortlist} disabled={Boolean(busy)} onSavedChange={refreshPersonalizedRanking} />
                 </div>
                 <div className="rec-feedback" role="group" aria-label={`Feedback for ${title}`}>
                   {["helpful", "less_relevant"].map((value) => <button key={value} disabled={Boolean(busy)} aria-pressed={career.feedback === value} onClick={() => rate(id, career.feedback === value ? null : value)} type="button">{value === "helpful" ? "Helpful" : "Less relevant"}</button>)}

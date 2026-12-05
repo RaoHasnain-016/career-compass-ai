@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user_model import User
+from app.services.student_updates_service import record_student_update
 from app.utils.auth_dependency import get_current_firebase_user
 
 router = APIRouter(
@@ -53,9 +54,16 @@ def firebase_login(
             status="active"
         )
         db.add(user)
+        db.flush()
+        record_student_update(db, user.user_id, category="account", title="Student account created",
+                              summary="Your Career Compass student workspace is ready.", url="/dashboard")
         db.commit()
         db.refresh(user)
     else:
+        if user.role.casefold() == "student" and user.email.casefold() != email.casefold():
+            record_student_update(db, user.user_id, category="account", title="Sign-in email updated",
+                                  summary="Your sign-in email changed. Review your notification channels in Settings.",
+                                  url="/notifications")
         user.full_name = full_name
         user.email = email
         user.photo_url = photo_url

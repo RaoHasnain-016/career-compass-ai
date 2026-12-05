@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   FaBolt,
+  FaBookOpen,
   FaBrain,
   FaCheckCircle,
   FaClock,
@@ -26,9 +27,14 @@ import "../styles/chatbot-page.css";
 
 const suggestedQuestions = [
   {
-    label: "Learning plan",
-    text: "Build a learning plan based on my profile.",
+    label: "Weekly learning plan",
+    text: "Create a weekly learning plan.",
     icon: <FaPlayCircle />,
+  },
+  {
+    label: "Next lesson",
+    text: "Suggest my next available lesson.",
+    icon: <FaBookOpen />,
   },
   {
     label: "Why this career?",
@@ -204,14 +210,18 @@ function isNumbered(line) {
   return /^\d+\.\s+/.test(line);
 }
 
+const workspaceDestination = String.raw`(?:\/learning-plan|\/learning\/item\/[a-zA-Z0-9_-]{1,100}(?:\?lesson=[a-zA-Z0-9_-]{1,120})?)`;
+const workspaceMarkdown = new RegExp(String.raw`^\[([^\]\n]+)\]\((${workspaceDestination})\)$`);
+const inlineMarkdown = new RegExp(String.raw`(\[[^\]\n]+\]\(${workspaceDestination}\)|\*\*[^*]+\*\*|\x60[^\x60]+\x60|https?:\/\/[^\s)]+)`, "g");
+
 function renderInline(text) {
-  const parts = String(text).split(/(\[[^\]\n]+\]\(\/learning\/item\/[a-zA-Z0-9_-]{1,100}\)|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s)]+)/g);
+  const parts = String(text).split(inlineMarkdown);
 
   return parts.map((part, index) => {
     if (!part) return null;
 
-    const course = part.match(/^\[([^\]]+)\]\((\/learning\/item\/[a-zA-Z0-9_-]{1,100})\)$/);
-    if (course) return <Link key={index} to={course[2]}>{course[1]}</Link>;
+    const workspaceLink = part.match(workspaceMarkdown);
+    if (workspaceLink) return <Link key={index} to={workspaceLink[2]}>{workspaceLink[1]}</Link>;
 
     if (/^\*\*[^*]+\*\*$/.test(part)) {
       return <strong key={`${part}-${index}`}>{cleanMarkdownMarker(part)}</strong>;

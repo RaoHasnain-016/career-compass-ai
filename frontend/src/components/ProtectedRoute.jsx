@@ -1,27 +1,45 @@
-import { useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { useCallback, useEffect, useState } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase/firebase";
-import { syncFirebaseUser } from "../services/authService";
+import { signOutInactiveSession, syncFirebaseUser } from "../services/authService";
+import { INACTIVITY_TIMEOUT_MS, isSessionInactive, lastSessionActivity, recordSessionActivity } from "../services/sessionActivity.mjs";
+import { PageLoading } from "./AppState";
 
 function isGoogleUser(user) {
   return user?.providerData?.some((provider) => provider.providerId === "google.com");
 }
 
-const INACTIVITY_TIMEOUT_MS = 20 * 60 * 1000;
-
 export default function ProtectedRoute({ children }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [user, setUser] = useState(null);
   const [needsVerification, setNeedsVerification] = useState(false);
-  const lastActivityRef = useRef(Date.now());
-  const timeoutRef = useRef(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  const expireSession = useCallback(() => {
+    setSessionExpired(true);
+    void signOutInactiveSession();
+  }, []);
 
   useEffect(() => {
+    let active = true;
+    let authenticatedUser = null;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!active) return;
       setCheckingAuth(true);
+      if (!currentUser && authenticatedUser && isSessionInactive(authenticatedUser)) {
+        setSessionExpired(true);
+        return;
+      }
+      authenticatedUser = currentUser;
+      if (currentUser && isSessionInactive(currentUser)) {
+        expireSession();
+        return;
+      }
+      if (currentUser && lastSessionActivity(currentUser) === null) {
+        recordSessionActivity(currentUser);
+      }
 
       if (currentUser && !isGoogleUser(currentUser)) {
         try {
@@ -31,6 +49,7 @@ export default function ProtectedRoute({ children }) {
         }
       }
 
+      if (!active) return;
       setUser(currentUser);
       setNeedsVerification(
         Boolean(
@@ -51,72 +70,69 @@ export default function ProtectedRoute({ children }) {
         }
       }
 
-      setCheckingAuth(false);
+      if (active) setCheckingAuth(false);
     });
 
-    return () => unsubscribe();
-  }, []);
+    return () => { active = false; unsubscribe(); };
+  }, [expireSession]);
 
   useEffect(() => {
-    if (checkingAuth || !user || needsVerification) return undefined;
+    if (checkingAuth || !user || needsVerification || sessionExpired) return undefined;
+    let timer;
+    let expired = false;
 
-    let loggingOut = false;
-
-    const clearIdleTimer = () => {
-      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
-    };
-
-    const expireSession = async () => {
-      if (loggingOut) return;
-      loggingOut = true;
-      clearIdleTimer();
-      try {
-        await signOut(auth);
-      } finally {
-        navigate("/login", {
-          replace: true,
-          state: { from: location, sessionExpired: true },
-        });
-      }
-    };
-
-    const scheduleTimeout = () => {
-      clearIdleTimer();
-      const remaining = INACTIVITY_TIMEOUT_MS - (Date.now() - lastActivityRef.current);
-      timeoutRef.current = window.setTimeout(expireSession, Math.max(0, remaining));
-    };
-
-    const recordActivity = () => {
-      lastActivityRef.current = Date.now();
-      scheduleTimeout();
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState !== "visible") return;
-      if (Date.now() - lastActivityRef.current >= INACTIVITY_TIMEOUT_MS) {
+    function scheduleTimeout() {
+      window.clearTimeout(timer);
+      if (expired) return;
+      const now = Date.now();
+      const last = lastSessionActivity(user) ?? now;
+      const remaining = INACTIVITY_TIMEOUT_MS - (now - last);
+      if (remaining <= 0) {
+        expired = true;
         expireSession();
       } else {
-        scheduleTimeout();
+        timer = window.setTimeout(scheduleTimeout, remaining);
       }
+    }
+
+    function recordActivity() {
+      if (expired) return;
+      const now = Date.now();
+      const last = lastSessionActivity(user);
+      if (last === null || (now - last >= 1000 && now - last < INACTIVITY_TIMEOUT_MS)) {
+        recordSessionActivity(user, now);
+      }
+      scheduleTimeout();
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") scheduleTimeout();
     };
 
-    ["pointerdown", "keydown", "touchstart", "scroll"].forEach((eventName) =>
+    const activityEvents = ["pointerdown", "keydown", "touchstart", "scroll"];
+    activityEvents.forEach((eventName) =>
       window.addEventListener(eventName, recordActivity, { passive: true })
     );
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", scheduleTimeout);
     scheduleTimeout();
 
     return () => {
-      clearIdleTimer();
-      ["pointerdown", "keydown", "touchstart", "scroll"].forEach((eventName) =>
+      window.clearTimeout(timer);
+      activityEvents.forEach((eventName) =>
         window.removeEventListener(eventName, recordActivity)
       );
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", scheduleTimeout);
     };
-  }, [checkingAuth, location, navigate, needsVerification, user]);
+  }, [checkingAuth, expireSession, needsVerification, sessionExpired, user]);
+
+  if (sessionExpired) {
+    return <Navigate to="/login" replace state={{ sessionExpired: true }} />;
+  }
 
   if (checkingAuth) {
-    return <div className="auth-check">Checking authentication...</div>;
+    return <PageLoading label="Checking your session…" />;
   }
 
   if (!user) {

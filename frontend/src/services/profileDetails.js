@@ -8,6 +8,14 @@ const preferenceFields = {
   "academic scale": "academic_scale",
   "career direction": "career_direction",
   "decision context": "decision_context",
+  "learning priority": "learning_priority",
+};
+
+export const learningPriorities = {
+  balanced: "Use my full profile",
+  skill_gaps: "Close skill gaps for my next step",
+  school_subjects: "Strengthen my subjects",
+  career_interests: "Explore my career interests",
 };
 
 export const scoreMaximum = { percentage: 100, "GPA out of 4": 4, "GPA out of 5": 5 };

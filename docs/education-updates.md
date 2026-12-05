@@ -1,6 +1,6 @@
 # Education Updates and Notifications
 
-The student [Education Updates](/education-updates) page offers a profile-scoped feed, filters, private saved notices and a Copilot link that sends the opportunity ID. The backend applies the same availability checks when opening a bookmarked link or grounding a Copilot answer. The [Notifications](/notifications) page uses the same authenticated inbox as the dashboard bell. Students can mark items read, archive or restore them, choose categories and set in-app deadline reminders. Saved and archived state belongs to the signed-in student.
+The student [Education Updates](/education-updates) page offers a profile-scoped feed with category, location, university and inclusive deadline filters. The default order is recent publication. `GET /student-updates/education?sort=deadline` selects verified active notices with known deadlines and orders them by the nearest date. Selecting a title opens its shareable detail view. The page links to the original publisher and shows a separate application action when an administrator has recorded a registered official portal link. The backend applies the same availability checks when opening a bookmarked link or grounding a Copilot answer. Saved and archived state belongs to the signed-in student.
 
 ## Official sources
 
@@ -11,11 +11,19 @@ The student [Education Updates](/education-updates) page offers a profile-scoped
 | NUST Undergraduate Admissions | Manual source review. [NUST Admissions](https://ugadmissions.nust.edu.pk/) |
 | University of the Punjab | Manual source review. [Official Admissions Notices](https://pu.edu.pk/home/admission_notices) |
 
-The source registry seeds the official links without seeding notices or dates. HEC imports require a successful source response and a checked timestamp within 24 hours. The career-news service reuses its bounded cache and reports source failures. If the source is unavailable, previously verified entries remain eligible until their cache lifetime or official listing expiry. HEC listing expiry is kept separate from the application deadline.
+The source registry seeds publisher links. The HEC connector reads the existing public SharePoint listing with bounded requests, no redirects or logins, and a 24-hour maximum cached age. HEC listing expiry is kept separate from the application deadline. The ETC, NUST and Punjab University URLs were confirmed on the publishers' own sites. Their admissions and notice links use manual review because an approved automated feed for this integration was unavailable. [HEC Announcements](https://www.hec.gov.pk/english/HECAnnouncements/Pages/Announcements.aspx) · [SharePoint REST lists](https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/working-with-lists-and-list-items-with-rest)
+
+## Refresh and source health
+
+The existing FastAPI service checks persisted HEC work every minute, starts the initial refresh at startup and schedules another run 15 minutes after success. Temporary failures retry after two minutes and back off up to 15 minutes. The scheduler takes a database lease before calling the provider. Other app processes skip claimed work, and a stale worker cannot replace the result of a newer claim. The Education Updates list reads the database without waiting for the source network request.
+
+The Sources admin tab shows the last verified refresh, last failure, next attempt, and counts from the last successful run. The manual refresh uses the same lease and rate limit. A failed attempt preserves previously verified data for its remaining verification window. Active sources with a last successful refresh older than 24 hours need a new publisher response before their automatically imported notices reappear. Deployments without a long-running FastAPI process can use the authorized manual refresh.
+
+On 4 December 2026 at 11:16 PM Pakistan time, one direct request to the public HEC connector returned one qualifying notice. An empty disposable SQLite database imported that record with zero duplicate or rejected candidates. This count reflects the isolated check.
 
 ## Admin workflow and expiry
 
-At `/admin/education`, register the publisher and add a draft with its official link, summary, eligibility and any explicitly published dates. Use the student stages of eligible applicants. For example, an undergraduate admissions offer may target current higher-secondary or diploma applicants if the notice confirms they can apply. A country on a notice is an audience restriction. Leave it empty for an international opportunity that accepts students from any supported country. Enter institution and qualifications only when the notice restricts applicants to those groups.
+At `/admin/education`, register the publisher and add a draft with its official link, summary, eligibility and any explicitly published dates. The optional application URL must use an enabled registered publisher host. Register a separate portal source if the admission form uses a different host. Use the student stages of eligible applicants. For example, an undergraduate admissions offer may target current higher-secondary or diploma applicants if the notice confirms they can apply. A country on a notice is an audience restriction. Leave it empty for an international opportunity that accepts students from any supported country. Enter institution and qualifications only when the notice restricts applicants to those groups.
 
 Open the notice, confirm that the publication and eligibility details are accurate and save a review note. Review actions publish, reject, mark a broken link or return an item to draft. Edits also return the notice to draft. Verified manual notices require review every 30 days. The URL is normalized to suppress tracking variants. Reachability checks use the built-in publisher host list without following redirects, while admins can open additional registered publishers in a browser. A successful reachability check still requires a human content review.
 
@@ -32,6 +40,6 @@ An explicit roadmap check creates one private notice for the authenticated stude
 
 ## Schema and verification
 
-The additive migration is `database/migrations/20261204_education_updates.sql`. The app initializes the same tables in its regular PostgreSQL startup path. Deployments that skip startup schema setup should apply the migration first.
+Apply `database/migrations/20261204_education_updates.sql` and then `database/migrations/20261204_education_updates_sync.sql` on installations that skip startup schema setup. The second migration adds source health and schedule fields, a nullable official application URL, and a partial deadline index. The regular PostgreSQL startup path applies the same additive changes.
 
-Run the focused suite from `backend` with `python -B -m unittest discover -s tests -p test_student_updates.py`. The API tests use SQLite, synthetic records, mocked Firebase authentication and mocked feed responses. They cover stage and expiry filtering, archive and saved-item ownership, deadlines and timezone settings, admin permissions, draft publication, URL deduplication and broken-link removal.
+Run `python -B -m unittest discover -s tests -p test_student_updates.py` and `python -B -m unittest discover -s tests -p test_education_maintenance.py` from `backend`. The focused suites passed 23 tests covering scoped filtering with known and unknown deadlines, a provider-free list request, registered application links, draft publication, saved-item ownership, maintenance leases, persisted retries and last-known-good data. A disposable PostgreSQL 18 instance also verified repeatable migration, startup schema setup, row-level security, the partial deadline index, filtered reads and refresh claims.

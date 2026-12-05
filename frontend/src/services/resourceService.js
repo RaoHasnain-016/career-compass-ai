@@ -51,6 +51,7 @@ export async function getPathwayResources({ pathwayId, stageId, live = true } = 
     career: response?.career || null,
     requiredSkills: response?.required_skills || [],
     missingSkills: response?.missing_skills || [],
+    recordedSkills: response?.recorded_skills || [],
     resources: normalizeList(response, ["recommended_resources", "resources"]),
     videos: normalizeList(response, ["video_courses", "videos"]),
   };

@@ -128,7 +128,7 @@ class RecommendationScoringTests(unittest.TestCase):
             marks_cgpa=None, favorite_subjects=None, skills=None, interests=None, study_preference=None,
         ), self.career())
         self.assertEqual(analysis["score"], 0.0)
-        self.assertEqual(analysis["eligibility_status"], "below_requirement")
+        self.assertEqual(analysis["eligibility_status"], "requires_verification")
         self.assertEqual(analysis["matched_skills"], [])
         self.assertEqual(analysis["missing_skills"], ["python", "sql"])
 

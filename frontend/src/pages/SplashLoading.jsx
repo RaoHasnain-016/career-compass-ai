@@ -1,1 +1,9 @@
-export default function SplashLoading(){return <div style={{minHeight:"100vh",display:"grid",placeItems:"center"}}><div className="card" style={{textAlign:"center"}}><h1>Career Compass AI</h1><p>Guiding students toward better career decisions</p><div className="progress"><div style={{width:"55%"}}/></div></div></div>}
+import { Link } from "react-router-dom";
+import { PageRecovery } from "../components/AppState";
+
+export default function SplashLoading() {
+  return <PageRecovery title="Career Compass AI" detail="Open your workspace to continue.">
+    <Link className="btn" to="/dashboard">Open workspace</Link>
+    <Link className="app-state-link" to="/">Home</Link>
+  </PageRecovery>;
+}

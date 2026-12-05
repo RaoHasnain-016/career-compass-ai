@@ -126,6 +126,7 @@ def get_pathway_resources(
     return {
         "status": "ready", "career": career, "pathway_id": selected["id"], "stage_id": node["id"],
         "required_skills": required_skills, "missing_skills": missing_skills,
+        "recorded_skills": node.get("recorded_skills", []),
         "recommended_resources": learning_items,
         "video_courses": recommend_video_courses(
             db, node["title"], career["field"], required_skills, missing_skills, live=live,

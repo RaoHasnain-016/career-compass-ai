@@ -3,7 +3,8 @@
 import os
 import unittest
 from datetime import timedelta
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import firebase_admin
 from fastapi import FastAPI, Header, HTTPException
@@ -85,6 +86,16 @@ class LearningHubApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertIn("week-0", response.json()["notes"])
         self.assertEqual(self.client.get(f"{path}/studio", headers=self.other).json()["notes"], {})
+
+    def test_recommendation_feedback_is_private_reversible_and_does_not_complete_lessons(self):
+        path = "/learning/courses/harvard-cs50p"
+        response = self.client.put(f"{path}/state", headers=self.student, json={"recommendation_feedback": "too_advanced"})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["progress"]["recommendation_feedback"], "too_advanced")
+        self.assertEqual(response.json()["progress"]["lessons_completed"], 0)
+        self.assertIsNone(self.client.get(path, headers=self.other).json()["progress"]["recommendation_feedback"])
+        cleared = self.client.put(f"{path}/state", headers=self.student, json={"recommendation_feedback": "clear"})
+        self.assertIsNone(cleared.json()["progress"]["recommendation_feedback"])
         self.assertNotIn("notes", self.client.get(path, headers=self.student).json())
         self.assertEqual(self.client.get("/learning/hub", headers=self.student).json()["achievements"], [])
         removed = self.client.put(f"{path}/notes", headers=self.student, json={"lesson_id": "week-0", "text": ""})
@@ -384,9 +395,31 @@ class LearningHubApiTests(unittest.TestCase):
         self.assertIsNone(reopened["completed_at"])
         self.assertEqual(reopened["lessons_completed"], 10)
 
+    def test_hub_and_filtered_catalog_keep_profile_and_practical_learning_separate(self):
+        signals = {
+            "academic_level": "Matric", "subjects": ["Computer Science"], "gaps": ["Python"],
+            "career_fields": ["Technology"], "career_goal": "Computing pathway", "learning_priority": "skill_gaps",
+        }
+        with patch.object(service, "learning_signals", return_value=signals), patch.object(routes, "learning_signals", return_value=signals):
+            home = self.client.get("/learning/hub", headers=self.student).json()
+            video_results = self.client.get("/learning/catalog", headers=self.student, params={
+                "collection": "profile", "format": "video",
+            }).json()
+            practical = self.client.get("/learning/catalog", headers=self.student, params={"collection": "practical"}).json()
+        self.assertEqual(home["learner_context"]["learning_priority"], "skill_gaps")
+        self.assertIn("Python", home["learner_context"]["target_skills"])
+        self.assertIn("harvard-cs50-scratch", {item["id"] for item in home["personalized_formats"]["course"]})
+        self.assertNotIn("harvard-cs50-web", {item["id"] for item in home["personalized_formats"]["course"]})
+        self.assertIn("harvard-html-css-video", {item["id"] for item in home["personalized_formats"]["video"]})
+        self.assertEqual({item["id"] for item in home["personalized_formats"]["video"]},
+                         {item["id"] for item in video_results["items"]})
+        self.assertTrue(all(item.get("practical_course") for item in practical["items"]))
+        self.assertIn("hubspot-digital-marketing", {item["id"] for item in practical["items"]})
+        self.assertEqual(practical["total"], 6)
+
     def test_catalog_filtering_and_manual_review(self):
         filtered = self.client.get("/learning/catalog", headers=self.student, params={
-            "q": "programming python", "format": "course", "is_free": "true",
+            "q": "programming python", "format": "course", "category": "Programming", "is_free": "true",
         }).json()
         self.assertEqual([item["id"] for item in filtered["items"]], ["harvard-cs50p"])
         self.assertIn("course", filtered["facets"]["formats"])
@@ -459,6 +492,41 @@ class LearningHubApiTests(unittest.TestCase):
 
 
 class LearningRelevanceTests(unittest.TestCase):
+    def test_active_plan_provides_the_gap_instead_of_the_highest_scoring_unselected_plan(self):
+        profile = SimpleNamespace(
+            academic_level="Bachelor", class_degree="BBA", country="Pakistan", selected_career_id="active",
+            skills=["Business writing"], favorite_subjects=["Business"], weak_subjects=["Accounting"], interests=["Marketing"],
+            study_preference="Project-based learning | Learning priority: skill_gaps",
+        )
+        top_match = SimpleNamespace(career_id="top", field="Technology", title="Developer", required_skills=["Python"])
+        active = SimpleNamespace(career_id="active", field="Business", title="Marketer",
+                                 required_skills=["Business writing", "Digital marketing"])
+        db = Mock()
+        db.scalar.return_value = profile
+        db.execute.side_effect = [[top_match], Mock(first=Mock(return_value=active))]
+        db.scalars.return_value = [["Marketing research"]]
+        signals = service.learning_signals(db, "student")
+        self.assertEqual(signals["career_goal"], "Marketer")
+        self.assertEqual(signals["career_fields"], ["Business"])
+        self.assertEqual(signals["gaps"], ["digital marketing"])
+        self.assertEqual(signals["roadmap_skills"], ["Marketing research"])
+        self.assertEqual(signals["learning_priority"], "skill_gaps")
+
+    def test_learning_focus_reorders_supported_items_without_admitting_unrelated_content(self):
+        items = [
+            {"id": "biology", "title": "Biology overview", "format": "article", "skills": ["Biology"]},
+            {"id": "code", "title": "Programming basics", "format": "course", "skills": ["Python"]},
+            {"id": "unrelated", "title": "Bookkeeping", "format": "video", "skills": ["Accounting"],
+             "progress": {"last_accessed_at": "2026-01-02"}},
+        ]
+        signals = {"gaps": ["Python"], "weak_subjects": ["Biology"]}
+        balanced = service.recommend_courses(items, signals, profile_only=True)
+        focused = service.recommend_courses(items, {**signals, "learning_priority": "school_subjects"}, profile_only=True)
+        self.assertEqual([item["id"] for item in balanced], ["code", "biology"])
+        self.assertEqual([item["id"] for item in focused], ["biology", "code"])
+        self.assertEqual(focused[0]["recommendation_evidence"]["subjects_to_strengthen"], ["Biology"])
+        self.assertIn("marked as difficult", focused[0]["reason"])
+
     def test_catalog_recommendations_differ_by_subject_goal_and_current_skill_gap(self):
         catalog = curated_courses()
         profiles = (

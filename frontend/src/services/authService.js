@@ -48,3 +48,12 @@ export async function loginWithGoogle() {
 export async function logout() {
   return signOut(auth);
 }
+
+let idleSignOut;
+
+export function signOutInactiveSession() {
+  idleSignOut ??= logout().catch((error) => {
+    console.error("Inactive session sign-out failed:", error);
+  }).finally(() => { idleSignOut = undefined; });
+  return idleSignOut;
+}

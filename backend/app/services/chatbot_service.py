@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 
 from app.services.education_stage_service import education_stage
+from app.services.career_assessment_service import profile_preference_text
 from app.services.local_chat_service import ask_local_chatbot, build_local_knowledge_fallback, reply_language
 from app.services.resource_service import find_missing_skills
 
@@ -105,7 +106,7 @@ def build_chatbot_context(
     context = {
         "profile": fields(profile, (
             "academic_level", "class_degree", "country", "marks_cgpa", "favorite_subjects",
-            "weak_subjects", "interests", "skills", "study_preference",
+            "weak_subjects", "interests", "skills",
         )) if profile else None,
         "selected_career": fields(selected_career, (
             "title", "field", "overview", "required_education", "required_skills",
@@ -144,6 +145,8 @@ def build_chatbot_context(
             for msg in (chat_history or [])[-3:]
         ],
     }
+    if profile:
+        context["profile"]["study_preference"] = brief(profile_preference_text(getattr(profile, "study_preference", None)))
     if live_evidence is not None:
         context["live_evidence"] = live_evidence
     if focused_matches:

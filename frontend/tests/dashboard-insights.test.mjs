@@ -16,6 +16,16 @@ test("selection does not replace top-ranked match or borrow unrelated evidence",
   assert.equal(storedMatchScore({}), null);
 });
 
+test("a school dashboard suppresses stale career results and survives unavailable rankings", () => {
+  const student = { profile: { academic_level: "Matric", selected_career_id: "software" } };
+  for (const ranking of [null, { recommendations: [{ career_id: "software", match_score: 80 }] }]) {
+    const dashboard = withDashboardRanking(student, ranking);
+    assert.equal(dashboard.matchStatus.state, "study_pathways");
+    assert.equal(dashboard.plannedCareerId, "");
+    assert.deepEqual(dashboard.recommendations, []);
+  }
+});
+
 test("profile completion retains the existing nine-field calculation", () => {
   assert.equal(profileFieldCompletion(null), 0);
   assert.equal(profileFieldCompletion({ age: 20 }), 0);

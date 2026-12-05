@@ -21,13 +21,13 @@ export default function useStudentNotifications() {
   const readIds = useRef(new Set());
   const lastCheck = useRef(0);
 
-  const refresh = useCallback(async function requestNotifications({ queue = false } = {}) {
+  const refresh = useCallback(async function requestNotifications({ queue = false, fresh = true } = {}) {
     if (loadingRequest.current) {
       if (queue) refreshQueued.current = true;
       return;
     }
     lastCheck.current = Date.now();
-    const request = getStudentNotifications();
+    const request = getStudentNotifications({ fresh });
     loadingRequest.current = request;
     setLoading(true);
     setError("");
@@ -69,7 +69,7 @@ export default function useStudentNotifications() {
 
   useEffect(() => {
     active.current = true;
-    void refresh();
+    void refresh({ fresh: false });
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible" && Date.now() - lastCheck.current >= REFRESH_INTERVAL) {
         void refresh();

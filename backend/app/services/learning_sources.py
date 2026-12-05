@@ -18,6 +18,7 @@ from app.services.youtube_service import youtube_video_links
 logger = logging.getLogger(__name__)
 _YOUTUBE_API = "https://www.googleapis.com/youtube/v3"
 _PLAYLIST_ID = re.compile(r"[A-Za-z0-9_-]{10,100}")
+_CHANNEL_ID = re.compile(r"UC[A-Za-z0-9_-]{22}")
 _DURATION = re.compile(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?")
 _PAGE_SIZE = 50
 _MAX_LESSONS = 100
@@ -33,6 +34,16 @@ class LearningSourceError(RuntimeError):
 
 def curated_courses() -> list[dict]:
     return deepcopy(list(CURATED_COURSES))
+
+
+def youtube_key_configured() -> bool:
+    key = os.getenv("YOUTUBE_API_KEY", "").strip()
+    return bool(key and key != "your_youtube_api_key_here")
+
+
+def approved_youtube_channels() -> list[str]:
+    configured = os.getenv("LEARNING_YOUTUBE_CHANNEL_IDS", "").split(",")
+    return list(dict.fromkeys(value.strip() for value in configured if _CHANNEL_ID.fullmatch(value.strip())))[:3]
 
 
 def _api_key() -> str:
@@ -94,6 +105,25 @@ def _playlist_metadata(playlist_id: str, snippet: dict) -> dict:
         "publication_status": "draft",
         "verification_status": "unverified",
     }
+
+
+def discover_youtube_channel_playlists(channel_id: str) -> list[str | None]:
+    """List a bounded number of public playlists from a publisher selected by the operator."""
+    if not _CHANNEL_ID.fullmatch(channel_id):
+        raise ValueError("Enter a valid YouTube channel ID.")
+    data = _youtube_items(
+        "playlists", _api_key(), part="snippet,status", channelId=channel_id, maxResults=3,
+    )
+    ids = []
+    for item in data["items"][:3]:
+        if not isinstance(item, dict):
+            ids.append(None)
+            continue
+        playlist_id = item.get("id")
+        ids.append(playlist_id if isinstance(playlist_id, str) and _PLAYLIST_ID.fullmatch(playlist_id)
+                   and _part(item, "status").get("privacyStatus") == "public"
+                   and _part(item, "snippet").get("channelId") == channel_id else None)
+    return ids
 
 
 def search_youtube_playlists(query: str, max_results: int = 8) -> list[dict]:

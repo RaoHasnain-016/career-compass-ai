@@ -129,7 +129,7 @@ function EmailVerification() {
   }
 
   return (
-    <div className="email-verify-page">
+    <main className="email-verify-page">
       <div className="email-verify-shell">
         <motion.div
           className="email-verify-left"
@@ -302,7 +302,7 @@ function EmailVerification() {
           </motion.div>
         </motion.div>
       </div>
-    </div>
+    </main>
   );
 }
 

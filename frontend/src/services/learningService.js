@@ -16,6 +16,9 @@ export function getLearningCatalog(filters = {}, options) {
   return get(`/learning/catalog${params.size ? `?${params}` : ""}`, options);
 }
 
+export const discoverLearningOnline = (query, options) =>
+  get(`/learning/discover?${new URLSearchParams({ q: query })}`, options);
+
 export const getAdminLearningCourses = () => get(adminCourses);
 export const createLearningCourse = (course) => post(adminCourses, course);
 export const updateLearningCourse = (id, course) => put(`${adminCourses}/${encodeURIComponent(id)}`, course);

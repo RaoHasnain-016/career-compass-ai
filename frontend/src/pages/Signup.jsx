@@ -16,7 +16,8 @@ import {
   FaUser,
 } from "react-icons/fa";
 import { auth, googleProvider } from "../firebase/firebase";
-import { syncFirebaseUser } from "../services/authService";
+import { signOutInactiveSession, syncFirebaseUser } from "../services/authService";
+import { INACTIVE_SESSION_MESSAGE, isSessionInactive, recordSessionActivity } from "../services/sessionActivity.mjs";
 import "../styles/signup-page.css";
 
 function getSignupErrorMessage(error) {
@@ -63,9 +64,19 @@ function Signup() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!active) return;
       if (!currentUser) {
         setCheckingAuth(false);
+        return;
+      }
+      if (isSessionInactive(currentUser)) {
+        await signOutInactiveSession();
+        if (active) {
+          setError(INACTIVE_SESSION_MESSAGE);
+          setCheckingAuth(false);
+        }
         return;
       }
 
@@ -77,20 +88,21 @@ function Signup() {
         }
       }
 
-      if (auth.currentUser?.emailVerified || isGoogleUser(auth.currentUser)) {
+      if (!active || !auth.currentUser) return;
+      if (auth.currentUser.emailVerified || isGoogleUser(auth.currentUser)) {
         try {
           await syncFirebaseUser(auth.currentUser);
         } catch (error) {
           console.error("Backend sync failed:", error);
         }
 
-        navigate("/dashboard", { replace: true });
+        if (active) navigate("/dashboard", { replace: true });
       } else {
         navigate("/verify-email", { replace: true });
       }
     });
 
-    return () => unsubscribe();
+    return () => { active = false; unsubscribe(); };
   }, [navigate]);
 
   const validateForm = () => {
@@ -146,6 +158,7 @@ function Signup() {
         email.trim(),
         password
       );
+      recordSessionActivity(result.user);
 
       await updateProfile(result.user, {
         displayName: fullName.trim(),
@@ -189,6 +202,7 @@ function Signup() {
       setGoogleLoading(true);
 
       const result = await signInWithPopup(auth, googleProvider);
+      recordSessionActivity(result.user);
 
       localStorage.setItem("selectedRole", "Student");
 
@@ -212,7 +226,7 @@ function Signup() {
   }
 
   return (
-    <div className="signup-page">
+    <main className="signup-page">
       <div className="signup-shell">
         <div className="signup-left">
           <Link to="/" className="signup-brand">
@@ -395,7 +409,7 @@ function Signup() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

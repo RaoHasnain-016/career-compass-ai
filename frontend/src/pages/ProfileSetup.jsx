@@ -20,7 +20,7 @@ import {
   saveStudentProfile,
 } from "../services/profileService";
 import { auth } from "../firebase/firebase";
-import { clearProfileDraft, isStudentProfileMissing, profileItems as safeArray, readProfileDraft, readProfilePreferences, scoreMaximum, validAcademicScore, writeProfileDraft } from "../services/profileDetails.js";
+import { clearProfileDraft, isStudentProfileMissing, learningPriorities, profileItems as safeArray, readProfileDraft, readProfilePreferences, scoreMaximum, validAcademicScore, writeProfileDraft } from "../services/profileDetails.js";
 import { assessmentFor, countryOptions, educationOptionsFor, profileChoicesFor, subjectsFor } from "../data/educationCatalog";
 import "../styles/profile-setup.css";
 
@@ -60,6 +60,7 @@ const initialForm = {
   preferred_language: "",
   career_goal_timeline: "",
   career_direction: "",
+  learning_priority: "balanced",
   decision_context: "",
 };
 
@@ -137,7 +138,9 @@ function ProfileSetup() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedPanel = searchParams.get("step");
-  const editingProfile = searchParams.get("from") === "profile";
+  const origin = searchParams.get("from");
+  const editingProfile = origin === "profile" || origin === "dashboard";
+  const backPath = origin === "dashboard" ? "/dashboard" : editingProfile ? "/profile" : "/welcome";
   const uid = auth.currentUser?.uid;
 
   const [step, setStep] = useState(1);
@@ -409,6 +412,7 @@ function ProfileSetup() {
       form.country ? `Country: ${form.country}` : "",
       form.academic_scale ? `Academic scale: ${form.academic_scale}` : "",
       form.career_direction ? `Career direction: ${form.career_direction}` : "",
+      `Learning priority: ${Object.hasOwn(learningPriorities, form.learning_priority) ? form.learning_priority : "balanced"}`,
       form.decision_context ? `Decision context: ${form.decision_context}` : "",
     ].filter(Boolean);
 
@@ -460,7 +464,7 @@ function ProfileSetup() {
 
   const handleFindMatches = async () => {
     if (await handleSaveProfile()) {
-      navigate(editingProfile ? "/profile?saved=1" : "/recommendations", { replace: true });
+      navigate(origin === "dashboard" ? backPath : editingProfile ? "/profile?saved=1" : "/recommendations", { replace: true });
     }
   };
 
@@ -733,6 +737,14 @@ function ProfileSetup() {
                   </div>
 
                   <div className="setup-field">
+                    <label htmlFor="setup-learning-priority">What should your learning recommendations focus on?</label>
+                    <select id="setup-learning-priority" aria-describedby="setup-learning-priority-help" value={Object.hasOwn(learningPriorities, form.learning_priority) ? form.learning_priority : "balanced"} onChange={(e) => updateField("learning_priority", e.target.value)}>
+                      {Object.entries(learningPriorities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                    <small id="setup-learning-priority-help">Career matches use your academic stage, subjects, interests, and skills. This choice prioritizes what you learn next.</small>
+                  </div>
+
+                  <div className="setup-field">
                     <label htmlFor="setup-institution">Current institution</label>
                     <input
                       id="setup-institution"
@@ -976,6 +988,7 @@ function ProfileSetup() {
                     <p>Country: {form.country || "N/A"}</p>
                     <p>Institution: {form.current_institution || "N/A"}</p>
                     <p>Career direction: {form.career_direction || "N/A"}</p>
+                    <p>Learning focus: {learningPriorities[form.learning_priority] || learningPriorities.balanced}</p>
                     <p>Current goal: {form.decision_context || "N/A"}</p>
                   </div>
 
@@ -1033,10 +1046,10 @@ function ProfileSetup() {
               type="button"
               className="back-btn"
               disabled={saving}
-              onClick={step === 1 ? () => navigate(editingProfile ? "/profile" : "/welcome") : goBack}
+              onClick={step === 1 ? () => navigate(backPath) : goBack}
             >
               <FaArrowLeft />
-              {step === 1 ? (editingProfile ? "Back to profile" : "Back to welcome") : "Back"}
+              {step === 1 ? (origin === "dashboard" ? "Back to dashboard" : editingProfile ? "Back to profile" : "Back to welcome") : "Back"}
             </button>
 
             <div>

@@ -15,8 +15,14 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    optimizeDeps: {
+      // Both authentication screens are lazy routes from the public homepage.
+      include: ["firebase/app", "firebase/auth"],
+    },
     server: {
       host: "0.0.0.0",
+      port: 5173,
+      strictPort: true,
       proxy: {
         "/api": apiProxy,
       },

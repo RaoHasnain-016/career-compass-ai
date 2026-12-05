@@ -56,7 +56,7 @@ function ForgotPassword() {
   };
 
   return (
-    <div className="forgot-page">
+    <main className="forgot-page">
       <div className="forgot-shell">
         {/* LEFT SIDE */}
         <motion.div
@@ -217,7 +217,7 @@ function ForgotPassword() {
           </motion.div>
         </motion.div>
       </div>
-    </div>
+    </main>
   );
 }
 

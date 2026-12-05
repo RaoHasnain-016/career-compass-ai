@@ -1,4 +1,5 @@
 import { matchScoreOf } from "../services/careerEvidence.mjs";
+import { studentStageFor } from "./educationCatalog.js";
 
 export function dashboardCareerId(career) {
   return career?.career_id || career?.career?.career_id || "";
@@ -18,11 +19,17 @@ export function dashboardMatches(recommendations, selectedCareerId, schoolPathwa
 }
 
 export function withDashboardRanking(base, ranking) {
-  const schoolPathways = ranking?.matchStatus?.state === "study_pathways" || Boolean(ranking?.discoveryPath);
-  const recommendations = ranking?.recommendations || [];
-  const matches = dashboardMatches(recommendations, base.profile?.selected_career_id, schoolPathways);
+  const academicStage = studentStageFor(base.profile?.academic_level);
+  const schoolPathways = academicStage === "school"
+    || (academicStage === "exploring" && studentStageFor(base.profile?.class_degree) === "school")
+    || ranking?.matchStatus?.state === "study_pathways" || Boolean(ranking?.discoveryPath);
+  const recommendations = schoolPathways ? [] : ranking?.recommendations || [];
+  const selected = ranking?.matchStatus?.active_career_relevant === false ? "" : base.profile?.selected_career_id;
+  const matches = dashboardMatches(recommendations, selected, schoolPathways);
   let matchStatus = ranking?.matchStatus;
-  if (!ranking || (!matches.bestMatch && !schoolPathways && (
+  if (schoolPathways) {
+    matchStatus = { ...matchStatus, state: "study_pathways" };
+  } else if (!ranking || (!matches.bestMatch && (
     recommendations.length > 0 || matchStatus?.state === "available"
   ))) {
     matchStatus = { state: "unavailable" };
@@ -61,6 +68,7 @@ const missingInputLabels = {
 const matchMessages = {
   study_pathways: { value: "Study pathways", detail: "Explore options for your next education stage.", to: "/recommendations" },
   profile_required: { value: "Profile needed", detail: "Save a student profile to calculate career matches.", to: "/profile-setup" },
+  insufficient_profile: { value: "More profile detail needed", detail: "Add your current qualification and subjects or interests.", to: "/profile-setup" },
   awaiting_calculation: { value: "Ready to calculate", detail: "No career matches have been generated.", to: "/recommendation-loading" },
   catalog_empty: { value: "Catalog empty", detail: "Matches need active careers in the catalog.", to: "/career-discovery" },
   unavailable: { value: "Couldn’t load", detail: "Retry loading your career matches.", to: "/recommendations" },

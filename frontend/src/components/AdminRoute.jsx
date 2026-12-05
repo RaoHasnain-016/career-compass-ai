@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { getCurrentBackendUser } from "../services/authService";
+import { PageLoading } from "./AppState";
 
 export default function AdminRoute({ children }) {
   const [allowed, setAllowed] = useState(null);
@@ -13,6 +14,6 @@ export default function AdminRoute({ children }) {
     return () => { active = false; };
   }, []);
 
-  if (allowed === null) return <div className="auth-check">Checking access...</div>;
+  if (allowed === null) return <PageLoading label="Checking administrator access…" />;
   return allowed ? children : <Navigate to="/dashboard" replace />;
 }

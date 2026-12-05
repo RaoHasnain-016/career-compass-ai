@@ -5,7 +5,7 @@ import "../styles/floating-chatbot.css";
 function FloatingChatbotButton() {
   const location = useLocation();
 
-  if (location.pathname === "/chatbot") {
+  if (location.pathname === "/" || location.pathname === "/chatbot") {
     return null;
   }
 

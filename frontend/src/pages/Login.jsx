@@ -9,7 +9,8 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { FaCompass, FaEnvelope, FaLock } from "react-icons/fa";
 import { auth, googleProvider } from "../firebase/firebase";
-import { syncFirebaseUser } from "../services/authService";
+import { signOutInactiveSession, syncFirebaseUser } from "../services/authService";
+import { INACTIVE_SESSION_MESSAGE, isSessionInactive, recordSessionActivity } from "../services/sessionActivity.mjs";
 import "../styles/login-page.css";
 
 function getLoginErrorMessage(error) {
@@ -46,7 +47,12 @@ function isGoogleUser(user) {
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || "/dashboard";
+  const from = location.state?.from;
+  const [signedOutForInactivity, setSignedOutForInactivity] = useState(false);
+  const sessionExpired = Boolean(location.state?.sessionExpired || signedOutForInactivity);
+  const redirectTo = !sessionExpired && typeof from?.pathname === "string" && from.pathname.startsWith("/") && !from.pathname.startsWith("//")
+    ? from.pathname + (from.search || "") + (from.hash || "")
+    : "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,9 +63,19 @@ function Login() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!active) return;
       if (!currentUser) {
         setCheckingAuth(false);
+        return;
+      }
+      if (isSessionInactive(currentUser)) {
+        await signOutInactiveSession();
+        if (active) {
+          setSignedOutForInactivity(true);
+          setCheckingAuth(false);
+        }
         return;
       }
 
@@ -71,27 +87,26 @@ function Login() {
         }
       }
 
-      if (auth.currentUser?.emailVerified || isGoogleUser(auth.currentUser)) {
+      if (!active || !auth.currentUser) return;
+      if (auth.currentUser.emailVerified || isGoogleUser(auth.currentUser)) {
         try {
           await syncFirebaseUser(auth.currentUser);
         } catch (error) {
           console.error("Backend sync failed:", error);
         }
 
-        navigate("/dashboard", { replace: true });
+        if (active) navigate(redirectTo, { replace: true });
       } else {
         navigate("/verify-email", { replace: true });
       }
     });
 
-    return () => unsubscribe();
-  }, [navigate]);
+    return () => { active = false; unsubscribe(); };
+  }, [navigate, redirectTo]);
 
   useEffect(() => {
-    if (location.state?.sessionExpired) {
-      setError("You were signed out after 20 minutes of inactivity. Please sign in again.");
-    }
-  }, [location.state]);
+    if (sessionExpired) setError(INACTIVE_SESSION_MESSAGE);
+  }, [sessionExpired]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -110,6 +125,7 @@ function Login() {
         email.trim(),
         password
       );
+      recordSessionActivity(result.user);
 
       await result.user.reload();
 
@@ -136,6 +152,7 @@ function Login() {
       setGoogleLoading(true);
 
       const result = await signInWithPopup(auth, googleProvider);
+      recordSessionActivity(result.user);
 
       await syncFirebaseUser(result.user);
 
@@ -153,7 +170,7 @@ function Login() {
   }
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-shell">
         <div className="login-left">
           <Link to="/" className="login-brand">
@@ -303,7 +320,7 @@ function Login() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

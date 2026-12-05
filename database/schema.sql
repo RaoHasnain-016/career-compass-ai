@@ -91,6 +91,15 @@ CREATE TABLE saved_careers (
   CONSTRAINT unique_user_career UNIQUE(user_id, career_id)
 );
 
+CREATE TABLE saved_discovery_options (
+  user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  option_id VARCHAR(120) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, option_id)
+);
+
+ALTER TABLE saved_discovery_options ENABLE ROW LEVEL SECURITY;
+
 CREATE TABLE chat_messages (
   message_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID REFERENCES users(user_id),

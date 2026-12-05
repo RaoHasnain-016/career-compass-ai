@@ -1,397 +1,260 @@
+﻿import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { FiBookOpen, FiCalendar, FiCompass, FiMenu, FiTrendingUp, FiUser, FiX } from "react-icons/fi";
 import {
-  FaRobot,
-  FaRoute,
-  FaBookOpen,
-  FaChartLine,
-  FaArrowRight,
-  FaBrain,
-  FaGraduationCap,
-  FaCheckCircle,
-} from "react-icons/fa";
+  AssistantPreview, DashboardPreview, IntelligencePreview, LearningPreview, PlannerPreview,
+  RoadmapPreview, SkillsPreview, VideoPreview,
+} from "../components/LandingPreviews";
+import { getPublicPreview } from "../services/publicHomepage";
 import "../styles/landing-page.css";
 
-const featureCards = [
-  {
-    icon: <FaChartLine />,
-    title: "Career Recommendations",
-    description:
-      "Personalized career suggestions based on academic profile, interests, skills, and future potential.",
-  },
-  {
-    icon: <FaRoute />,
-    title: "Career Roadmaps",
-    description:
-      "Step-by-step paths showing what to learn, what skills to build, and how to grow toward your selected career.",
-  },
-  {
-    icon: <FaBookOpen />,
-    title: "Learning Resources",
-    description:
-      "Free resources, courses, and video content selected according to your missing skills and career goal.",
-  },
-  {
-    icon: <FaRobot />,
-    title: "AI Chatbot",
-    description:
-      "A smart assistant that reads your profile, recommendations, roadmap, and resources to guide you properly.",
-  },
+const navigation = [
+  ["Home", "home"], ["Platform", "solutions"], ["How It Works", "how-it-works"],
+  ["Learning", "learning"], ["Education Updates", "education-updates"],
 ];
-
 const steps = [
-  {
-    number: "1",
-    title: "Create Profile",
-    description:
-      "Add your academic level, subjects, interests, skills, marks, and learning preferences.",
-  },
-  {
-    number: "2",
-    title: "Get Recommendations",
-    description:
-      "The system analyzes your profile and generates ranked career recommendations with match scores.",
-  },
-  {
-    number: "3",
-    title: "Follow Roadmap",
-    description:
-      "Use a structured roadmap with learning resources, skill gaps, and video courses to move forward.",
-  },
+  ["Create Your Profile", "Add your academic background, interests, subjects and skills.", FiUser],
+  ["Discover Your Career", "Explore suitable careers through personalized recommendations.", FiCompass],
+  ["Build Your Skills", "Identify skill gaps and find relevant courses, videos and learning resources.", FiBookOpen],
+  ["Track Your Growth", "Follow your roadmap, complete learning activities and develop practical skills.", FiTrendingUp],
 ];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  show: (delay = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.6, delay, ease: "easeOut" },
-  }),
-};
+function Brand({ onClick }) {
+  return <a className="lp-brand" href="#home" onClick={onClick}><span><FiCompass aria-hidden="true" /></span>Career Compass AI</a>;
+}
 
-function Landing() {
+function PublicNavigation() {
+  const drawer = useRef(null);
+  const trigger = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 961px)");
+    const closeOnResize = (event) => { if (event.matches) drawer.current?.close(); };
+    desktop.addEventListener("change", closeOnResize);
+    return () => desktop.removeEventListener("change", closeOnResize);
+  }, []);
+
+  function closeDrawer() {
+    drawer.current?.close();
+  }
+
   return (
-    <div className="landing-page">
-      <header className="landing-navbar">
-        <div className="landing-container navbar-inner">
-          <Link to="/" className="brand">
-            Career Compass AI
-          </Link>
-
-          <nav className="nav-links">
-            <a href="#solutions">Solutions</a>
-            <a href="#how-it-works">How It Works</a>
-            <Link to="/roadmap">Roadmaps</Link>
-            <Link to="/resources">Resources</Link>
+    <header className="lp-header">
+      <div className="lp-container lp-nav-inner">
+        <Brand />
+        <nav className="lp-desktop-nav" aria-label="Main navigation">
+          {navigation.map(([label, id]) => <a key={id} href={`#${id}`}>{label}</a>)}
+        </nav>
+        <div className="lp-nav-actions"><Link className="lp-signin" to="/login">Sign In</Link><Link className="lp-button lp-button-primary" to="/signup">Get Started</Link></div>
+        <button type="button" className="lp-menu-button" ref={trigger} aria-label="Open navigation" aria-expanded={open} aria-controls="public-menu"
+          onClick={() => { drawer.current?.showModal(); setOpen(true); }}><FiMenu aria-hidden="true" /></button>
+      </div>
+      <dialog id="public-menu" ref={drawer} className="lp-drawer" aria-label="Site menu"
+        onClose={() => { setOpen(false); if (trigger.current?.offsetWidth) trigger.current.focus(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) closeDrawer(); }}>
+        <div className="lp-drawer-content">
+          <div className="lp-drawer-header"><Brand onClick={closeDrawer} /><button type="button" className="lp-menu-button" aria-label="Close navigation" onClick={closeDrawer}><FiX aria-hidden="true" /></button></div>
+          <nav aria-label="Mobile navigation">
+            {navigation.map(([label, id]) => <a key={id} href={`#${id}`} onClick={closeDrawer}>{label}</a>)}
           </nav>
-
-          <div className="nav-actions">
-            <Link to="/login" className="nav-signin">
-              Sign In
-            </Link>
-            <Link to="/signup" className="nav-primary-btn">
-              Get Started
-            </Link>
-          </div>
+          <div className="lp-drawer-actions"><Link className="lp-button lp-button-outline" to="/login" onClick={closeDrawer}>Sign In</Link><Link className="lp-button lp-button-primary" to="/signup" onClick={closeDrawer}>Get Started</Link></div>
         </div>
-      </header>
+      </dialog>
+    </header>
+  );
+}
 
-      <main>
-        <section className="hero-section">
-          <div className="landing-container hero-grid">
-            <motion.div
-              className="hero-content"
-              initial="hidden"
-              animate="show"
-              variants={fadeUp}
-            >
-              <div className="ai-badge">
-                <FaBrain />
-                AI-Powered Student Career Platform
+const educationCategories = ["Scholarships", "Admissions", "Entry tests", "Research opportunities", "Internships", "Workshops", "University announcements"];
+const publishers = [
+  { title: "Scholarships and grants", source: "Higher Education Commission Pakistan", url: "https://www.hec.gov.pk/english/scholarshipsgrants/Pages/default.aspx" },
+  { title: "Entry tests", source: "HEC Education Testing Council", url: "https://www.hec.gov.pk/english/services/students/etc/Pages/default.aspx" },
+  { title: "Undergraduate admissions", source: "National University of Sciences and Technology", url: "https://ugadmissions.nust.edu.pk/" },
+];
+
+function NoticeDate({ label, value }) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "Asia/Karachi" }).format(date)}</time></span>;
+}
+
+function EducationShowcase() {
+  const section = useRef(null);
+  const [headlines, setHeadlines] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    function load() {
+      getPublicPreview("education", controller)
+        .then((items) => { if (!controller.signal.aborted) setHeadlines(items); })
+        .catch(() => { if (!controller.signal.aborted) setHeadlines([]); });
+    }
+    if (!("IntersectionObserver" in window)) {
+      load();
+      return () => controller.abort();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { observer.disconnect(); load(); }
+    }, { rootMargin: "240px" });
+    observer.observe(section.current);
+    return () => { observer.disconnect(); controller.abort(); };
+  }, []);
+
+  return <section className="lp-section lp-education" id="education-updates" ref={section} aria-labelledby="lp-education-title">
+    <div className="lp-container lp-education-grid" data-reveal>
+      <div>
+        <p className="lp-kicker">Education updates</p>
+        <h2 id="lp-education-title">Stay Ahead of Every Opportunity</h2>
+        <p className="lp-section-copy">Find study opportunities, follow official announcements, and keep track of application deadlines that matter to you.</p>
+        <ul className="lp-tags lp-education-tags">{educationCategories.map((category) => <li key={category}>{category}</li>)}</ul>
+        <Link className="lp-button lp-button-primary" to="/education-updates">Open Education Updates</Link>
+      </div>
+      <div className="lp-notice-panel">
+        <header><FiCalendar aria-hidden="true" /><h3>{headlines?.length ? "From official publishers" : "Official education sources"}</h3></header>
+        <ul>
+          {(headlines?.length ? headlines : publishers).map((item) => <li key={item.url}>
+            <a href={item.url} target="_blank" rel="noreferrer">
+              {item.category && <span className="lp-notice-category">{item.category}</span>}
+              <strong>{item.title}</strong>
+              <span>{item.source}</span>
+              {(item.published_at || item.deadline) && <div className="lp-notice-dates"><NoticeDate label="Published" value={item.published_at} /><NoticeDate label="Deadline" value={item.deadline} /></div>}
+            </a>
+          </li>)}
+        </ul>
+        {headlines?.length === 0 && <p className="lp-notice-note">Current headlines aren’t available here. Check the official sources or open your personalized feed.</p>}
+      </div>
+    </div>
+  </section>;
+}
+
+export default function Landing() {
+  const page = useRef(null);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        entry.target.classList.add("lp-in-view");
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: .12 });
+    page.current.querySelectorAll("[data-reveal]").forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="landing-page lp-page" ref={page} id="home">
+      <a className="lp-skip" href="#homepage-content">Skip to content</a>
+      <PublicNavigation />
+      <main id="homepage-content" tabIndex={-1}>
+        <section className="lp-hero" aria-labelledby="lp-hero-title">
+          <div className="lp-container lp-hero-grid">
+            <div className="lp-hero-copy">
+              <p className="lp-kicker"><FiCompass aria-hidden="true" /> AI career guidance for students</p>
+              <h1 id="lp-hero-title">Your Future Deserves a <em>Clearer Direction.</em></h1>
+              <p className="lp-hero-description">Discover the right career, understand your strengths, close your skill gaps and build a personalized path towards your future with Career Compass AI.</p>
+              <div className="lp-hero-actions">
+                <Link to="/signup" className="lp-button lp-button-primary">Start Your Journey</Link>
+                <a href="#solutions" className="lp-button lp-button-outline">Explore the Platform</a>
               </div>
-
-              <motion.h1 custom={0.1} variants={fadeUp} className="hero-title">
-                Shape Your Future With <span>AI-Powered</span> Career Guidance
-              </motion.h1>
-
-              <motion.p custom={0.2} variants={fadeUp} className="hero-text">
-                Discover the right career path using academic profiling, skill
-                gap analysis, smart recommendations, personalized roadmaps, free
-                learning resources, video courses, and an AI career chatbot.
-              </motion.p>
-
-              <motion.div
-                custom={0.3}
-                variants={fadeUp}
-                className="hero-actions"
-              >
-                <Link to="/signup" className="hero-btn primary">
-                  Get Started <FaArrowRight />
-                </Link>
-
-                <Link to="/recommendations" className="hero-btn secondary">
-                  Explore Careers
-                </Link>
-              </motion.div>
-
-              <motion.div
-                custom={0.4}
-                variants={fadeUp}
-                className="hero-trust"
-              >
-                <div className="avatar-group">
-                  <img
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=96&q=65"
-                    alt="student"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=96&q=65"
-                    alt="student"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=96&q=65"
-                    alt="student"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-                <span>Trusted by students for smarter career planning</span>
-              </motion.div>
-            </motion.div>
-
-            <motion.div
-              className="hero-visual-wrap"
-              initial={{ opacity: 0, x: 40 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8 }}
-            >
-              <div className="ai-glow ai-glow-1"></div>
-              <div className="ai-glow ai-glow-2"></div>
-
-              <div className="hero-image-card">
-                <img
-                  src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=70"
-                  alt="students using laptops"
-                  fetchPriority="high"
-                  decoding="async"
-                />
-
-                <motion.div
-                  className="floating-metric"
-                  animate={{ y: [0, -8, 0] }}
-                  transition={{ duration: 3, repeat: Infinity }}
-                >
-                  <span className="metric-label">AI Match Strength</span>
-                  <strong>98% Data Scientist</strong>
-                </motion.div>
-              </div>
-            </motion.div>
+            </div>
+            <DashboardPreview />
           </div>
         </section>
 
-        <section id="solutions" className="features-section">
-          <div className="landing-container">
-            <motion.div
-              className="section-heading"
-              initial={{ opacity: 0, y: 25 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              viewport={{ once: true }}
-            >
-              <p className="section-kicker">Precision Career Intelligence</p>
-              <h2>Powerful tools built for your career journey</h2>
-              <p>
-                Career Compass AI gives students a complete system: profile
-                analysis, recommendations, roadmap planning, free learning
-                resources, video courses, and AI guidance.
-              </p>
-            </motion.div>
-
-            <div className="feature-grid">
-              {featureCards.map((card, index) => (
-                <motion.div
-                  key={card.title}
-                  className="feature-card"
-                  initial={{ opacity: 0, y: 35 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -10, scale: 1.02 }}
-                  transition={{ duration: 0.45, delay: index * 0.08 }}
-                  viewport={{ once: true }}
-                >
-                  <div className="feature-icon">{card.icon}</div>
-                  <h3>{card.title}</h3>
-                  <p>{card.description}</p>
-                  <div className="feature-hover-line"></div>
-                </motion.div>
-              ))}
+        <section id="solutions" className="lp-section lp-platform" aria-labelledby="lp-platform-title">
+          <div className="lp-container" data-reveal>
+            <header className="lp-section-heading">
+              <p className="lp-kicker">The platform</p>
+              <h2 id="lp-platform-title">Everything You Need to Shape Your Future</h2>
+            </header>
+            <div className="lp-intelligence">
+              <div>
+                <h3>AI Career Intelligence</h3>
+                <p>Start with your education, interests, subjects and skills. See which careers fit and why, then compare the options you want to explore.</p>
+              </div>
+              <IntelligencePreview />
+            </div>
+            <div className="lp-feature-pair">
+              <article className="lp-feature lp-skill-feature">
+                <h3>Smart Skill Gap Analysis</h3>
+                <p>Compare the skills you’ve recorded with the skills a career requires. Find learning resources for the gaps you want to work on.</p>
+                <SkillsPreview />
+              </article>
+              <article className="lp-feature lp-roadmap-feature">
+                <h3>Personalized Career Roadmaps</h3>
+                <p>Follow career milestones in order, review what to learn at each stage, and check off the work you complete.</p>
+                <RoadmapPreview />
+              </article>
             </div>
           </div>
         </section>
 
-        <section id="how-it-works" className="how-section">
-          <div className="landing-container how-grid">
-            <motion.div
-              className="how-content"
-              initial={{ opacity: 0, x: -25 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
-              viewport={{ once: true }}
-            >
-              <p className="section-kicker">How It Works</p>
-              <h2>Simple process, powerful outcomes</h2>
-
-              <div className="steps-list">
-                {steps.map((step, index) => (
-                  <motion.div
-                    key={step.number}
-                    className="step-item"
-                    initial={{ opacity: 0, y: 24 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: index * 0.12 }}
-                    viewport={{ once: true }}
-                  >
-                    <div className="step-number">{step.number}</div>
-                    <div>
-                      <h4>{step.title}</h4>
-                      <p>{step.description}</p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-
-            <motion.div
-              className="how-visual"
-              initial={{ opacity: 0, x: 25 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
-              viewport={{ once: true }}
-            >
-              <div className="dashboard-card">
-                <div className="match-card">
-                  <div className="match-top">
-                    <div className="match-icon">
-                      <FaRobot />
-                    </div>
-                    <div>
-                      <span>Match Strength</span>
-                      <strong>98% Data Scientist</strong>
-                    </div>
-                  </div>
-
-                  <div className="progress-track">
-                    <motion.div
-                      className="progress-fill"
-                      initial={{ width: 0 }}
-                      whileInView={{ width: "98%" }}
-                      transition={{ duration: 1.2, ease: "easeOut" }}
-                      viewport={{ once: true }}
-                    />
-                  </div>
-                </div>
-
-                <div className="ai-dashboard-preview">
-                  <div className="preview-topbar">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-
-                  <div className="preview-content">
-                    <div className="preview-chart">
-                      <div style={{ height: "28%" }}></div>
-                      <div style={{ height: "52%" }}></div>
-                      <div style={{ height: "35%" }}></div>
-                      <div style={{ height: "76%" }}></div>
-                      <div style={{ height: "45%" }}></div>
-                      <div style={{ height: "88%" }}></div>
-                    </div>
-
-                    <div className="preview-panel">
-                      <div>
-                        <FaCheckCircle />
-                        <span>Skill Gap Detected</span>
-                      </div>
-                      <div>
-                        <FaCheckCircle />
-                        <span>Roadmap Generated</span>
-                      </div>
-                      <div>
-                        <FaCheckCircle />
-                        <span>Resources Matched</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+        <section id="how-it-works" className="lp-section lp-journey" aria-labelledby="lp-journey-title">
+          <div className="lp-container" data-reveal>
+            <header className="lp-section-heading"><p className="lp-kicker">How it works</p><h2 id="lp-journey-title">From your profile to your next step</h2></header>
+            <ol className="lp-steps">
+              {steps.map(([title, description, Icon], index) => <li key={title}>
+                <span className="lp-step-icon"><Icon aria-hidden="true" /></span><span className="lp-step-number">{String(index + 1).padStart(2, "0")}</span>
+                <h3>{title}</h3><p>{description}</p>
+              </li>)}
+            </ol>
           </div>
         </section>
 
-        <section className="cta-section">
-          <div className="landing-container">
-            <motion.div
-              className="cta-card"
-              initial={{ opacity: 0, scale: 0.96 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55 }}
-              viewport={{ once: true }}
-            >
-              <div className="cta-orb cta-orb-one"></div>
-              <div className="cta-orb cta-orb-two"></div>
-
-              <h2>Ready to find your path?</h2>
-              <p>
-                Start your profile, generate recommendations, follow your career
-                roadmap, and get AI-powered guidance for your future.
-              </p>
-
-              <Link to="/signup" className="cta-btn">
-                Get Started Now
-              </Link>
-            </motion.div>
+        <section id="learning" className="lp-section lp-learning" aria-labelledby="lp-learning-title">
+          <div className="lp-container" data-reveal>
+            <header className="lp-section-heading">
+              <p className="lp-kicker">Personalized Learning Hub</p>
+              <h2 id="lp-learning-title">Learning That Moves You Forward</h2>
+              <p>Find courses, career learning paths and articles matched to your academic profile, career interests and skill gaps. You can also browse the catalog by topic or format.</p>
+            </header>
+            <LearningPreview />
+            <div className="lp-video-section">
+              <div><p className="lp-kicker">In-app video learning</p><h3>Pick up where you left off</h3>
+                <p>Follow a playlist lesson by lesson. The Learning Hub saves your progress and lets you resume supported videos after sign-in.</p></div>
+              <VideoPreview />
+            </div>
           </div>
+        </section>
+
+        <section className="lp-section lp-assistant" aria-labelledby="lp-assistant-title">
+          <div className="lp-container lp-assistant-grid" data-reveal>
+            <div><p className="lp-kicker">AI Career Assistant</p><h2 id="lp-assistant-title">Get guidance when you’re unsure what to do next</h2>
+              <p>Ask about a suggested career, your next roadmap milestone, or a skill you’d like to practice. Try a sample question here or open the assistant for your own profile.</p>
+              <Link className="lp-button lp-button-primary" to="/chatbot">Open Career Assistant</Link>
+            </div>
+            <AssistantPreview />
+          </div>
+        </section>
+
+        <EducationShowcase />
+
+        <section className="lp-section lp-planning" aria-labelledby="lp-planning-title">
+          <div className="lp-container lp-planning-grid" data-reveal>
+            <div><p className="lp-kicker">Learning Planner and Project Lab</p><h2 id="lp-planning-title">Make time to learn. Build something to show.</h2>
+              <p>Plan your study week, schedule lessons and track progress. Practice with projects and keep examples of your work in your portfolio.</p>
+            </div>
+            <PlannerPreview />
+          </div>
+        </section>
+
+        <section className="lp-section lp-final-section" aria-labelledby="lp-final-title">
+          <div className="lp-container"><div className="lp-final" data-reveal>
+            <div><h2 id="lp-final-title">Ready to take your next step?</h2><p>Build your profile and discover a path that fits you.</p></div>
+            <Link className="lp-button lp-button-inverse" to="/signup">Get Started</Link>
+          </div></div>
         </section>
       </main>
-
-      <footer id="footer" className="landing-footer">
-        <div className="landing-container footer-grid">
-          <div>
-            <h3>Career Compass AI</h3>
-            <p>
-              © 2024 Career Compass AI. Empowering the next generation of
-              professionals.
-            </p>
-          </div>
-
-          <div>
-            <h4>Platform</h4>
-            <Link to="/recommendations">Career Guide</Link>
-            <Link to="/roadmap">Roadmaps</Link>
-            <Link to="/dashboard">Dashboard</Link>
-          </div>
-
-          <div>
-            <h4>Resources</h4>
-            <Link to="/resources">Learning Resources</Link>
-            <Link to="/chatbot">AI Chatbot</Link>
-            <Link to="/saved-careers">Saved Careers</Link>
-          </div>
-
-          <div>
-            <h4>Legal</h4>
-            <Link to="/terms">Terms & Privacy</Link>
-            <Link to="/contact">Contact Us</Link>
-            <Link to="/about">About Project</Link>
-          </div>
+      <footer className="lp-footer">
+        <div className="lp-container lp-footer-grid">
+          <div><Brand /><p>Career guidance and personalized learning for students.</p></div>
+          <div><h2>Platform</h2><Link to="/career-discovery">Career Discovery</Link><Link to="/roadmap">Roadmaps</Link><Link to="/chatbot">Career Assistant</Link></div>
+          <div><h2>Learning</h2><Link to="/learning">Learning Hub</Link><Link to="/learning/projects">Project Lab</Link><Link to="/education-updates">Education Updates</Link></div>
+          <div><h2>Company</h2><Link to="/about">About</Link><Link to="/contact">Contact</Link><Link to="/terms">Terms & Privacy</Link></div>
+          <small>© {new Date().getFullYear()} Career Compass AI</small>
         </div>
       </footer>
     </div>
   );
 }
-
-export default Landing;

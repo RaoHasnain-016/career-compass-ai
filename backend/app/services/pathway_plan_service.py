@@ -30,14 +30,18 @@ def _graph():
 
 def _plan_node(
     ident, title, stage, detail="", *,
-    skills=(), subjects=(), resource_topics=(), requirements=(), outcomes=(), sources=(), branches=(),
+    skills=(), related_skills=(), known_skills=(), subjects=(), resource_topics=(),
+    requirements=(), outcomes=(), sources=(), branches=(),
 ):
     return {
         "id": ident,
         "title": title,
         "stage": STAGE_LABELS[stage],
+        "stage_code": stage,
         "detail": detail,
         "skills": list(skills),
+        "related_skills": list(related_skills),
+        "recorded_skills": [skill for skill in related_skills if skill.casefold() in known_skills],
         "subjects": list(subjects),
         "resource_topics": list(resource_topics),
         "requirements": list(requirements),
@@ -67,6 +71,9 @@ def _branch(ident, graph, known_skills, profile_topics):
     return _plan_node(
         ident, node["title"], node["stage"], node["detail"],
         skills=(skill for skill in node["skills"] if skill.casefold() not in known_skills),
+        related_skills=node["skills"],
+        known_skills=known_skills,
+        subjects=node.get("subjects", []),
         resource_topics=node["skills"],
         requirements=node["requirements"],
         outcomes=node.get("outcomes", []),
@@ -99,10 +106,13 @@ def _plan(row, stage, country, graph, known_skills, profile_topics, *, condition
     step = _plan_node(
         root, row["title"], _next_stage(row, stage), row["description"],
         subjects=row["subjects"],
+        skills=row["skills_to_explore"],
+        related_skills=row["skills"],
+        known_skills=known_skills,
         resource_topics=[*row["skills"], *row["subjects"]],
         requirements=[row["education_requirement"]],
         outcomes=[row["title"]] if row["kind"] == "occupation" else [],
-        sources=[{"title": source["label"], "url": source["url"]}] if source else [],
+        sources=[{"title": source["label"], "url": source["url"], "scope": source.get("scope")}] if source else [],
         branches=branches,
     )
     prep = _plan_node(
@@ -112,12 +122,16 @@ def _plan(row, stage, country, graph, known_skills, profile_topics, *, condition
             skill for skill in (row["skills"] if conditional else row["skills_to_explore"])
             if skill.casefold() not in known_skills
         ),
+        related_skills=row["skills"],
+        known_skills=known_skills,
         resource_topics=row["skills"],
         requirements=steps[1:],
     )
     return {
         "id": root, "title": row["title"], "field": row["field"], "description": row["description"],
+        "route_type": row["route_type"], "kind": row["kind"],
         "why": [] if conditional or not row["why"] else [row["why"]],
+        "evidence": [] if conditional else row["evidence"],
         "stages": [prep, step],
     }
 
@@ -140,6 +154,7 @@ def build_pathway_recommendations(profile):
     payload = {
         "status": "profile_needed", "education_stage": stage, "country": country,
         "ranking_source": ranked["method"]["status"], "model_version": ranked["method"]["model_version"],
+        "analysis": ranked.get("analysis"),
         "primary_paths": [], "alternatives": [],
     }
     if ranked["needs_profile"]:

@@ -1,4 +1,4 @@
-import { del, get, post, put } from "./api";
+import { del, get, getFirebaseUser, post, put } from "./api";
 
 export const EDUCATION_CATEGORIES = {
   announcement: "University announcements",
@@ -32,24 +32,50 @@ export const NOTIFICATION_CATEGORIES = {
   recommendation: "Recommendations",
   learning: "Learning",
   roadmap: "Roadmap",
+  account: "Account",
   ...EDUCATION_CATEGORIES,
 };
 
 export const STUDENT_NOTIFICATIONS_CHANGED = "career-compass:notifications-changed";
+const inboxMaxAge = 30_000;
+let inboxCache;
 
 export function notifyStudentNotificationsChanged() {
+  inboxCache = undefined;
   window.dispatchEvent(new Event(STUDENT_NOTIFICATIONS_CHANGED));
 }
 
-export const getStudentNotifications = () => get("/student-updates/notifications");
+export function getStudentNotifications({ fresh = false } = {}) {
+  const owner = getFirebaseUser()?.uid;
+  if (owner && inboxCache?.owner === owner) {
+    if (inboxCache.pending) return inboxCache.pending;
+    if (!fresh && Date.now() - inboxCache.checked < inboxMaxAge) return Promise.resolve(inboxCache.data);
+  }
+  const pending = get("/student-updates/notifications");
+  if (owner) {
+    const entry = { owner, pending };
+    inboxCache = entry;
+    void pending.then((data) => {
+      if (inboxCache === entry) inboxCache = { owner, data, checked: Date.now() };
+    }, () => {
+      if (inboxCache === entry) inboxCache = undefined;
+    });
+  } else {
+    inboxCache = undefined;
+  }
+  return pending;
+}
 
 export const markStudentNotificationsRead = (ids) =>
-  post("/student-updates/notifications/read", { ids });
+  post("/student-updates/notifications/read", { ids }).then((result) => {
+    inboxCache = undefined;
+    return result;
+  });
 
 export const recordRoadmapCheck = (stageId) =>
   put(`/student-updates/notifications/roadmap/${encodeURIComponent(stageId)}`);
 
-export const getUniversitySuggestions = () => get("/student-updates/universities");
+export const getUniversitySuggestions = (options) => get("/student-updates/universities", options);
 
 const educationPath = "/student-updates/education";
 const notificationPath = "/student-updates/notifications";

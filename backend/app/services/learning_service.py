@@ -15,11 +15,12 @@ from app.models.learning_model import LearningCourse, LearningState
 from app.models.profile_model import StudentProfile
 from app.models.recommendation_model import Recommendation
 from app.models.roadmap_model import RoadmapStage
-from app.models.saved_career_model import SavedCareer
+from app.services.career_assessment_service import assessed_focus
 from app.services.education_stage_service import education_stage
 from app.services.learning_checks import CHECKS
 from app.services.learning_media import lesson_playback
 from app.services.pathway_plan_service import build_pathway_recommendations
+from app.services.recommendation_profile import career_domain_allowed, domains_for, normalize_student, related_domains
 from app.services.resource_service import find_missing_skills
 from app.services.student_updates_service import academic_fields
 
@@ -27,10 +28,17 @@ YOUTUBE_METADATA_AGE = timedelta(days=29)
 PUBLISHED_VERIFICATIONS = ("verified", "reviewed")
 COURSE_FORMATS = ("course", "playlist", "path", "project", "article", "video")
 LEARNING_STAGES = ("school", "senior_secondary", "diploma", "undergraduate", "postgraduate")
+LEARNING_PRIORITIES = {
+    "balanced": (),
+    "skill_gaps": ("gaps", "roadmap"),
+    "school_subjects": ("subjects", "academic", "weak_subjects"),
+    "career_interests": ("interests", "careers"),
+}
 YOUTUBE_ANNOTATIONS = frozenset({
     "category", "skills", "career_fields", "academic_levels", "difficulty", "prerequisites",
     "prerequisite_skills", "outcomes", "featured", "foundation", "image_alt", "image_source", "image_license",
 })
+PERSONAL_FEEDBACK_EXCLUSIONS = {"not_interested", "already_know", "too_easy", "too_advanced", "wrong_stage"}
 CURATED_PATH_STEPS = {
     "mdn-web-foundations": ("w3c-accessible-web-design", "career-compass-web-project"),
     "openstax-accounting": ("microsoft-excel-foundations", "career-compass-budget-project"),
@@ -79,6 +87,33 @@ def _stage_allowed(item, signals):
     stage = education_stage(signals.get("academic_level"))
     allowed = item.get("academic_levels") or ()
     return stage == "exploring" or not allowed or stage in {education_stage(value) for value in allowed}
+
+
+def _subject_matches(subjects, topics):
+    aliases = {"maths": "mathematics", "math": "mathematics", "human biology": "biology"}
+    def subject_key(topic):
+        normalized = _phrase(topic)
+        return aliases.get(normalized, normalized)
+    catalog_topics = {subject_key(topic) for topic in topics if topic}
+    return [label for label in subjects if subject_key(label) in catalog_topics]
+
+
+def _personal_course_allowed(item, context, field_domains, subjects, missing, focus):
+    if context.stage == "exploring" or not item.get("academic_levels"):
+        return False
+    if item.get("verification_status") not in PUBLISHED_VERIFICATIONS:
+        return False
+    if not item.get("skills") or missing:
+        return False
+    if context.stage == "school" and item.get("difficulty") != "beginner":
+        return False
+    domains = context.focus_domains or ({focus} if focus else set())
+    if related_domains(domains) & field_domains:
+        return True
+    return (
+        not field_domains and _phrase(item.get("category", "")) == "mathematics"
+        and bool(subjects) and bool(domains & {"engineering", "data", "computing"})
+    )
 
 
 def _lesson_activity(item):
@@ -145,7 +180,7 @@ def _diverse_order(ranked):
         yield item
 
 
-def recommend_courses(items, signals):
+def recommend_courses(items, signals, *, profile_only=False):
     """Rank positively supported, stage-appropriate catalog items with reasons."""
     education_fields = signals.get("academic_fields") or ()
     mapped_fields = [(label, set(academic_fields(label))) for label in education_fields]
@@ -153,6 +188,8 @@ def recommend_courses(items, signals):
     student_skills = signals.get("skills") or ()
     weekly_minutes = signals.get("weekly_minutes")
     goal_field = signals.get("career_goal_field")
+    context = signals.get("profile_context")
+    assessment_focus = assessed_focus(context) if context else None
     completed_topics = list(dict.fromkeys(
         skill for item in items if (item.get("progress") or {}).get("completed_at")
         for skill in (item.get("skills") or ())
@@ -163,10 +200,12 @@ def recommend_courses(items, signals):
         for skill in (item.get("skills") or ())
     }
     assessment_topics = signals.get("assessment_topics") or ()
+    focus = LEARNING_PRIORITIES.get(signals.get("learning_priority"), ())
     seen = set()
     for item in items:
         progress = item.get("progress") or {}
         if (item["id"] in seen or progress.get("dismissed") or progress.get("completed_at")
+                or progress.get("recommendation_feedback") in PERSONAL_FEEDBACK_EXCLUSIONS
                 or not _stage_allowed(item, signals)):
             continue
         seen.add(item["id"])
@@ -176,9 +215,13 @@ def recommend_courses(items, signals):
         skills = item.get("skills") or ()
         fields = [*(item.get("career_fields") or ()), item.get("category", "")]
         topics = [*skills, *fields, item.get("title", "")]
+        subjects = _subject_matches(signals.get("subjects") or (), topics)
+        field_domains = (domains_for([item.get("category"), item.get("title")]) or domains_for(fields)) if context else frozenset()
+        if context and not _personal_course_allowed(item, context, field_domains, subjects, missing_prerequisites, assessment_focus):
+            continue
         gaps = _matching(signals.get("gaps") or (), skills)
         roadmap = _matching(signals.get("roadmap_skills") or (), skills)
-        subjects = _matching(signals.get("subjects") or (), topics)
+        weak_subjects = _subject_matches(signals.get("weak_subjects") or (), topics)
         academic_topics = {field for topic in topics for field in academic_fields(topic)} if mapped_fields else set()
         academic = list(dict.fromkeys([
             *_matching(education_fields, topics),
@@ -186,18 +229,34 @@ def recommend_courses(items, signals):
         ]))
         interests = _matching(signals.get("interests") or (), topics)
         careers = matching_career_fields(signals.get("career_fields") or (), fields)
+        domain_evidence = [
+            label for label in [context.direction, *context.interests, context.stream, *context.subjects]
+            if related_domains(domains_for([label])) & field_domains
+        ][:2] if context else []
+        assessment_match = bool(assessment_focus and assessment_focus in field_domains)
         known = _matching(student_skills, skills)
         previous = _matching(completed_topics, skills)
         saved_affinity = _matching(sorted(saved_topics), skills) if not progress.get("saved") else []
         assessed = _matching(assessment_topics, skills) if item.get("format") == "project" else []
-        if not any((gaps, roadmap, subjects, academic, interests, careers, known, previous, assessed,
-                    saved_affinity, _lesson_activity(item))):
+        profile_matches = {
+            "gaps": gaps, "roadmap": roadmap, "subjects": subjects, "academic": academic,
+            "weak_subjects": weak_subjects, "interests": interests, "careers": careers,
+            "domain": domain_evidence,
+        }
+        if context and not any((gaps, roadmap, subjects, academic, interests, careers, domain_evidence, assessment_match)):
+            continue
+        if not any((*profile_matches.values(), known, assessment_match)) and (
+            profile_only or not any((previous, assessed, saved_affinity, _lesson_activity(item)))
+        ):
             continue
         score = (
             min(len(gaps), 3) * 9 + min(len(roadmap), 3) * 7 +
             min(len(careers), 2) * 5 + min(len({value.casefold() for value in [*subjects, *academic]}), 3) * 4 +
-            min(len(interests), 3) * 4 + min(len(known), 3) * 2
+            min(len(interests), 3) * 4 + min(len(known), 3) * 2 + min(len(weak_subjects), 3) * 2
+            + min(len(domain_evidence), 2) * 4 + 3 * assessment_match
         )
+        if any(profile_matches[name] for name in focus):
+            score += 14
         formats = signals.get("format") or ()
         formats = (formats,) if isinstance(formats, str) else formats
         if item.get("format") in formats:
@@ -225,24 +284,32 @@ def recommend_courses(items, signals):
             score += 3
         if progress.get("saved"):
             score += 1
-        evidence = (
-            (gaps, "Builds a skill you are missing"),
-            (roadmap, "Supports a skill in your roadmap"),
-            (careers, "Supports a career field you are exploring"),
-            (subjects, "Matches a subject you selected"),
-            (academic, "Matches your recorded academic field"),
-            (interests, "Matches an interest you selected"),
+        if progress.get("recommendation_feedback") in {"relevant", "explore"}:
+            score += 2
+        labels = {
+            "gaps": "Builds a skill you are missing",
+            "roadmap": "Supports a skill in your roadmap",
+            "weak_subjects": "Helps strengthen a subject you marked as difficult",
+            "careers": "Supports a career field you are exploring",
+            "subjects": "Matches a subject you selected",
+            "academic": "Matches your recorded academic field",
+            "interests": "Matches an interest you selected",
+            "domain": "Supports a subject or field in your profile",
+        }
+        evidence = [(profile_matches[name], labels[name]) for name in dict.fromkeys((*focus, *labels))]
+        evidence.extend((
+            ([item.get("category") or item["title"]] if assessment_match else [], "Matches the field you chose in your career assessment"),
             (known, "Builds on a skill you already listed"),
             (assessed, "Offers practice for a topic from a passed knowledge check"),
             (previous, "Builds on a topic covered in your completed learning"),
             (saved_affinity, "Related to a topic from your saved learning"),
-        )
+        ))
         reason = next((f"{label}: {', '.join(matches[:2])}." for matches, label in evidence if matches),
                       "You have started this course.")
         groups = [
             label for label, qualifies in (
                 ("skill_gap", gaps or roadmap), ("career", careers),
-                ("academic", subjects or academic or interests), ("advanced", item.get("difficulty") == "advanced"),
+                ("academic", subjects or academic or interests or weak_subjects), ("advanced", item.get("difficulty") == "advanced"),
                 ("projects", item.get("format") == "project"),
             ) if qualifies
         ]
@@ -251,9 +318,11 @@ def recommend_courses(items, signals):
             "recommendation_evidence": {
                 "skills_developed": list(skills),
                 "matched_skills": known,
+                "subjects_to_strengthen": weak_subjects,
                 "missing_skills": gaps,
                 "roadmap_skills": roadmap,
                 "career_fields": careers,
+                "profile_context": domain_evidence,
                 "career_title": signals.get("career_goal") if goal_field and matching_career_fields([goal_field], fields) else None,
                 "difficulty": item.get("difficulty"),
                 "suitability": _difficulty_suitability(item, signals, known, missing_prerequisites),
@@ -283,15 +352,18 @@ def learning_signals(db, user_id):
     profile = db.scalar(select(StudentProfile).where(StudentProfile.user_id == user_id))
     if not profile:
         return {}
+    context = normalize_student(profile)
     fields, gaps, roadmap_skills, career_goal, career_goal_field = [], [], [], None, None
-    if education_stage(profile.academic_level) == "school":
+    if context.stage == "school":
         paths = build_pathway_recommendations(profile).get("primary_paths", [])
         career_goal = paths[0].get("title") if paths else None
         career_goal_field = paths[0].get("field") if paths else None
-        for path in paths[:3]:
+        for path in paths[:1]:
             fields.append(path.get("field"))
             for stage in path.get("stages", [])[:1]:
                 roadmap_skills.extend(stage.get("skills") or stage.get("resource_topics") or ())
+        if paths and paths[0].get("stages"):
+            gaps.extend(paths[0]["stages"][0].get("skills") or ())
     else:
         rows = db.execute(
             select(Recommendation.career_id, Career.field, Career.title, Career.required_skills)
@@ -302,21 +374,18 @@ def learning_signals(db, user_id):
         )
         unique = {}
         for row in rows:
-            unique.setdefault(row.career_id, row)
-        priority = list(unique.values())[:3]
+            if career_domain_allowed(context, row):
+                unique.setdefault(row.career_id, row)
+        priority = list(unique.values())[:1]
         selected = db.execute(
             select(Career.career_id, Career.field, Career.title, Career.required_skills)
             .where(Career.career_id == profile.selected_career_id, Career.status.is_(True))
         ).first() if profile.selected_career_id else None
-        priority = [selected, *(row for row in priority if row.career_id != selected.career_id)] if selected else priority
-        for row in priority[:3]:
-            fields.append(row.field)
-            gaps.extend(find_missing_skills(profile.skills, row.required_skills))
-        saved_fields = db.scalars(
-            select(Career.field).join(SavedCareer, SavedCareer.career_id == Career.career_id)
-            .where(SavedCareer.user_id == user_id, Career.status.is_(True)).order_by(SavedCareer.created_at.desc()).limit(5)
-        )
-        fields.extend(saved_fields)
+        if selected and career_domain_allowed(context, selected):
+            priority = [selected]
+        if priority:
+            fields.append(priority[0].field)
+            gaps.extend(find_missing_skills(profile.skills, priority[0].required_skills))
         career_id = priority[0].career_id if priority else None
         career_goal = priority[0].title if priority else None
         career_goal_field = priority[0].field if priority else None
@@ -329,25 +398,22 @@ def learning_signals(db, user_id):
             roadmap_skills.extend(skill for stage in stages for skill in stage or ())
     preference_parts = (profile.study_preference or "").split("|")
     study_format = next((part.strip().casefold() for part in preference_parts if part.strip() and ":" not in part), "")
-    preferences = {
-        name.strip().casefold(): value.strip()
-        for part in preference_parts
-        for name, separator, value in [part.partition(":")]
-        if separator and value.strip()
-    }
+    preferences = context.preferences
     formats = {
         "video": ("video", "playlist"), "article": ("article",),
         "practical": ("project",), "project": ("project",), "reading": ("article",),
         "practice exercises": ("project",), "short courses": ("course",),
     }
     academic_field = preferences.get("education stream") or profile.class_degree
+    learning_priority = preferences.get("learning priority", "balanced")
     try:
         hours = float(preferences.get("weekly study hours", ""))
         weekly_minutes = round(hours * 60) if 0 <= hours <= 168 else None
     except ValueError:
         weekly_minutes = None
     return {
-        "academic_level": profile.academic_level,
+        "profile_context": context,
+        "academic_level": context.stage,
         "qualification": profile.class_degree,
         "country": profile.country,
         "academic_field": academic_field,
@@ -355,6 +421,7 @@ def learning_signals(db, user_id):
         "career_goal_field": career_goal_field or preferences.get("career direction"),
         "weekly_minutes": weekly_minutes,
         "subjects": profile.favorite_subjects or [],
+        "weak_subjects": profile.weak_subjects or [],
         "academic_fields": [academic_field] if academic_field else [],
         "interests": profile.interests or [],
         "skills": profile.skills or [],
@@ -363,6 +430,7 @@ def learning_signals(db, user_id):
         "roadmap_skills": roadmap_skills,
         "format": tuple(dict.fromkeys(kind for term, kinds in formats.items() if term in study_format for kind in kinds)),
         "language": preferences.get("preferred language", ""),
+        "learning_priority": learning_priority if learning_priority in LEARNING_PRIORITIES else "balanced",
     }
 
 
@@ -386,6 +454,7 @@ def progress_payload(lessons, state=None):
         "completed_at": date_string(state.completed_at) if state and finished else None,
         "saved": bool(state and state.saved),
         "dismissed": bool(state and state.dismissed),
+        "recommendation_feedback": (getattr(state, "studio", None) or {}).get("recommendation_feedback"),
         "activity_days": state.activity_days or [] if state else [],
     }
 
@@ -405,6 +474,7 @@ def course_payload(course, state=None, *, detail=False):
         "verification_status": course.verification_status,
         "last_verified_at": date_string(course.last_verified_at),
         "published_at": date_string(course.published_at),
+        "catalog_added_at": date_string(course.published_at or course.created_at) if course.publication_status == "published" else None,
         "discovered_at": content.get("discovered_at") or date_string(course.created_at),
         "created_at": date_string(course.created_at),
         "lesson_count": len(lessons), "progress": progress_payload(lessons, state),
@@ -521,13 +591,17 @@ def build_learning_hub(db, user_id):
     signals = learning_signals(db, user_id)
     assessment, practiced = _assessment_snapshot(db, user_id)
     assessment_topics = {topic for item in catalog for topic in practiced.get(item["id"], ())}
-    ranked = recommend_courses(catalog, {**signals, "assessment_topics": sorted(assessment_topics)})
+    ranked = recommend_courses(catalog, {**signals, "assessment_topics": sorted(assessment_topics)}, profile_only=True)
     recent = sorted(
         (item for item in catalog if item["progress"]["last_accessed_at"]),
         key=lambda item: (item["progress"]["last_accessed_at"], item["id"]), reverse=True,
     )
     completed = [item for item in recent if item["progress"]["completed_at"]]
-    added = sorted(catalog, key=lambda item: (item["created_at"] or "", item["id"]), reverse=True)
+    added_cutoff = utc_now() - timedelta(days=30)
+    added = sorted(
+        (item for item in catalog if item.get("catalog_added_at") and aware_date(item["catalog_added_at"]) >= added_cutoff),
+        key=lambda item: (item["catalog_added_at"], item["id"]), reverse=True,
+    )
     verified = sorted(
         (item for item in catalog if item.get("last_verified_at")),
         key=lambda item: (item["last_verified_at"], item["id"]), reverse=True,
@@ -547,7 +621,15 @@ def build_learning_hub(db, user_id):
                                                 "career_goal", "weekly_minutes")},
             "career_fields": signals.get("career_fields") or [],
             "preferred_language": signals.get("language") or None,
+            "learning_priority": signals.get("learning_priority", "balanced"),
+            "target_skills": list(dict.fromkeys([*(signals.get("gaps") or []), *(signals.get("roadmap_skills") or [])]))[:8],
         },
+        "personalized_formats": {
+            format: [item for item in ranked if item["format"] == format][:8]
+            for format in COURSE_FORMATS
+        },
+        "practical_courses": [item for item in catalog if item.get("practical_course")
+                              and related_learning_candidate(item, signals)][:8],
         "skill_gap_courses": [{"skill": skill, "items": items[:6]} for skill, items in list(gap_courses.items())[:10]],
         "assessment_summary": assessment,
         "foundations": foundation_courses(catalog, signals)[:12],
@@ -571,6 +653,22 @@ def learning_insert(db):
     return sqlite_insert if db.get_bind().dialect.name == "sqlite" else postgres_insert
 
 
+def apply_provider_metadata(course, item):
+    fields = {"id", "source_url", "last_verified_at", "published_at", "verification_status", "publication_status"}
+    content = {key: value for key, value in item.items() if key not in fields}
+    content["discovered_at"] = (course.content.get("discovered_at") or date_string(course.created_at)
+                                or content.get("discovered_at"))
+    # Moderation annotations are separate from the provider snapshot.
+    content.update({key: value for key, value in course.content.items()
+                    if key in (course.content.get("moderator_fields") or ())})
+    if course.content.get("moderator_fields"):
+        content["moderator_fields"] = course.content["moderator_fields"]
+    course.source_url = item["source_url"]
+    course.content = content
+    course.last_verified_at = aware_date(item["last_verified_at"])
+    course.verification_status = "verified"
+
+
 def locked_learning_state(db, user_id, course_id):
     statement = learning_insert(db)(LearningState).values(user_id=user_id, course_id=course_id)
     db.execute(statement.on_conflict_do_nothing(index_elements=["user_id", "course_id"]))
@@ -584,6 +682,14 @@ def write_state(db, course, user_id, change):
     for flag in ("saved", "dismissed"):
         if change.get(flag) is not None:
             setattr(state, flag, change[flag])
+    feedback = change.get("recommendation_feedback")
+    if feedback:
+        studio = {**(state.studio or {})}
+        if feedback == "clear":
+            studio.pop("recommendation_feedback", None)
+        else:
+            studio["recommendation_feedback"] = feedback
+        state.studio = studio
     lessons = course.content.get("lessons", [])
     action, lesson_id = change.get("action"), change.get("lesson_id")
     if action:
@@ -630,7 +736,7 @@ def seed_learning_catalog(db):
         db.commit()
 
 
-def purge_expired_provider_metadata(db):
+def purge_expired_provider_metadata(db, *, commit=True):
     """Remove stale API metadata and preserve students' personal course state."""
     expired = db.scalars(
         select(LearningCourse).where(LearningCourse.provenance == "youtube",
@@ -650,6 +756,6 @@ def purge_expired_provider_metadata(db):
         course.last_verified_at = None
         if course.publication_status == "published":
             course.publication_status = "draft"
-    if expired:
+    if expired and commit:
         db.commit()
     return len(expired)

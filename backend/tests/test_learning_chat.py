@@ -138,3 +138,45 @@ class LearningChatTests(unittest.TestCase):
         reply, evidence = learning_chat.answer_learning_question("db", "student", "Show my practice scores.")
         self.assertIn("2 of 3 correct answers", reply)
         self.assertEqual(evidence["items"], [])
+
+    def test_suggested_lesson_uses_current_published_curriculum_and_private_progress(self):
+        details = dict(self.python, lessons=[{"id": "intro", "title": "Introduction"}, {"id": "loops", "title": "Loops"}],
+                       progress={"completed_lesson_ids": ["intro"]})
+        with patch("app.services.learning_service.build_learning_course", return_value=details) as fetch:
+            reply, _ = learning_chat.answer_learning_question("db", "student", "Suggest my next available lesson.", "python-course")
+        fetch.assert_called_once_with("db", "student", "python-course")
+        self.assertIn("[Loops](/learning/item/python-course?lesson=loops)", reply)
+        self.assertNotIn("Introduction", reply)
+
+    def test_saved_weekly_plan_excludes_completed_or_unavailable_lessons(self):
+        next_task = {"course_id": "python-course", "course_title": "Python Foundations", "lesson_id": "loops",
+                     "lesson_title": "Loops", "available": True, "completed": False, "scheduled_day": 6, "duration_minutes": 15}
+        plan = {"weekly_minutes": 120, "study_days": [2, 6], "weeks": [{"number": 1, "tasks": [
+            {**next_task, "lesson_title": "Already checked", "completed": True},
+            {**next_task, "lesson_title": "Archived lesson", "available": False}, next_task,
+        ]}]}
+        with patch("app.services.learning_studio.read_planner", return_value={"plan": plan}) as fetch:
+            reply, _ = learning_chat.answer_learning_question("db", "student", "Create a weekly learning plan.")
+        fetch.assert_called_once_with("db", "student")
+        self.assertIn("120 minutes", reply)
+        self.assertIn("Tuesday, Saturday", reply)
+        self.assertIn("[Loops](/learning/item/python-course?lesson=loops)", reply)
+        self.assertNotIn("Archived lesson", reply)
+        self.assertNotIn("Already checked", reply)
+
+    def test_assessment_preparation_keeps_questions_and_answers_private(self):
+        from app.services.learning_checks import CHECKS
+
+        real_course = course("harvard-cs50p", "CS50P")
+        with patch("app.services.learning_service.build_learning_course", return_value=real_course) as fetch:
+            reply, evidence = learning_chat.answer_learning_question(
+                "db", "student", "Help me prepare for this knowledge check.", "harvard-cs50p",
+            )
+        fetch.assert_called_once_with("db", "student", "harvard-cs50p")
+        self.assertIn("Start with Python", reply)
+        self.assertEqual(evidence["items"][1]["url"], CHECKS["harvard-cs50p"]["source_url"])
+        for _, prompt, options, _, _ in CHECKS["harvard-cs50p"]["questions"]:
+            self.assertNotIn(prompt, reply)
+            for _, label in options:
+                if " " in label:
+                    self.assertNotIn(label, reply)

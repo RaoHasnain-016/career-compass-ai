@@ -21,6 +21,7 @@ _PYTHON_PLAYLIST = "https://www.youtube.com/playlist?list=PLhQjrBD2T3817j24-GogX
 def _item(
     slug, title, description, provider, source_url, format, category, skills, steps,
     *, fields=(), foundation=False, levels=_ALL_LEVELS, difficulty="beginner", prerequisites=(), outcomes=(), series=None,
+    practical=False,
 ):
     return {
         "id": slug,
@@ -35,6 +36,7 @@ def _item(
         "career_fields": list(fields),
         "academic_levels": list(levels),
         "foundation": foundation,
+        **({"practical_course": True} if practical else {}),
         "difficulty": difficulty,
         "language": "en",
         "is_free": True,
@@ -61,6 +63,201 @@ _PYTHON_WEEKS = (
     ("Regular expressions", "Match and validate text patterns."),
     ("Object-oriented programming", "Represent related data and behavior with classes."),
     ("Additional Python concepts", "Review additional language features and design choices."),
+)
+
+_DIGITAL_MARKETING = "https://academy.hubspot.com/courses/digital-marketing"
+_SOCIAL_MEDIA = "https://academy.hubspot.com/courses/social-media"
+_WORDPRESS = "https://learn.wordpress.org/course/beginner-wordpress-user/"
+_EXCEL_FOUNDATIONS = "https://www.learnfree.org/series/excel-foundations"
+_DESIGN_FOUNDATIONS = "https://www.learnfree.org/series/beginning-graphic-design"
+_DAVINCI = "https://www.blackmagicdesign.com/products/davinciresolve/training"
+_CS50_WEB = "https://cs50.harvard.edu/web/"
+_CS50_SQL = "https://cs50.harvard.edu/sql/"
+_CS50_SCRATCH = "https://cs50.harvard.edu/scratch/"
+_ANATOMY = f"{_OPENSTAX}anatomy-and-physiology-2e/pages/"
+_COMPETITIVE_ANALYSIS = f"{_OPENSTAX}entrepreneurship/pages/5-3-competitive-analysis"
+_WEB_ACCESSIBILITY = f"{_MDN}Core/Accessibility"
+_WRITING = f"{_OPENSTAX}writing-guide/pages/1-introduction"
+_CIRCUITS = f"{_OPENSTAX}university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel"
+_ALGEBRA = f"{_OPENSTAX}college-algebra-2e/pages/2-1-the-rectangular-coordinate-systems-and-graphs"
+_PSYCHOLOGY = f"{_OPENSTAX}psychology-2e/pages/1-1-what-is-psychology"
+
+_ADDITIONAL_COURSES = (
+    _item(
+        "hubspot-digital-marketing", "Digital Marketing Fundamentals",
+        "Study SEO, content, and email marketing. HubSpot Academy requires a free account for course access.",
+        "HubSpot Academy", _DIGITAL_MARKETING, "course", "Digital marketing",
+        ("digital marketing", "content strategy", "search engine optimization", "email marketing"),
+        [("marketing-plan", "Study the course and sketch a sample campaign", _DIGITAL_MARKETING,
+          "Pick a local business and write a brief with one goal, audience, and channel.")],
+        fields=("Business", "Marketing"), practical=True,
+        outcomes=("Create a one-page marketing brief you can show in a portfolio",),
+    ),
+    _item(
+        "hubspot-social-media-marketing", "Social Media Marketing",
+        "Learn how to plan social content and measure results. HubSpot Academy requires a free account for course access.",
+        "HubSpot Academy", _SOCIAL_MEDIA, "course", "Digital marketing",
+        ("social media marketing", "content creation", "copywriting", "analytics"),
+        [("content-calendar", "Plan a week of sample content", _SOCIAL_MEDIA,
+          "Draft three posts for a sample brand and choose how you would measure each post.")],
+        fields=("Marketing", "Media"), practical=True,
+        outcomes=("Build a sample content calendar and explain the metrics you chose",),
+    ),
+    _item(
+        "learn-wordpress-beginner", "Build and Maintain a WordPress Site",
+        "Learn the WordPress editor, pages, site navigation, themes, and updates.",
+        "Learn WordPress", _WORDPRESS, "course", "Web development",
+        ("wordpress", "web development", "content management", "web design"),
+        [("build", "Complete the beginner course and build a demo site", _WORDPRESS,
+          "Create a home page, services page, and contact page for a fictional client.")],
+        fields=("Technology", "Web Development"), practical=True,
+        outcomes=("Build a small demonstration site you can use as a work sample",),
+    ),
+    _item(
+        "learnfree-excel-foundations", "Spreadsheet Skills for Everyday Work",
+        "Practice spreadsheet basics with an Excel tutorial and a small tracker of your own.",
+        "LearnFree", _EXCEL_FOUNDATIONS, "course", "Spreadsheets",
+        ("excel", "spreadsheets", "formulas", "data entry", "data visualization"),
+        [("tracker", "Build and check a simple tracker", _EXCEL_FOUNDATIONS,
+          "Enter sample orders, calculate a total, and sort items by date.")],
+        fields=("Business", "Accounting", "Data"), practical=True,
+        outcomes=("Build a spreadsheet demo for administrative or reporting work",),
+    ),
+    _item(
+        "learnfree-graphic-design", "Graphic Design Foundations",
+        "Practice basic visual design principles with an introductory tutorial and your own design.",
+        "LearnFree", _DESIGN_FOUNDATIONS, "course", "Graphic design",
+        ("graphic design", "typography", "layout", "color theory", "visual communication"),
+        [("poster", "Design a poster for a sample event", _DESIGN_FOUNDATIONS,
+          "Make two layouts and explain your hierarchy and typography choices.")],
+        fields=("Graphic Design", "Creative Arts"), practical=True,
+        outcomes=("Create a poster and document the design choices in a short case study",),
+    ),
+    _item(
+        "blackmagic-davinci-editing", "Video Editing with DaVinci Resolve",
+        "Use the publisher's editing videos and practice files to learn cuts, sound, and pacing.",
+        "Blackmagic Design", _DAVINCI, "course", "Video production",
+        ("video editing", "storytelling", "audio editing", "video production"),
+        [("first-edit", "Edit a short sample video", _DAVINCI,
+          "Follow the introductory editing videos and export a short clip from practice footage.")],
+        fields=("Media", "Video Production"), practical=True,
+        outcomes=("Create a short finished clip for a video editing portfolio",),
+    ),
+    _item(
+        "harvard-cs50-sql", "CS50 Introduction to Databases with SQL",
+        "Follow open lessons on querying, table relationships, and database design.",
+        "Harvard CS50", _CS50_SQL, "course", "Data and analytics",
+        ("sql", "databases", "data analysis", "database design"),
+        [("sql", "Study querying and relationships", _CS50_SQL,
+          "Use public sample data to answer three questions and save your queries.")],
+        fields=("Data", "Technology"), levels=_UPPER_LEVELS, practical=True,
+        outcomes=("Write and explain a small set of queries for a reporting portfolio",),
+    ),
+    _item(
+        "harvard-cs50-web", "CS50 Web Programming",
+        "Build on programming fundamentals with JavaScript, Python, and database-backed web applications.",
+        "Harvard CS50", _CS50_WEB, "course", "Web development",
+        ("javascript", "python", "web development", "sql", "database design"),
+        [("web", "Review the syllabus and build a small app", _CS50_WEB,
+          "Start from the earliest topic you need and build a project on a real problem.")],
+        fields=("Technology", "Web Development"), levels=_UPPER_LEVELS, difficulty="intermediate",
+        prerequisites=("Programming fundamentals such as CS50x",), practical=True,
+        outcomes=("Build a database-backed web project you can demonstrate",),
+    ),
+    _item(
+        "harvard-cs50-scratch", "Programming with Scratch",
+        "Learn variables, loops, and decisions with block-based programming in Harvard's open course.",
+        "Harvard CS50", _CS50_SCRATCH, "course", "Programming",
+        ("programming", "computational thinking", "problem solving", "computer science"),
+        [("animation", "Build a simple interactive story", _CS50_SCRATCH,
+          "Use a loop and a decision in a story you can demonstrate to a classmate.")],
+        fields=("Computer Science", "Technology"),
+        outcomes=("Build a short Scratch project and explain one decision in it",),
+    ),
+    _item(
+        "harvard-html-css-video", "HTML and CSS Lecture",
+        "Watch Harvard's introduction to HTML structure and CSS styling on the official lecture page.",
+        "Harvard CS50", f"{_CS50_WEB}weeks/0/", "video", "Web development",
+        ("html", "css", "web development", "web design"),
+        [("lecture", "Watch the HTML and CSS lecture", f"{_CS50_WEB}weeks/0/",
+          "Open the video on the publisher's page and try styling a heading and a link.")],
+        fields=("Technology", "Web Development"),
+    ),
+    _item(
+        "mdn-web-accessibility-guide", "Web Accessibility Guide",
+        "Read how to make web pages easier to use with keyboard navigation and accessible HTML.",
+        "MDN Web Docs", _WEB_ACCESSIBILITY, "article", "Web development",
+        ("accessibility", "html", "web development", "user experience"),
+        [("review", "Review one page for basic access barriers", _WEB_ACCESSIBILITY,
+          "Check keyboard navigation and how images and headings are described.")],
+        fields=("Web Development", "Technology"),
+    ),
+    _item(
+        "openstax-anatomy-introduction", "Introduction to Anatomy and Physiology",
+        "Read how anatomy and physiology differ and study the levels of organization in the human body.",
+        "OpenStax", f"{_ANATOMY}1-1-overview-of-anatomy-and-physiology", "article", "Health sciences",
+        ("biology", "human anatomy", "physiology", "life sciences"),
+        [
+            ("overview", "Compare anatomy and physiology", f"{_ANATOMY}1-1-overview-of-anatomy-and-physiology",
+             "Write one example of how a body structure supports its function."),
+            ("organization", "Study levels of organization", f"{_ANATOMY}1-2-structural-organization-of-the-human-body",
+             "Trace one example from cells to an organ system."),
+        ],
+        fields=("Health", "Biology"),
+    ),
+    _item(
+        "openstax-competitive-analysis", "How to Compare Competing Businesses",
+        "Use the entrepreneurship textbook to study customer alternatives and competing offers.",
+        "OpenStax", _COMPETITIVE_ANALYSIS, "article", "Entrepreneurship",
+        ("entrepreneurship", "market research", "competitive analysis", "business studies"),
+        [("compare", "Compare three competing offers", _COMPETITIVE_ANALYSIS,
+          "Record the target customer, pricing, and features for three public examples.")],
+        fields=("Business", "Marketing"),
+    ),
+    _item(
+        "openstax-writing-purpose", "Writing for an Audience",
+        "Use an introductory writing guide to consider your purpose and what your audience needs.",
+        "OpenStax", _WRITING, "article", "Writing and communication",
+        ("writing", "english", "communication", "academic writing"),
+        [("draft", "Draft and revise a short explanation", _WRITING,
+          "Write for two different audiences and compare what you changed.")],
+        fields=("Education", "Media"),
+    ),
+    _item(
+        "openstax-dc-circuits", "Series and Parallel Circuits",
+        "Work through examples of how resistors affect current, voltage, and total resistance.",
+        "OpenStax", _CIRCUITS, "article", "Electrical engineering",
+        ("electrical circuits", "electronics", "physics", "ohm's law"),
+        [("compare", "Sketch and compare two resistor arrangements", _CIRCUITS,
+          "Calculate the total resistance in each arrangement and check against a worked example.")],
+        fields=("Engineering", "Electrical Engineering"), levels=_UPPER_LEVELS,
+    ),
+    _item(
+        "openstax-coordinate-graphs", "Coordinate Graphs and Algebra",
+        "Practice reading, plotting, and interpreting points on a coordinate graph.",
+        "OpenStax", _ALGEBRA, "article", "Mathematics",
+        ("mathematics", "algebra", "coordinate geometry", "graphing"),
+        [("graphs", "Plot and interpret a set of points", _ALGEBRA, "Try an example, then redraw it with a different scale.")],
+        fields=("Mathematics",),
+    ),
+    _item(
+        "openstax-what-is-psychology", "Introduction to Psychology",
+        "Read what psychologists study and why scientific methods matter when interpreting behavior.",
+        "OpenStax", _PSYCHOLOGY, "article", "Social sciences",
+        ("psychology", "critical thinking", "scientific reasoning"),
+        [("question", "Turn a broad interest into a research question", _PSYCHOLOGY,
+          "Choose a behavior and describe one observable measure a researcher could use.")],
+        fields=("Psychology", "Social Sciences"),
+    ),
+    _item(
+        "harvard-sql-querying-video", "Querying Data with SQL",
+        "Watch Harvard's first SQL lecture and practice selecting, filtering, and sorting data.",
+        "Harvard CS50", f"{_CS50_SQL}weeks/0/", "video", "Data and analytics",
+        ("sql", "databases", "data analysis"),
+        [("video", "Watch the querying lecture", f"{_CS50_SQL}weeks/0/",
+          "Open the lecture video and follow along with one query from the course examples.")],
+        fields=("Data", "Technology"), levels=_UPPER_LEVELS,
+    ),
 )
 
 # The Harvard week pages supply public playback options when a watch page could not be checked independently.
@@ -282,3 +479,5 @@ CURATED_COURSES = (
         outcomes=("Recognize a common scam sign and identify a protective step",),
     ),
 )
+
+CURATED_COURSES += tuple({**item, "last_verified_at": "2026-12-05T00:00:00+00:00"} for item in _ADDITIONAL_COURSES)

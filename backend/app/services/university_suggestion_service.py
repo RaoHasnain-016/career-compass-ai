@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 import re
 from time import monotonic
 from urllib.parse import urljoin, urlsplit
@@ -370,7 +371,9 @@ async def _check_source(client, url):
 
 def _serialize(option, checks):
     status, checked_at = checks[option.url]
+    identity = "\0".join((option.url, option.institution, option.title, option.level))
     return {
+        "id": sha256(identity.encode()).hexdigest()[:24],
         "institution": option.institution, "country": option.country, "title": option.title,
         "url": option.url, "level": option.level, "note": option.note,
         "verification_status": status, "checked_at": checked_at,

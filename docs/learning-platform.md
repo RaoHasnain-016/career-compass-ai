@@ -12,11 +12,13 @@ Profile subjects, recorded skills, interests and learning preferences already ex
 | Content | Add a structured catalog for provider courses, playlists and suggested study sequences. Record real lesson order and source links. Keep the existing flat resource and video tables available. |
 | Personalization | Rank relevant learning materials from existing profile and career evidence and explicit learning activity. Use a foundation section when evidence is limited. |
 | Progress | Track a student's save, dismissal, opened lesson and checked lessons for each catalog item. Separate progress from media playback and skill proficiency. |
-| Discovery | Use publisher references and an optional official YouTube Data API integration. Keep fresh discoveries separate from approved and verified publication. Use administrator review and expiry-compatible metadata handling. |
+| Discovery | Synchronize W3C and freeCodeCamp RSS entries, Crossref scholarly metadata, and optional public YouTube playlists. Keep fresh discoveries separate from approved and verified publication. Use administrator review and source-specific refresh controls. |
 | Chat | Retrieve authorized catalog records for explicit course questions and relevant learning prompts. Link directly to the supported item and preserve local model handling for other chat turns. |
 | QA | Exercise scope, content approval, ordering, course progress, personalization, native chat continuity and views using controlled local tests. Evaluate ranking against authored historical-free profiles. |
 
-Provider references include the [Harvard CS50 Python curriculum](https://cs50.harvard.edu/python/), [YouTube playlist item reference](https://developers.google.com/youtube/v3/docs/playlistItems/list), and [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies). Public video playback remains with the provider. YouTube metadata discovered by API is subject to provider freshness and retention requirements.
+Provider references include the [Harvard CS50 Python curriculum](https://cs50.harvard.edu/python/), [YouTube playlist item reference](https://developers.google.com/youtube/v3/docs/playlistItems/list), [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies), and [Crossref REST API access and rate limits](https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/). Crossref adds scholarly metadata only; DOI links go to the publisher, access terms are not inferred, and imports remain drafts pending administrator review. Set the optional backend `CROSSREF_MAILTO` value to identify the service in Crossref requests. Public video playback remains with the provider. YouTube metadata discovered by API is subject to provider freshness and retention requirements.
+
+The student Learning Hub and workspace search also perform an on-demand live search of Crossref scholarly metadata and YouTube video metadata. Crossref lookups are cached for ten minutes and serialized to respect the public API request limit; YouTube search uses its existing ten-minute server-side cache and requires the backend `YOUTUBE_API_KEY`. Live search results are temporary links and do not become saved courses or published catalog records. The catalogue remains available when either provider is down.
 
 ## 1. Screens
 
@@ -32,7 +34,7 @@ The dashboard shows the student’s education stream when recorded, normalized c
 
 ## 4. Courses and playlists
 
-The starter catalog includes 17 publisher-linked learning items, including Harvard CS50P’s ten ordered lectures and the separate full course. Each structured item can have outcomes, skills, career areas, prerequisites, duration, and ordered lessons. Publisher paths used in a suggested sequence are identified in the descriptions. The viewer supports previous and next lessons, external source links, save and reopen actions, and permitted YouTube embedding for imported lessons. A course completes only when all its lessons are explicitly checked. [Harvard CS50P weekly curriculum](https://cs50.harvard.edu/python/weeks/)
+The curated starter catalog includes publisher-linked learning items, including Harvard CS50P’s ten ordered lectures and the separate full course. Scheduled discovery can add publisher articles, Crossref works, and approved YouTube playlists as drafts. Each structured item can have outcomes, skills, career areas, prerequisites, duration, and ordered lessons. Publisher paths used in a suggested sequence are identified in the descriptions. The viewer supports previous and next lessons, external source links, save and reopen actions, and permitted YouTube embedding for imported lessons. A course completes only when all its lessons are explicitly checked. [Harvard CS50P weekly curriculum](https://cs50.harvard.edu/python/weeks/)
 
 ## 5. Data model and progress
 
@@ -97,7 +99,7 @@ The final precision@3 was 0.833, recall@3 was 0.673, and nDCG@3 was 0.948. The e
 
 ## 15. Known limitations
 
-The written and video selections cover a limited starter catalog, mostly in English. Provider discovery is opt-in and restricted to public YouTube playlists with up to 100 lessons that can all be verified. Embedded playback depends on provider availability, region and policy. Course durations are missing where the publisher provides no reliable total. Course activity and curriculum coverage are self-recorded. Live Google sign-in and credentialed YouTube discovery were outside the fixture tests. Production deployment and engagement were not measured.
+The written and video selections cover a limited starter catalog, mostly in English. RSS discovery currently uses W3C and freeCodeCamp. Crossref search is bounded to five broad disciplines and stores metadata for administrator review; it does not establish open access, and undergraduate/postgraduate article relevance is limited by publisher-supplied titles and subjects. Provider discovery is opt-in for YouTube and restricted to public playlists with up to 100 lessons that can all be verified. Embedded playback depends on provider availability, region and policy. Course durations are missing where the publisher provides no reliable total. Course activity and curriculum coverage are self-recorded. Live Google sign-in and credentialed YouTube discovery were outside the fixture tests. Production deployment and engagement were not measured.
 
 ## 16. Future development
 

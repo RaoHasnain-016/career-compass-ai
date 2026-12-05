@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import CareerSaveButton, { ShortlistNotice } from "../components/CareerSaveButton";
+import useCareerShortlist from "../hooks/useCareerShortlist";
 import StudentLayout from "../layouts/StudentLayout";
 import { getCareer, getMyRecommendationRanking } from "../services/recommendationService";
-import { getSavedCareers, removeSavedCareer, saveCareer } from "../services/savedCareerService";
 import { careerIdOf, careerLabels, compareCareersPath, eligibilityLabel, matchScoreLabel } from "../services/careerEvidence.mjs";
 import "../styles/career-detail-page.css";
 
@@ -18,14 +19,12 @@ export default function CareerDetail() {
   const careerId = careerIdOf({ career_id: id });
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [savedOverride, setSavedOverride] = useState(null);
-  const [feedback, setFeedback] = useState(null);
+  const shortlist = useCareerShortlist("career");
 
   useEffect(() => {
     if (!careerId) return;
     let active = true;
-    Promise.allSettled([getCareer(careerId), getMyRecommendationRanking(), getSavedCareers()]).then(([detail, ranking, savedCareers]) => {
+    Promise.allSettled([getCareer(careerId), getMyRecommendationRanking()]).then(([detail, ranking]) => {
       if (!active) return;
       const catalogCareer = detail.status === "fulfilled" ? detail.value?.career ?? detail.value : null;
       setResult({
@@ -35,7 +34,6 @@ export default function CareerDetail() {
           ? ranking.value.recommendations.find((item) => careerIdOf(item) === careerId)
           : null,
         matchLoadFailed: ranking.status === "rejected",
-        saved: savedCareers.status === "fulfilled" ? savedCareers.value.some((item) => careerIdOf(item) === careerId) : null,
         issue: detail.status === "rejected" ? detail.reason : null,
       });
     });
@@ -43,24 +41,6 @@ export default function CareerDetail() {
   }, [careerId, retry]);
 
   const current = result?.id === careerId && result.attempt === retry ? result : null;
-  const saved = savedOverride?.id === careerId ? savedOverride.value : current?.saved;
-  const message = feedback?.id === careerId ? feedback : null;
-
-  async function toggleSaved() {
-    setSaving(true);
-    setFeedback(null);
-    try {
-      if (saved) await removeSavedCareer(careerId);
-      else await saveCareer(careerId);
-      setSavedOverride({ id: careerId, value: !saved });
-      setFeedback({ id: careerId, text: saved ? "Removed from your shortlist." : "Added to your shortlist." });
-    } catch (failure) {
-      setFeedback({ id: careerId, error: true, text: failure.message || "The shortlist could not be updated." });
-    } finally {
-      setSaving(false);
-    }
-  }
-
   if (careerId && !current) {
     return <StudentLayout><div className="cc-loading" role="status">Loading career details…</div></StudentLayout>;
   }
@@ -85,12 +65,13 @@ export default function CareerDetail() {
       <header className="cc-page-header">
         <div><p className="career-detail-field">{career.field}</p><h1>{title}</h1><p>{career.overview}</p></div>
         <div className="cc-actions">
-          <button className="cc-btn secondary" type="button" onClick={toggleSaved} disabled={saving}>{saving ? "Saving…" : saved ? "Remove from saved careers" : "Save career"}</button>
+          <CareerSaveButton id={careerId} item={career} title={title} shortlist={shortlist} />
+          <Link className="cc-btn secondary" to="/saved-careers">View shortlist</Link>
           <Link className="cc-btn secondary" to={compareCareersPath(careerId)}>Compare</Link>
           <Link className="cc-btn" to="/chatbot" state={{ careerId, careerTitle: title }}>Ask AI</Link>
         </div>
       </header>
-      {message && <p className="cc-card" role={message.error ? "alert" : "status"}>{message.text}</p>}
+      <ShortlistNotice shortlist={shortlist} label="Saved careers" />
       <div className="cc-grid two">
         <section className="cc-card">
           <h2>Career requirements</h2>

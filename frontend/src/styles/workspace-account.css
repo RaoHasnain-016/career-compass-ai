@@ -1,16 +1,29 @@
 .workspace-account > :is(.cc-status, .cc-page-header) { margin-bottom: 16px; }
 .shortlist-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 16px; }
-.shortlist-toolbar h2, .shortlist-card h2, .account-section h2 { margin: 0; font-size: 1.12rem; }
+.shortlist-toolbar h2, .shortlist-card h3, .account-section h2 { margin: 0; font-size: 1.12rem; }
 .shortlist-toolbar p, .shortlist-card p, .account-section p { margin: 5px 0 0; color: var(--student-muted); line-height: 1.55; }
 .shortlist-count { color: var(--student-muted); font-size: .85rem; font-weight: 650; }
 .shortlist-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
 .shortlist-card { display: grid; gap: 11px; align-content: start; }
-.shortlist-card h2 a:hover { color: var(--student-primary-hover); text-decoration: underline; }
+.shortlist-card h3 a:hover { color: var(--student-primary-hover); text-decoration: underline; }
 .shortlist-card p { margin: 0; }
 .shortlist-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; color: var(--student-muted); font-size: .8rem; }
 .shortlist-card-meta strong { color: var(--student-primary-hover); }
 .shortlist-select { display: flex; align-items: center; gap: 7px; min-height: 42px; font-size: .85rem; color: var(--student-muted); }
 .shortlist-select input { width: 17px; height: 17px; accent-color: var(--student-primary); flex-shrink: 0; }
+.shortlist-filters { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: end; margin-bottom: 18px; }
+.shortlist-filters label { display: grid; gap: 5px; min-width: min(100%, 225px); font-size: .85rem; font-weight: 650; color: var(--student-muted); }
+.shortlist-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+.shortlist-tabs [aria-pressed="true"] { border-color: var(--student-primary); background: var(--student-tint); color: var(--student-primary-hover); }
+.shortlist-tabs span { border-radius: 6px; background: var(--student-card); padding: 2px 5px; }
+.shortlist-section + .shortlist-section { margin-top: 22px; }
+.shortlist-section-heading { margin-bottom: 12px; }
+.shortlist-section-heading h2, .shortlist-section-heading p { margin: 0; }
+.shortlist-section-heading p { margin-top: 5px; color: var(--student-muted); }
+.shortlist-card .cc-chip-list { list-style: none; margin: 0; padding: 0; }
+.shortlist-card .cc-chip-list li { background: var(--student-tint); color: var(--student-primary-hover); border-radius: 7px; padding: 4px 8px; font-size: .81rem; }
+.shortlist-card .shortlist-source { color: var(--student-primary-hover); font-weight: 650; text-decoration: underline; }
+.shortlist-remove svg { flex: none; }
 .account-section { display: grid; align-content: start; gap: 14px; }
 .account-section h2 { display: flex; align-items: center; gap: 8px; }
 .account-section h2 svg { color: var(--student-primary-hover); font-size: .95rem; }

@@ -44,9 +44,12 @@ class PathwayRecommendationTests(TestCase):
         self.assertEqual(payload["ranking_source"], "trained")
         self.assertEqual(best["id"], "school-ics-pk")
         self.assertTrue(best["why"])
+        self.assertTrue(best["evidence"])
         prep, intermediate = best["stages"]
         self.assertEqual(prep["stage"], "Secondary school")
         self.assertNotIn("Programming", prep["skills"])
+        self.assertIn("Programming", prep["recorded_skills"])
+        self.assertEqual(prep["stage_code"], "school")
         self.assertEqual(intermediate["stage"], "Senior secondary")
         self.assertIn("Mathematics", intermediate["subjects"])
         self.assertEqual(
@@ -63,6 +66,7 @@ class PathwayRecommendationTests(TestCase):
         payload = build_pathway_recommendations(COMPUTING_PROFILE)
         medical = next(row for row in payload["alternatives"] if row["id"] == "school-fsc-pre-medical-pk")
         self.assertIn("Biology", medical["requirements"][0])
+        self.assertEqual(medical["plan"]["evidence"], [])
         self.assertIn("marked for improvement", medical["requirements"][0])
         self.assertNotIn(medical["id"], [row["id"] for row in payload["primary_paths"]])
         degree = next(node for node in walk(medical["plan"]["stages"]) if node["id"] == "medical-degree-pk")

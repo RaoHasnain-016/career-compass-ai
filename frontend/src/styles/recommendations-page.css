@@ -7,9 +7,42 @@
   gap: 1rem;
 }
 
+.rec-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
+  align-items: end;
+  gap: clamp(12px, 3vw, 36px);
+  padding: clamp(15px, 3.6vw, 38px);
+  background: #f6f3ff;
+  border: 1px solid #e5ddf6;
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+.rec-hero h1 { margin: 0; font-size: clamp(1.7rem, 3.7vw, 3.1rem); letter-spacing: -.054em; line-height: 1.08; }
+.rec-hero p { margin: 9px 0 15px; color: var(--student-muted); line-height: 1.5; }
+.rec-hero-status { display: grid; gap: 12px; padding: 13px; min-width: 0; background: #fff; border: 1px solid #e5ddf6; border-radius: 11px; font-size: .86rem; }
+.rec-hero-status > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px; color: var(--student-muted); }
+.rec-hero-status strong, .rec-hero-status time { color: var(--student-text); font-weight: 720; }
+.rec-hero-status time { grid-column: 1 / -1; }
+.rec-hero-status progress { grid-column: 1 / -1; width: 100%; accent-color: var(--student-primary); }
+.rec-hero-status a { color: var(--student-primary-hover); display: inline-flex; gap: 7px; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.rec-focus { font-size: .83rem; padding: 5px 8px; border-radius: 6px; color: var(--student-primary-hover); background: var(--student-tint); }
+#recommendation-pathways { min-width: 0; scroll-margin-top: 80px; }
+@media (max-width: 780px) {
+  .rec-hero { grid-template-columns: minmax(0, 1fr); }
+}
+
 .rec-heading { margin: 2rem 0 1rem; }
 .rec-heading p, .rec-result-count, .rec-career p { color: var(--student-muted); }
 .rec-heading p { margin: 0.35rem 0 0; }
+.rec-profile-basis { padding: clamp(14px, 2.5vw, 24px); margin-bottom: 16px; }
+.rec-profile-basis .rec-heading { margin: 0 0 14px; align-items: center; }
+.rec-profile-basis :is(h2, dl, dd) { margin: 0; }
+.rec-profile-basis h2 { font-size: 1.13rem; }
+.rec-profile-basis dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr)); gap: 12px; }
+.rec-profile-basis dl > div { min-width: 0; padding: 10px 12px; border-radius: 8px; background: var(--student-tint); }
+.rec-profile-basis dt { font-size: .8rem; font-weight: 680; color: var(--student-muted); }
+.rec-profile-basis dd { margin-top: 4px; overflow-wrap: anywhere; }
 
 .rec-summary {
   display: grid;

@@ -23,7 +23,7 @@ CATEGORIES = {
     "research": "Research opportunities", "conference": "Conferences", "online_course": "Online courses",
     "government": "Government announcements", "international": "International study",
 }
-PREFERENCE_CATEGORIES = {*CATEGORIES, "career_news", "education", "deadline", "learning", "roadmap", "profile", "recommendation"}
+PREFERENCE_CATEGORIES = {*CATEGORIES, "career_news", "education", "deadline", "learning", "roadmap", "profile", "recommendation", "account"}
 STAGES = ("school", "senior_secondary", "diploma", "undergraduate", "postgraduate")
 HEC = "hec-announcements"
 IMPORT_NOTE = "Verified with the public HEC announcements feed"
@@ -100,6 +100,13 @@ def setup_education_schema(connection):
     for model in (EducationSource, EducationOpportunity, SavedEducationOpportunity, StudentUpdatePreferences):
         model.__table__.create(connection, checkfirst=True)
         connection.execute(text(f"ALTER TABLE {model.__tablename__} ENABLE ROW LEVEL SECURITY"))
+    connection.execute(text("ALTER TABLE education_sources ADD COLUMN IF NOT EXISTS sync_state JSON NOT NULL DEFAULT '{}'"))
+    connection.execute(text("ALTER TABLE education_sources ADD COLUMN IF NOT EXISTS sync_due_at TIMESTAMPTZ"))
+    connection.execute(text("ALTER TABLE education_opportunities ADD COLUMN IF NOT EXISTS application_url VARCHAR(1500)"))
+    connection.execute(text(
+        "CREATE INDEX IF NOT EXISTS ix_education_opportunities_published_deadline ON education_opportunities (deadline) "
+        "WHERE status = 'published' AND deadline IS NOT NULL"
+    ))
     connection.execute(text("ALTER TABLE student_update_reads ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ"))
     connection.execute(text("ALTER TABLE student_update_reads ADD COLUMN IF NOT EXISTS archived_payload JSON"))
     connection.execute(text(
@@ -117,9 +124,9 @@ def _hec_category(title):
     return "admissions" if re.search(r"admissions?|enrol", title, re.I) else "government"
 
 
-def import_hec_updates(db, feed, *, now=None):
+def import_hec_updates(db, feed, *, now=None, report=None, commit=True):
     now = now or datetime.now(timezone.utc)
-    source = db.get(EducationSource, HEC)
+    source = db.get(EducationSource, HEC, with_for_update=True)
     if not source or not source.enabled:
         return 0
     source_entry = next((item for item in feed.get("sources", []) if item.get("name") == HEC_NAME), None)
@@ -128,15 +135,19 @@ def import_hec_updates(db, feed, *, now=None):
         return 0
 
     unique = {}
+    candidates = duplicates = rejected = 0
     for item in feed.get("items", []):
         if item.get("source") != HEC_NAME:
             continue
+        candidates += 1
         url = public_source_url(item.get("url"))
         published = utc_datetime(item.get("published_at"))
         actual_expiry = utc_datetime(item.get("expires_at"))
-        if not url or not source_owns_url(source.url, url) or not published or (actual_expiry and actual_expiry <= now):
+        title = str(item.get("title") or "").strip()[:180]
+        if not url or not source_owns_url(source.url, url) or not title or not published or (actual_expiry and actual_expiry <= now):
+            rejected += 1
             continue
-        title = str(item["title"])[:180]
+        duplicates += url in unique
         expires = min(actual_expiry or checked + MAX_CACHED_AGE, checked + MAX_CACHED_AGE)
         unique[url] = dict(
             opportunity_id=uuid5(NAMESPACE_URL, url), source_id=HEC, url=url,
@@ -146,6 +157,9 @@ def import_hec_updates(db, feed, *, now=None):
             qualifications=[], institution="", tags=[], status="published", verification_note=IMPORT_NOTE,
             published_at=published, last_verified_at=checked, expires_at=expires,
         )
+    if report is not None:
+        existing = set(db.scalars(select(EducationOpportunity.url).where(EducationOpportunity.url.in_(unique)))) if unique else set()
+        report.update(candidates=candidates, added=len(unique) - len(existing), duplicates=duplicates + len(existing), rejected=rejected)
     if not unique:
         return 0
     table = EducationOpportunity.__table__
@@ -158,7 +172,8 @@ def import_hec_updates(db, feed, *, now=None):
         where=and_(table.c.status == "published", table.c.verification_note == IMPORT_NOTE,
                    or_(table.c.last_verified_at.is_(None), table.c.last_verified_at < checked)),
     ))
-    db.commit()
+    if commit:
+        db.commit()
     return len(unique)
 
 
@@ -202,7 +217,8 @@ def _active_filter(db, audience, now):
 def education_item(item, source, *, saved=False, audience=None):
     response = {
         "id": str(item.opportunity_id), "title": item.title, "summary": item.summary,
-        "category": item.category, "url": item.url, "source": source.name, "source_id": source.source_id,
+        "category": item.category, "url": item.url, "application_url": item.application_url,
+        "source": source.name, "source_id": source.source_id,
         "published_at": utc_datetime(item.published_at), "discovered_at": utc_datetime(item.discovered_at),
         "last_verified_at": utc_datetime(item.last_verified_at), "deadline": item.deadline,
         "eligibility": item.eligibility, "country": item.country, "organization": item.organization,
@@ -240,7 +256,8 @@ def visible_education_opportunity(db, user_id, opportunity_id):
     return education_item(*found, saved=db.get(SavedEducationOpportunity, (user_id, key)) is not None, audience=audience)
 
 
-def education_feed(db, user_id, audience, *, query="", category=None, only_saved=False, offset=0, limit=12, now=None):
+def education_feed(db, user_id, audience, *, query="", category=None, location="", university="",
+                   deadline_from=None, deadline_to=None, sort="recent", only_saved=False, offset=0, limit=12, now=None):
     if audience.stage == "exploring":
         return {"items": [], "total": 0, "offset": offset, "limit": limit, "stage": audience.stage}
     now = now or datetime.now(timezone.utc)
@@ -250,15 +267,35 @@ def education_feed(db, user_id, audience, *, query="", category=None, only_saved
         opportunities = opportunities.where(EducationOpportunity.opportunity_id.in_(saved))
     if category:
         opportunities = opportunities.where(EducationOpportunity.category == category)
+    if location.strip():
+        opportunities = opportunities.where(or_(
+            EducationOpportunity.location.icontains(location.strip(), autoescape=True),
+            EducationOpportunity.country.icontains(location.strip(), autoescape=True),
+        ))
+    if university.strip():
+        university = university.strip()
+        opportunities = opportunities.where(or_(
+            EducationOpportunity.organization.icontains(university, autoescape=True),
+            and_(EducationOpportunity.organization == "", EducationSource.name.icontains(university, autoescape=True)),
+        ))
+    if deadline_from is not None:
+        opportunities = opportunities.where(EducationOpportunity.deadline >= deadline_from)
+    if deadline_to is not None:
+        opportunities = opportunities.where(EducationOpportunity.deadline <= deadline_to)
     if query.strip():
         opportunities = opportunities.where(or_(
             EducationOpportunity.title.icontains(query.strip(), autoescape=True),
             EducationOpportunity.summary.icontains(query.strip(), autoescape=True),
             EducationOpportunity.organization.icontains(query.strip(), autoescape=True),
         ))
-    total = db.scalar(select(func.count()).select_from(opportunities.subquery()))
-    rows = db.execute(opportunities.order_by(func.coalesce(EducationOpportunity.published_at, EducationOpportunity.discovered_at).desc(),
-                                             EducationOpportunity.opportunity_id).offset(offset).limit(limit)).all()
+    ordered = [func.coalesce(EducationOpportunity.published_at, EducationOpportunity.discovered_at).desc(),
+               EducationOpportunity.opportunity_id]
+    if sort == "deadline":
+        opportunities = opportunities.where(EducationOpportunity.deadline.is_not(None))
+        ordered.insert(0, EducationOpportunity.deadline.asc())
+    hits = opportunities.with_only_columns(EducationOpportunity.opportunity_id).subquery()
+    total = db.scalar(select(func.count()).select_from(hits))
+    rows = db.execute(opportunities.order_by(*ordered).offset(offset).limit(limit)).all()
     saved_ids = set(db.scalars(saved.where(SavedEducationOpportunity.opportunity_id.in_([item.opportunity_id for item, _ in rows])))) if rows else set()
     return {"items": [education_item(item, source, saved=item.opportunity_id in saved_ids, audience=audience) for item, source in rows],
             "total": total, "offset": offset, "limit": limit, "stage": audience.stage}

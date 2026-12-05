@@ -6,6 +6,7 @@ import { getMyRecommendationRanking } from "../services/recommendationService";
 import { getStudentProfile } from "../services/profileService";
 import { isStudentProfileMissing, profileItems } from "../services/profileDetails.js";
 import { resourcesPath } from "../services/learningLinks.js";
+import { getPathwayResources } from "../services/resourceService";
 import "../styles/skill-gap-page.css";
 
 function SkillList({ skills, query }) {
@@ -19,6 +20,57 @@ function SkillList({ skills, query }) {
 }
 
 export default function SkillGap() {
+  const [params] = useSearchParams();
+  const pathwayId = params.get("pathwayId");
+  const stageId = params.get("stageId");
+  if (pathwayId) return <PathwaySkillGap key={`${pathwayId}:${stageId}`} pathwayId={pathwayId} stageId={stageId} params={params} />;
+  return <CareerSkillGap />;
+}
+
+function PathwaySkillGap({ pathwayId, stageId, params }) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState(null);
+  const query = { pathwayId, stageId };
+  useEffect(() => {
+    let active = true;
+    getPathwayResources({ pathwayId, stageId, live: false }).then((data) => {
+      if (active) setResult({ attempt, data });
+    }).catch((error) => {
+      if (active) setResult({ attempt, error: error.status || true });
+    });
+    return () => { active = false; };
+  }, [attempt, pathwayId, stageId]);
+  const current = result?.attempt === attempt ? result : null;
+  const data = current?.data;
+  return <StudentLayout className="skill-gap-page">
+    <header className="cc-page-header">
+      <div><h1>Skill gap analysis</h1><p>{data?.career?.title || "Compare your skills with the selected study stage."}</p></div>
+      <div className="cc-actions">
+        <Link className="cc-btn secondary" to={`/recommendations?${params}#pathway-explorer`}>Back to pathway</Link>
+        <Link className="cc-btn" to={resourcesPath(query)}>Stage resources</Link>
+      </div>
+    </header>
+    {!current && <p className="cc-card" role="status">Loading skill evidence for this stage…</p>}
+    {current?.error && <div className="cc-error" role="alert">
+      <h2>Stage skill evidence unavailable</h2>
+      <p>{current.error === 404 ? "This stage is no longer listed for your current profile." : "The skill evidence could not load."}</p>
+      <button className="cc-btn secondary" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+    </div>}
+    {data && <div className="cc-grid two">
+      <section className="cc-card"><h2>Relevant skills in your profile</h2>
+        {data.recordedSkills.length ? <SkillList skills={data.recordedSkills} /> : <p>No recorded skills matched those listed for this stage.</p>}
+      </section>
+      <section className="cc-card"><h2>Skills to practise next</h2>
+        {data.missingSkills.length ? <SkillList skills={data.missingSkills} query={query} /> : <p>No additional skills are listed for this stage.</p>}
+      </section>
+      <section className="cc-card"><h2>Related study topics</h2>
+        {data.requiredSkills.length ? <SkillList skills={data.requiredSkills} query={query} /> : <p>No study topics are listed for this stage.</p>}
+      </section>
+    </div>}
+  </StudentLayout>;
+}
+
+function CareerSkillGap() {
   const [params] = useSearchParams();
   const [result, setResult] = useState({ status: "loading" });
   const [attempt, setAttempt] = useState(0);

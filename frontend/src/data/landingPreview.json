@@ -1,0 +1,303 @@
+{
+  "catalog": [
+    {
+      "id": "postgresql-sql-tutorial",
+      "title": "PostgreSQL SQL Tutorial",
+      "provider": "PostgreSQL Global Development Group",
+      "category": "Data and analytics",
+      "format": "path",
+      "difficulty": "beginner",
+      "skills": [
+        "sql",
+        "databases",
+        "data analysis",
+        "data engineering"
+      ],
+      "foundation": false,
+      "source_url": "https://www.postgresql.org/docs/current/tutorial-sql.html",
+      "lesson_count": 5
+    },
+    {
+      "id": "harvard-cs50p",
+      "title": "CS50’s Introduction to Programming with Python",
+      "provider": "Harvard CS50",
+      "category": "Programming",
+      "format": "course",
+      "difficulty": "beginner",
+      "skills": [
+        "python",
+        "programming",
+        "problem solving",
+        "unit testing"
+      ],
+      "foundation": true,
+      "source_url": "https://cs50.harvard.edu/python/",
+      "lesson_count": 11
+    },
+    {
+      "id": "harvard-cs50p-lecture-playlist",
+      "title": "CS50P Lecture Playlist",
+      "provider": "Harvard CS50",
+      "category": "Programming",
+      "format": "playlist",
+      "difficulty": "beginner",
+      "skills": [
+        "python",
+        "programming",
+        "problem solving",
+        "unit testing"
+      ],
+      "foundation": false,
+      "source_url": "https://www.youtube.com/playlist?list=PLhQjrBD2T3817j24-GogXmWqO5Q5vYy0V",
+      "lesson_count": 10,
+      "lessons": [
+        {
+          "id": "lecture-0",
+          "title": "Functions and variables"
+        },
+        {
+          "id": "lecture-1",
+          "title": "Conditionals"
+        },
+        {
+          "id": "lecture-2",
+          "title": "Loops"
+        },
+        {
+          "id": "lecture-3",
+          "title": "Exceptions"
+        },
+        {
+          "id": "lecture-4",
+          "title": "Libraries"
+        },
+        {
+          "id": "lecture-5",
+          "title": "Unit tests"
+        },
+        {
+          "id": "lecture-6",
+          "title": "File input and output"
+        },
+        {
+          "id": "lecture-7",
+          "title": "Regular expressions"
+        },
+        {
+          "id": "lecture-8",
+          "title": "Object-oriented programming"
+        },
+        {
+          "id": "lecture-9",
+          "title": "Additional Python concepts"
+        }
+      ]
+    },
+    {
+      "id": "openstax-statistics",
+      "title": "Introductory Statistics Foundations",
+      "provider": "OpenStax",
+      "category": "Data and analytics",
+      "format": "path",
+      "difficulty": "beginner",
+      "skills": [
+        "statistics",
+        "data analysis",
+        "mathematics",
+        "probability"
+      ],
+      "foundation": true,
+      "source_url": "https://openstax.org/books/introductory-statistics-2e/pages/1-introduction",
+      "lesson_count": 3
+    },
+    {
+      "id": "microsoft-excel-foundations",
+      "title": "Excel Learning Center",
+      "provider": "Microsoft Support",
+      "category": "Digital skills",
+      "format": "article",
+      "difficulty": "beginner",
+      "skills": [
+        "excel",
+        "spreadsheets",
+        "data analysis",
+        "digital literacy"
+      ],
+      "foundation": true,
+      "source_url": "https://support.microsoft.com/en-us/excel/",
+      "lesson_count": 1
+    },
+    {
+      "id": "mdn-web-foundations",
+      "title": "Web Development Foundations",
+      "provider": "MDN Web Docs",
+      "category": "Web development",
+      "format": "path",
+      "difficulty": "beginner",
+      "skills": [
+        "html",
+        "css",
+        "javascript",
+        "web development"
+      ],
+      "foundation": true,
+      "source_url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core",
+      "lesson_count": 4
+    },
+    {
+      "id": "hubspot-digital-marketing",
+      "title": "Digital Marketing Fundamentals",
+      "provider": "HubSpot Academy",
+      "category": "Digital marketing",
+      "format": "course",
+      "difficulty": "beginner",
+      "skills": [
+        "digital marketing",
+        "content strategy",
+        "search engine optimization",
+        "email marketing"
+      ],
+      "foundation": false,
+      "source_url": "https://academy.hubspot.com/courses/digital-marketing",
+      "lesson_count": 1
+    },
+    {
+      "id": "unc-study-skills",
+      "title": "Study Skills and Time Management",
+      "provider": "UNC Learning Center",
+      "category": "Academic skills",
+      "format": "article",
+      "difficulty": "beginner",
+      "skills": [
+        "study skills",
+        "time management",
+        "learning strategies",
+        "academic planning"
+      ],
+      "foundation": true,
+      "source_url": "https://learningcenter.unc.edu/tips-and-tools/studying-101-study-smarter-not-harder/",
+      "lesson_count": 1
+    },
+    {
+      "id": "w3c-accessible-web-design",
+      "title": "Designing for Web Accessibility",
+      "provider": "W3C Web Accessibility Initiative",
+      "category": "Design and accessibility",
+      "format": "article",
+      "difficulty": "beginner",
+      "skills": [
+        "web accessibility",
+        "design",
+        "responsive design",
+        "user experience"
+      ],
+      "foundation": true,
+      "source_url": "https://www.w3.org/WAI/tips/designing/",
+      "lesson_count": 1
+    },
+    {
+      "id": "career-compass-budget-project",
+      "title": "Build a Sample Budget Spreadsheet",
+      "provider": "Career Compass AI",
+      "category": "Business and finance",
+      "format": "project",
+      "difficulty": "beginner",
+      "skills": [
+        "spreadsheets",
+        "excel",
+        "budgeting",
+        "financial analysis"
+      ],
+      "foundation": false,
+      "source_url": "https://excel.cloud.microsoft/create/en/budget-templates/",
+      "lesson_count": 3
+    },
+    {
+      "id": "harvard-sql-querying-video",
+      "title": "Querying Data with SQL",
+      "provider": "Harvard CS50",
+      "category": "Data and analytics",
+      "format": "video",
+      "difficulty": "beginner",
+      "skills": [
+        "sql",
+        "databases",
+        "data analysis"
+      ],
+      "foundation": false,
+      "source_url": "https://cs50.harvard.edu/sql/weeks/0/",
+      "lesson_count": 1
+    },
+    {
+      "id": "openstax-competitive-analysis",
+      "title": "How to Compare Competing Businesses",
+      "provider": "OpenStax",
+      "category": "Entrepreneurship",
+      "format": "article",
+      "difficulty": "beginner",
+      "skills": [
+        "entrepreneurship",
+        "market research",
+        "competitive analysis",
+        "business studies"
+      ],
+      "foundation": false,
+      "source_url": "https://openstax.org/books/entrepreneurship/pages/5-3-competitive-analysis",
+      "lesson_count": 1
+    }
+  ],
+  "career": {
+    "title": "Data Analyst",
+    "overview": "Data analysts collect, clean, analyze, and visualize data to help organizations make better decisions.",
+    "required_skills": [
+      "Data Analysis",
+      "Statistics",
+      "Excel",
+      "SQL",
+      "Python",
+      "Communication"
+    ],
+    "required_subjects": [
+      "Mathematics",
+      "Statistics",
+      "Computer Science"
+    ]
+  },
+  "roadmap": [
+    {
+      "title": "Strengthen Math and Statistics",
+      "skills": [
+        "Statistics",
+        "Mathematics"
+      ]
+    },
+    {
+      "title": "Learn Excel and SQL",
+      "skills": [
+        "Excel",
+        "SQL"
+      ]
+    },
+    {
+      "title": "Learn Python for Data",
+      "skills": [
+        "Python",
+        "Data Analysis"
+      ]
+    },
+    {
+      "title": "Build Dashboards",
+      "skills": [
+        "Data Analysis",
+        "Communication"
+      ]
+    },
+    {
+      "title": "Portfolio and Internship",
+      "skills": [
+        "Communication",
+        "Problem Solving"
+      ]
+    }
+  ]
+}

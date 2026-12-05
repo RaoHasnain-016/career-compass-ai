@@ -193,6 +193,10 @@
 .education-opportunity dd { margin: .15rem 0 0; }
 .education-opportunity .cc-actions { margin-top: .8rem; }
 .education-deadline { font-weight: 650; color: var(--student-danger, #ae2636); }
+.education-detail-link { color: inherit; text-underline-offset: .2em; }
+.education-opportunity-detail { width: min(100%, 52rem); }
+.education-more-filters { padding-block-start: .45rem; border-top: 1px solid var(--student-border, #e3e5ee); }
+.education-more-filters summary { cursor: pointer; padding-block: .5rem; font-size: .9rem; font-weight: 650; }
 
 .education-admin-form,
 .education-filters {
@@ -477,3 +481,8 @@
   background: var(--student-tint);
   color: var(--student-primary-hover);
 }
+.notification-channels { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--student-border); }
+.notification-channels :is(h3,h4,p) { margin: 0; }
+.notification-channels p { color: var(--student-muted); }
+.notification-channel { display: grid; align-content: start; justify-items: start; gap: 8px; padding: 12px; border: 1px solid var(--student-border); border-radius: var(--product-radius); }
+.notification-channel .cc-btn { max-width: 100%; white-space: normal; }

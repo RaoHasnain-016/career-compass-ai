@@ -1,12 +1,17 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.models.user_model import User
 from app.models.career_model import Career
-from app.models.saved_career_model import SavedCareer
+from app.models.saved_career_model import SavedCareer, SavedDiscoveryOption
+from app.services.marketplace_matching_service import discovery_catalog_options
 from app.utils.auth_dependency import get_current_firebase_user
 
 router = APIRouter(
@@ -26,7 +31,70 @@ def get_current_db_user(firebase_user, db: Session):
             detail="User not found. Please login first."
         )
 
+    if user.role.casefold() != "student" or user.status.casefold() != "active":
+        raise HTTPException(403, "Your shortlist requires an active student account.")
     return user
+
+
+def insert_bookmark(db: Session, model, **values):
+    insert = sqlite_insert if db.get_bind().dialect.name == "sqlite" else postgres_insert
+    return insert(model).values(**values).on_conflict_do_nothing()
+
+
+DiscoveryId = Annotated[str, Path(max_length=120, pattern=r"^[a-z0-9_-]+$")]
+
+
+@router.get("/discovery")
+def get_saved_discovery_options(
+    response: Response,
+    firebase_user=Depends(get_current_firebase_user),
+    db: Session = Depends(get_db),
+):
+    user = get_current_db_user(firebase_user, db)
+    rows = db.scalars(
+        select(SavedDiscoveryOption).where(SavedDiscoveryOption.user_id == user.user_id)
+        .order_by(SavedDiscoveryOption.created_at.desc(), SavedDiscoveryOption.option_id)
+    ).all()
+    options = discovery_catalog_options(row.option_id for row in rows) if rows else {}
+    response.headers["Cache-Control"] = "private, no-store"
+    return {
+        "saved_options": [
+            {**options.get(row.option_id, {"id": row.option_id}), "available": row.option_id in options,
+             "created_at": row.created_at}
+            for row in rows
+        ],
+    }
+
+
+@router.put("/discovery/{option_id}")
+def save_discovery_option(
+    option_id: DiscoveryId,
+    firebase_user=Depends(get_current_firebase_user),
+    db: Session = Depends(get_db),
+):
+    user = get_current_db_user(firebase_user, db)
+    option = discovery_catalog_options((option_id,)).get(option_id)
+    if not option:
+        raise HTTPException(404, "This career discovery option is unavailable.")
+    db.execute(insert_bookmark(db, SavedDiscoveryOption, user_id=user.user_id, option_id=option_id))
+    created_at = db.scalar(select(SavedDiscoveryOption.created_at).where(
+        SavedDiscoveryOption.user_id == user.user_id, SavedDiscoveryOption.option_id == option_id,
+    ))
+    db.commit()
+    return {"saved_option": {**option, "available": True, "created_at": created_at}}
+
+
+@router.delete("/discovery/{option_id}", status_code=204)
+def remove_discovery_option(
+    option_id: DiscoveryId,
+    firebase_user=Depends(get_current_firebase_user),
+    db: Session = Depends(get_db),
+):
+    user = get_current_db_user(firebase_user, db)
+    db.execute(delete(SavedDiscoveryOption).where(
+        SavedDiscoveryOption.user_id == user.user_id, SavedDiscoveryOption.option_id == option_id,
+    ))
+    db.commit()
 
 
 def saved_career_to_dict(saved_career: SavedCareer):
@@ -43,6 +111,7 @@ def saved_career_to_dict(saved_career: SavedCareer):
         "required_subjects": career.required_subjects or [],
         "future_scope": career.future_scope,
         "difficulty_level": career.difficulty_level,
+        "available": career.status is not False,
         "created_at": saved_career.created_at,
     }
 
@@ -57,54 +126,46 @@ def save_career(
 
     career = db.query(Career).filter(Career.career_id == career_id).first()
 
-    if not career:
+    if not career or career.status is False:
         raise HTTPException(
             status_code=404,
             detail="Career not found"
         )
 
-    existing_saved = (
-        db.query(SavedCareer)
-        .filter(
-            SavedCareer.user_id == user.user_id,
-            SavedCareer.career_id == career_id
-        )
-        .first()
-    )
+    saved_career = db.scalar(insert_bookmark(
+        db, SavedCareer, user_id=user.user_id, career_id=career_id,
+    ).returning(SavedCareer))
 
-    if existing_saved:
+    if not saved_career:
         raise HTTPException(
             status_code=400,
             detail="Career already saved"
         )
 
-    saved_career = SavedCareer(
-        user_id=user.user_id,
-        career_id=career_id
-    )
-
-    db.add(saved_career)
+    payload = saved_career_to_dict(saved_career)
     db.commit()
-    db.refresh(saved_career)
 
     return {
         "message": "Career saved successfully",
-        "saved_career": saved_career_to_dict(saved_career)
+        "saved_career": payload
     }
 
 
 @router.get("")
 def get_saved_careers(
+    response: Response,
     firebase_user=Depends(get_current_firebase_user),
     db: Session = Depends(get_db)
 ):
     user = get_current_db_user(firebase_user, db)
 
     saved_careers = (
-        db.query(SavedCareer)
+        db.query(SavedCareer).options(joinedload(SavedCareer.career))
         .filter(SavedCareer.user_id == user.user_id)
+        .order_by(SavedCareer.created_at.desc().nulls_last(), SavedCareer.career_id)
         .all()
     )
+    response.headers["Cache-Control"] = "private, no-store"
 
     return {
         "saved_careers": [

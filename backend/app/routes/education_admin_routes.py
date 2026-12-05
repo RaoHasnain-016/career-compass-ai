@@ -14,9 +14,9 @@ from starlette.concurrency import run_in_threadpool
 from app.database import SessionLocal, get_db
 from app.models import User
 from app.models.education_update_model import EducationOpportunity, EducationSource
-from app.services.career_news_service import get_career_news
+from app.services.education_maintenance import refresh_official_education, source_sync_report
 from app.services.education_updates_service import (
-    CATEGORIES, STAGES, education_item, import_hec_updates, notice_check_allowed, public_source_url,
+    CATEGORIES, STAGES, education_item, notice_check_allowed, public_source_url,
     source_check_allowed, source_owns_url,
 )
 from app.services.student_updates_service import FIELD_ALIASES
@@ -50,6 +50,7 @@ class OpportunityInput(BaseModel):
     title: str = Field(min_length=3, max_length=180)
     summary: str = Field(min_length=3, max_length=1200)
     url: str = Field(max_length=1500)
+    application_url: str | None = Field(default=None, max_length=1500)
     category: str = Field(max_length=32)
     organization: str = Field(default="", max_length=160)
     country: str = Field(default="", max_length=80)
@@ -77,8 +78,18 @@ def source_data(source):
     return {
         "id": source.source_id, "name": source.name, "url": source.url, "country": source.country,
         "enabled": source.enabled, "access_method": source.access_method,
-        "link_check_supported": source_check_allowed(source.url),
+        "link_check_supported": source_check_allowed(source.url), "sync": source_sync_report(source),
     }
+
+
+def _application_link(db, raw_url):
+    if not raw_url:
+        return None
+    url = public_source_url(raw_url)
+    approved_sources = db.scalars(select(EducationSource.url).where(EducationSource.enabled.is_(True)))
+    if not url or not any(source_owns_url(registered, url) for registered in approved_sources):
+        raise HTTPException(422, "Register the official application portal as an enabled source before adding its link.")
+    return url
 
 
 def _save(db):
@@ -184,12 +195,13 @@ def _save_draft(db, row, body):
         raise HTTPException(422, "Choose valid academic levels, fields, and category.")
     if body.published_at and body.published_at.tzinfo is None:
         raise HTTPException(422, "Specify a publication time with its timezone.")
+    values = body.model_dump()
+    values["url"] = url
+    values["application_url"] = _application_link(db, body.application_url)
+    values["qualifications"] = sorted({value.strip().casefold() for value in body.qualifications})
     if not row:
         row = EducationOpportunity()
         db.add(row)
-    values = body.model_dump()
-    values["url"] = url
-    values["qualifications"] = sorted({value.strip().casefold() for value in body.qualifications})
     for key, value in values.items():
         setattr(row, key, value)
     row.status = "draft"
@@ -224,6 +236,8 @@ def review_announcement(opportunity_id: UUID, body: ReviewInput, db: Session = D
         raise HTTPException(422, "Publish only with an enabled and matching source.")
     if publishing and row.category in TARGETED_CATEGORIES and not row.academic_levels:
         raise HTTPException(422, "Select the education stages eligible for this opportunity.")
+    if publishing:
+        row.application_url = _application_link(db, row.application_url)
     row.status = {
         "publish": "published", "reject": "rejected", "mark_broken": "broken", "return_to_draft": "draft",
     }[body.action]
@@ -237,10 +251,4 @@ def review_announcement(opportunity_id: UUID, body: ReviewInput, db: Session = D
 
 @router.post("/refresh-hec")
 async def refresh_hec():
-    feed = await get_career_news()
-
-    def refresh():
-        with SessionLocal() as db:
-            return import_hec_updates(db, feed)
-
-    return {"candidates_checked": await run_in_threadpool(refresh)}
+    return await refresh_official_education(manual=True)

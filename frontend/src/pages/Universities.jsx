@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { FaGlobe, FaGraduationCap, FaLandmark, FaSyncAlt } from "react-icons/fa";
 import { formatUpdateDate } from "../components/NotificationItems";
 import StudentUpdateLink from "../components/StudentUpdateLink";
@@ -19,16 +19,17 @@ const verificationLabels = {
 
 const fieldLabels = { social_sciences: "Social sciences", technology: "Technology", data: "Data" };
 
-function StudyOption({ option }) {
+function StudyOption({ option, detail = false }) {
   const checked = formatUpdateDate(option.checked_at);
   const status = verificationLabels[option.verification_status];
+  const Container = detail ? "article" : "li";
   return (
-    <li className="study-option">
+    <Container className={detail ? "cc-card study-option" : "study-option"}>
       <div className="student-update-meta">
         {option.country && <span>{option.country}</span>}
         {option.level && <span>{option.level}</span>}
       </div>
-      <h3>{option.institution || option.title}</h3>
+      {detail ? <h2>{option.institution || option.title}</h2> : <h3>{option.institution || option.title}</h3>}
       {option.institution && option.title && option.title !== option.institution && (
         <p className="study-option-program">{option.title}</p>
       )}
@@ -38,14 +39,13 @@ function StudyOption({ option }) {
           {status}{checked && <> · <time dateTime={option.checked_at}>{checked}</time></>}
         </p>
       )}
-      <StudentUpdateLink
-        url={option.url}
-        className="student-update-link"
-        label={`Open official source for ${option.institution || option.title}`}
-      >
-        Open official source
-      </StudentUpdateLink>
-    </li>
+      <div className="cc-actions">
+        {!detail && option.id && <Link className="student-update-link" to={`/universities?option=${encodeURIComponent(option.id)}`}>Programme details</Link>}
+        <StudentUpdateLink url={option.url} className="student-update-link" label={`Open official source for ${option.institution || option.title}`}>
+          Open official source
+        </StudentUpdateLink>
+      </div>
+    </Container>
   );
 }
 
@@ -69,6 +69,8 @@ function textLines(value) {
 }
 
 export default function Universities() {
+  const [params] = useSearchParams();
+  const requested = params.get("option");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -107,6 +109,7 @@ export default function Universities() {
     !["school", "exploring"].includes(data.stage)
   );
   const options = [...(data?.domestic || []), ...(data?.international || [])];
+  const selected = [...options, ...(data?.sources || [])].find((option) => option.id === requested);
   const countries = [...new Set(options.map((option) => option.country).filter(Boolean))].sort();
   const levels = [...new Set(options.map((option) => option.level).filter(Boolean))].sort();
   const search = query.trim().toLowerCase();
@@ -120,20 +123,22 @@ export default function Universities() {
     <StudentLayout className="student-updates-page">
       <header className="cc-page-header">
         <div>
-          <h1>University & study options</h1>
-          <p>Explore study pathways at home and abroad based on your education stage and career interests.</p>
+          <h1>{requested ? "Study programme" : "University & study options"}</h1>
+          <p>{requested ? "Review the programme and confirm the current details at its official source." : "Explore study pathways at home and abroad based on your education stage and career interests."}</p>
         </div>
         <div className="cc-actions student-update-actions">
           <button className="cc-btn secondary" type="button" disabled={loading} onClick={() => { void refresh(); }}>
             <FaSyncAlt aria-hidden="true" /> Refresh
           </button>
-          <Link className="cc-btn" to="/profile-setup">Update profile</Link>
+          <Link className="cc-btn" to={requested ? "/universities" : "/profile-setup"}>{requested ? "All study options" : "Update profile"}</Link>
         </div>
       </header>
 
       {loading && !data && <p className="cc-card student-updates-status" role="status">Checking study options…</p>}
       {error && <p className="cc-card student-updates-status warning" role="alert">{error}</p>}
-      {data && (
+      {requested && data && (selected ? <StudyOption option={selected} detail />
+        : <p className="cc-status">This option is unavailable for your current study profile.</p>)}
+      {data && !requested && (
         <div className="student-study-results">
           <section className="cc-card student-updates-card" aria-labelledby="pathway-heading">
             <div className="student-updates-heading">

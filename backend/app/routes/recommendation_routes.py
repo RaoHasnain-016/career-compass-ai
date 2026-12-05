@@ -13,10 +13,11 @@ from app.models.profile_model import StudentProfile
 from app.models.career_model import Career
 from app.models.recommendation_model import Recommendation, RecommendationFeedback
 from app.models.saved_career_model import SavedCareer
-from app.schemas.recommendation_schema import RecommendationFeedbackRequest
+from app.schemas.recommendation_schema import CareerAssessmentRequest, RecommendationFeedbackRequest
+from app.services.career_assessment_service import assessment_state, assessed_focus, record_assessment_answer
 from app.services.career_ranker import personalize_recommendations, rank_recommendations, ranker_configured
-from app.services.education_stage_service import education_stage
 from app.services.pathway_plan_service import build_pathway_recommendations
+from app.services.recommendation_profile import STRATEGY_VERSION, career_domain_allowed, normalize_student
 from app.services.recommendation_service import generate_recommendation_analysis
 from app.services.student_updates_service import record_student_update
 from app.utils.auth_dependency import get_current_firebase_user
@@ -97,7 +98,7 @@ def _rule_order(recommendation):
     return -float(recommendation.match_score), str(recommendation.career_id)
 
 
-def list_active_recommendations(db, user_id):
+def list_active_recommendations(db, user_id, profile=None):
     """Return one current recommendation per active career in rule-score order."""
     recommendations = (
         db.query(Recommendation)
@@ -107,14 +108,16 @@ def list_active_recommendations(db, user_id):
         .order_by(Recommendation.created_at.desc().nulls_last(), Recommendation.recommendation_id.asc())
         .all()
     )
+    context = normalize_student(profile) if profile is not None else None
     newest_by_career = {}
     for recommendation in recommendations:
-        newest_by_career.setdefault(recommendation.career_id, recommendation)
+        if context is None or career_domain_allowed(context, recommendation.career):
+            newest_by_career.setdefault(recommendation.career_id, recommendation)
     return sorted(newest_by_career.values(), key=_rule_order)
 
 
 def school_discovery_payload(profile):
-    if profile is not None and education_stage(profile.academic_level) == "school":
+    if profile is not None and normalize_student(profile).stage == "school":
         return {
             "recommendations": [], "ranking_source": "discovery", "model_ranking_available": False,
             "discovery_path": "/career-discovery?view=matches",
@@ -143,6 +146,53 @@ def career_match_status(db, profile, recommendations):
     return {"state": state, "missing_inputs": missing_inputs}
 
 
+def recommendation_context_status(db, profile):
+    context = normalize_student(profile)
+    status = {"clarification_suggested": True} if context.has_conflicting_interests and not assessed_focus(context) else {}
+    if context.selected_career_id and context.focus_domains:
+        selected = db.scalar(select(Career).where(
+            Career.career_id == context.selected_career_id, Career.status.is_(True),
+        ))
+        status["active_career_relevant"] = selected is not None and career_domain_allowed(context, selected)
+    return status
+
+
+def assessment_profile(db, firebase_user, *, lock=False):
+    user = get_current_db_user(firebase_user, db)
+    if user.role.casefold() != "student" or user.status.casefold() != "active":
+        raise HTTPException(403, "Career assessments are for active students.")
+    statement = select(StudentProfile).where(StudentProfile.user_id == user.user_id)
+    profile = db.scalar(statement.with_for_update() if lock else statement)
+    if profile is None:
+        raise HTTPException(404, "Save your student profile before starting the career assessment.")
+    return profile
+
+
+@router.get("/assessment")
+def get_career_assessment(
+    response: Response, firebase_user=Depends(get_current_firebase_user), db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    return assessment_state(assessment_profile(db, firebase_user))
+
+
+@router.put("/assessment")
+def answer_career_assessment(
+    request: CareerAssessmentRequest, response: Response,
+    firebase_user=Depends(get_current_firebase_user), db: Session = Depends(get_db),
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    profile = assessment_profile(db, firebase_user, lock=True)
+    try:
+        profile.study_preference, state = record_assessment_answer(
+            profile, request.question_id, request.choice, reset=request.reset,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    db.commit()
+    return state
+
+
 def ranked_payload(recommendations, profile, ranking, saved_careers=(), feedback=None):
     model_available = ranker_configured()
     feedback = feedback or {}
@@ -169,6 +219,7 @@ def ranked_payload(recommendations, profile, ranking, saved_careers=(), feedback
     return {
         "ranking_source": source,
         "model_ranking_available": model_available,
+        "eligibility_version": STRATEGY_VERSION,
         "recommendations": rows,
     }
 
@@ -248,6 +299,15 @@ def generate_recommendations(
     if discovery := school_discovery_payload(profile):
         return {"message": "Study pathways are available in Career Discovery.", "total_careers_analyzed": 0, **discovery}
 
+    context = normalize_student(profile)
+    if context.stage == "exploring" or not (context.subjects or context.interests or context.direction or context.academic_domains):
+        return {
+            "message": "Add your current qualification and subjects or career interests to calculate matches.",
+            "total_careers_analyzed": 0,
+            "match_status": {"state": "insufficient_profile"},
+            **ranked_payload([], profile, "rules"),
+        }
+
     careers = db.query(Career).filter(Career.status == True).all()
 
     if not careers:
@@ -262,8 +322,9 @@ def generate_recommendations(
     ).delete()
 
     generated_recommendations = []
-
     for career in careers:
+        if not career_domain_allowed(context, career):
+            continue
         analysis = generate_recommendation_analysis(profile, career)
 
         recommendation = Recommendation(
@@ -303,8 +364,10 @@ def generate_recommendations(
 
     return {
         "message": "Recommendations generated successfully",
-        "total_careers_analyzed": len(careers),
-        "match_status": career_match_status(db, profile, generated_recommendations),
+        "total_careers_analyzed": len(generated_recommendations),
+        "match_status": {
+            **career_match_status(db, profile, generated_recommendations), **recommendation_context_status(db, profile),
+        },
         **ranked_payload(generated_recommendations, profile, ranking, saved_careers, get_ranking_feedback(db, user.user_id)),
     }
 
@@ -322,11 +385,11 @@ def get_my_recommendations(
     if discovery := school_discovery_payload(profile):
         return discovery
 
-    recommendations = list_active_recommendations(db, user.user_id)
+    recommendations = list_active_recommendations(db, user.user_id, profile)
 
     saved_careers = get_saved_ranking_preferences(db, user.user_id) if recommendations and ranking == "personalized" else ()
     feedback = get_ranking_feedback(db, user.user_id) if recommendations else {}
     return {
-        "match_status": career_match_status(db, profile, recommendations),
+        "match_status": {**career_match_status(db, profile, recommendations), **recommendation_context_status(db, profile)},
         **ranked_payload(recommendations, profile, ranking, saved_careers, feedback),
     }

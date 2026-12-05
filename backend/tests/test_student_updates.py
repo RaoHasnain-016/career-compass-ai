@@ -21,11 +21,11 @@ with (
 ):
     from app.database import Base
     from app.models import (
-        EducationOpportunity, EducationSource, LearningCourse, LearningState, SavedEducationOpportunity, StudentUpdate,
+        EducationOpportunity, EducationSource, LearningCourse, LearningState, NotificationEvent, SavedEducationOpportunity, StudentUpdate,
         StudentUpdatePreferences, StudentUpdateRead, User,
     )
     from app.routes import education_admin_routes, student_update_routes
-    from app.services import education_updates_service
+    from app.services import education_maintenance, education_updates_service
     from app.services.student_updates_service import (
         UpdateAudience, academic_fields, education_stage, load_audience, news_matches, record_student_update,
     )
@@ -113,7 +113,7 @@ class InboxApiTests(unittest.TestCase):
         self.engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
         self.addCleanup(self.engine.dispose)
         models = (
-            User, StudentUpdate, StudentUpdateRead, EducationSource, EducationOpportunity,
+            User, StudentUpdate, StudentUpdateRead, EducationSource, EducationOpportunity, NotificationEvent,
             SavedEducationOpportunity, StudentUpdatePreferences, LearningCourse, LearningState,
         )
         Base.metadata.create_all(self.engine, tables=[model.__table__ for model in models])
@@ -295,6 +295,12 @@ class InboxApiTests(unittest.TestCase):
         }
         bad_source = self.client.post(f"{endpoint}/announcements", headers=staff, json={**payload, "url": "https://example.invalid/"})
         self.assertEqual(bad_source.status_code, 422)
+        unregistered_application = self.client.post(f"{endpoint}/announcements", headers=staff, json={
+            **payload, "application_url": "https://example.invalid/apply",
+        })
+        self.assertEqual(unregistered_application.status_code, 422)
+        application_url = "https://www.hec.gov.pk/tests/apply"
+        payload["application_url"] = application_url + "?utm_source=fixture"
         created = self.client.post(f"{endpoint}/announcements", headers=staff, json=payload)
         self.assertEqual(created.status_code, 201, created.text)
         opportunity_id = created.json()["id"]
@@ -306,9 +312,75 @@ class InboxApiTests(unittest.TestCase):
         self.assertEqual(self.client.get(detail, headers=student).status_code, 404)
         target = f"{endpoint}/announcements/{opportunity_id}/review"
         self.assertEqual(self.client.post(target, headers=staff, json={"action": "publish", "note": "Reviewed synthetic fixture"}).status_code, 200)
-        self.assertEqual(self.client.get(detail, headers=student).json()["verification_status"], "verified")
+        public_notice = self.client.get(detail, headers=student).json()
+        self.assertEqual(public_notice["verification_status"], "verified")
+        self.assertEqual(public_notice["application_url"], application_url)
         self.assertEqual(self.client.post(target, headers=staff, json={"action": "mark_broken", "note": "Original unavailable in fixture"}).status_code, 200)
         self.assertEqual(self.client.get(detail, headers=student).status_code, 404)
+
+    def test_education_filters_combine_location_host_and_inclusive_deadlines_without_network(self):
+        now = datetime.now(timezone.utc)
+        first = now.date() + timedelta(days=10)
+        second = first + timedelta(days=5)
+        expected = uuid4()
+        with self.sessions.begin() as db:
+            for item_id, slug, location, organization, deadline in [
+                (expected, "included", "Lahore", "Synthetic University", first),
+                (uuid4(), "later", "Lahore", "Synthetic University", second),
+                (uuid4(), "different-city", "Sydney", "Synthetic University", first),
+                (uuid4(), "other-host", "Lahore", "Another university", first),
+                (uuid4(), "no-deadline", "Lahore", "Synthetic University", None),
+            ]:
+                db.add(EducationOpportunity(
+                    opportunity_id=item_id, source_id="hec-announcements", url=f"https://www.hec.gov.pk/fixtures/{slug}",
+                    title=slug, summary="Test notice", category="scholarship", status="published",
+                    academic_levels=["diploma"], fields=["technology"], country="Pakistan", location=location,
+                    organization=organization, deadline=deadline, published_at=now, last_verified_at=now,
+                ))
+            db.get(EducationSource, "hec-announcements").sync_state = {"status": "live", "last_success_at": now.isoformat()}
+
+        path = "/student-updates/education"
+        headers = {"Authorization": "a"}
+        filters = {"location": "lahore", "university": "Synthetic University", "deadline_from": first, "deadline_to": first}
+        with patch.object(student_update_routes, "get_career_news", new=AsyncMock(side_effect=AssertionError("List must not fetch providers"))):
+            response = self.client.get(path, headers=headers, params=filters)
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        self.assertEqual(result["source_status"], "live")
+        self.assertEqual(result["total"], 1)
+        self.assertEqual([item["id"] for item in result["items"]], [str(expected)])
+        self.assertEqual(self.client.get(path, headers=headers, params={**filters, "deadline_from": second}).status_code, 422)
+        deadlines = self.client.get(path, headers=headers, params={
+            "location": "Lahore", "university": "Synthetic University", "sort": "deadline",
+        }).json()
+        self.assertEqual([item["deadline"] for item in deadlines["items"]], [first.isoformat(), second.isoformat()])
+
+    def test_admin_manual_education_refresh_shares_the_durable_scheduler(self):
+        now = datetime.now(timezone.utc)
+        fixture = {
+            "sources": [{"name": education_updates_service.HEC_NAME, "checked_at": now.isoformat(), "status": "live"}],
+            "items": [{
+                "title": "Example current admission notice", "source": education_updates_service.HEC_NAME,
+                "url": "https://www.hec.gov.pk/english/HECAnnouncements/Pages/SchedulerFixture.aspx",
+                "published_at": now.isoformat(), "stages": ["diploma"], "fields": ["technology"],
+            }],
+        }
+        prefix = "/admin/education-content"
+        staff = {"Authorization": "staff"}
+        with (
+            patch.object(education_maintenance, "SessionLocal", new=self.sessions),
+            patch.object(education_maintenance, "get_career_news", new=AsyncMock(return_value=fixture)) as loader,
+        ):
+            self.assertEqual(self.client.post(f"{prefix}/refresh-hec", headers={"Authorization": "a"}).status_code, 403)
+            receipt = self.client.post(f"{prefix}/refresh-hec", headers=staff)
+            self.assertEqual(receipt.status_code, 200, receipt.text)
+            self.assertEqual(receipt.json()["sync"]["counts"]["added"], 1)
+            repeated = self.client.post(f"{prefix}/refresh-hec", headers=staff)
+            self.assertFalse(repeated.json()["attempted"])
+            self.assertEqual(loader.await_count, 1)
+        sources = self.client.get(f"{prefix}/sources", headers=staff).json()["items"]
+        automated = next(item for item in sources if item["id"] == "hec-announcements")
+        self.assertEqual(automated["sync"]["status"], "live")
 
     def test_completion_notifications_are_visible_only_to_the_learner(self):
         with self.sessions.begin() as db:

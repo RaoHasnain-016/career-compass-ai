@@ -46,6 +46,7 @@ export const eligibilityLabels = {
   near_eligible: "Close to estimated academic requirement",
   foundation_stage: "Further study or training first",
   below_requirement: "Below estimated academic requirement",
+  requires_verification: "Academic requirement needs verification",
 };
 
 export function eligibilityLabel(record) {

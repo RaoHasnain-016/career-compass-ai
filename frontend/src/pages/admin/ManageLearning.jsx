@@ -8,6 +8,7 @@ import {
   refreshLearningCourse, reviewLearningCourse, updateLearningCourse,
 } from "../../services/learningService";
 import { AdminDataState, AdminPage, AdminSearch, AdminTable, includesSearch, useAdminData } from "./AdminData";
+import LearningSync from "./LearningSync";
 
 const formats = ["course", "playlist", "path", "project", "article", "video"];
 const difficulties = ["beginner", "intermediate", "advanced"];
@@ -343,6 +344,7 @@ export default function ManageLearning() {
             </dl>
           </section>
         )}
+        <LearningSync />
         {notice.text && <p className="cc-status" role={notice.error ? "alert" : "status"}>{notice.text}</p>}
         {editor && <div tabIndex={-1} ref={editorRegion}><CourseEditor key={editor.course?.id || "new"} course={editor.course} busy={busy === "save"} onSave={save} onClose={() => setEditor(null)} /></div>}
         {review && (

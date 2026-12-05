@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import CareerSaveButton, { ShortlistNotice } from "../components/CareerSaveButton";
+import useCareerShortlist from "../hooks/useCareerShortlist";
 import StudentLayout from "../layouts/StudentLayout";
 import { getCareer, getMyRecommendationRanking } from "../services/recommendationService";
-import { getSavedCareers } from "../services/savedCareerService";
 import {
   careerIdOf, careerLabels, eligibilityLabel, matchScoreLabel, uniqueCareerIds, uniqueCareerRecords,
 } from "../services/careerEvidence.mjs";
@@ -30,6 +31,7 @@ const compareRows = [
 
 export default function CompareCareers() {
   const [params, setParams] = useSearchParams();
+  const shortlist = useCareerShortlist("career");
   const [source, setSource] = useState(null);
   const [retry, setRetry] = useState(0);
   const [loaded, setLoaded] = useState(null);
@@ -37,14 +39,14 @@ export default function CompareCareers() {
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([getMyRecommendationRanking(), getSavedCareers()]).then(([ranking, saved]) => {
+    getMyRecommendationRanking().then((ranking) => {
       if (!active) return;
       setSource({
-        recommendations: uniqueCareerRecords(ranking.status === "fulfilled" ? ranking.value.recommendations : []),
-        saved: saved.status === "fulfilled" ? uniqueCareerRecords(saved.value) : [],
-        discoveryPath: ranking.status === "fulfilled" ? ranking.value.discoveryPath : null,
-        warning: ranking.status === "rejected" || saved.status === "rejected",
+        recommendations: uniqueCareerRecords(ranking.recommendations),
+        discoveryPath: ranking.discoveryPath,
       });
+    }).catch(() => {
+      if (active) setSource({ recommendations: [], warning: true });
     });
     return () => { active = false; };
   }, [retry]);
@@ -56,8 +58,8 @@ export default function CompareCareers() {
   const current = loaded?.key === selectionKey && loaded.attempt === retry ? loaded : null;
   const careers = current?.items || [];
   const failed = current?.failed || [];
-  const options = uniqueCareerRecords([...(source?.recommendations || []), ...(source?.saved || [])])
-    .filter((career) => !selected.includes(careerIdOf(career)))
+  const options = uniqueCareerRecords([...(source?.recommendations || []), ...(shortlist.items || [])])
+    .filter((career) => career.available !== false && !selected.includes(careerIdOf(career)))
     .sort((first, second) => titleOf(first).localeCompare(titleOf(second)));
 
   useEffect(() => {
@@ -98,10 +100,11 @@ export default function CompareCareers() {
         <div><h1>Compare Careers</h1><p>Choose up to three careers to compare requirements, skills, and your saved match scores.</p></div>
         <Link className="cc-btn secondary" to="/recommendations">Back to recommendations</Link>
       </header>
+      <ShortlistNotice shortlist={shortlist} label="Saved careers" />
       <section className="cc-card compare-picker" aria-labelledby="compare-picker-heading">
         <h2 id="compare-picker-heading">Your comparison</h2>
         {!source && <p role="status">Loading your matches and saved careers…</p>}
-        {source?.warning && <p role="status">Some saved career or recommendation data could not load. <button type="button" className="cc-btn secondary" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>}
+        {source?.warning && <p role="status">Career recommendations could not load. <button type="button" className="cc-btn secondary" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>}
         {hasInvalidSelection && <p role="status">Some selections were invalid, duplicated, or beyond the three-career limit.</p>}
         {selected.length > 0 && <ul className="compare-selection" aria-label="Selected careers">
           {selected.map((id, index) => {
@@ -141,6 +144,7 @@ export default function CompareCareers() {
               <thead><tr><th scope="col">Criteria</th>{rows.map(({ career }) => <th key={career.career_id} scope="col"><Link to={`/career/${career.career_id}`}>{career.title}</Link></th>)}</tr></thead>
               <tbody>
                 {compareRows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{rows.map((row) => <td key={row.career.career_id}>{value(row)}</td>)}</tr>)}
+                <tr><th scope="row">Shortlist</th>{rows.map(({ career }) => <td key={career.career_id}><CareerSaveButton id={career.career_id} item={career} title={career.title} shortlist={shortlist} /></td>)}</tr>
                 <tr><th scope="row">Plan and resources</th>{rows.map(({ career }) => <td key={career.career_id}><Link to={`/roadmap?careerId=${career.career_id}`}>Roadmap</Link><br /><Link to={`/resources?careerId=${career.career_id}`}>Learning resources</Link></td>)}</tr>
               </tbody>
             </table>

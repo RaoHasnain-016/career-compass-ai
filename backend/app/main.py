@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import os
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -21,6 +21,7 @@ from app.models import (
     RoadmapStage,
     LearningResource,
     SavedCareer,
+    SavedDiscoveryOption,
     ChatMessage,
     VideoResource,
     StudentUpdate,
@@ -44,9 +45,14 @@ from app.routes import (
     student_update_routes,
     education_admin_routes,
     learning_routes,
+    notification_delivery_routes,
+    public_home_routes,
 )
 from app.services.learning_service import purge_expired_provider_metadata, seed_learning_catalog
 from app.services.education_updates_service import setup_education_schema
+from app.services.education_maintenance import education_maintenance
+from app.services.learning_sync import learning_sync_loop, setup_learning_sync_schema
+from app.services.notification_delivery import notification_delivery_maintenance, setup_notification_schema
 
 logger = logging.getLogger(__name__)
 
@@ -74,19 +80,19 @@ async def lifespan(app: FastAPI):
     if os.getenv("DATABASE_AUTO_CREATE", default_auto_create).lower() == "true":
         Base.metadata.create_all(bind=engine)
     # Vercel uses the separately migrated schema on every cold start.
+    tasks = []
     if os.getenv("VERCEL") != "1":
         apply_startup_schema_patches()
         maintain_learning_catalog(initialize=True)
-        task = asyncio.create_task(learning_maintenance())
-    else:
-        task = None
+        tasks = [asyncio.create_task(worker()) for worker in (
+            learning_maintenance, learning_sync_loop, education_maintenance, notification_delivery_maintenance,
+        )]
     try:
         yield
     finally:
-        if task:
+        for task in tasks:
             task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 app = FastAPI(
@@ -134,8 +140,12 @@ def apply_startup_schema_patches():
         StudentUpdate.__table__.create(connection, checkfirst=True)
         StudentUpdateRead.__table__.create(connection, checkfirst=True)
         setup_education_schema(connection)
+        setup_notification_schema(connection)
         RecommendationFeedback.__table__.create(connection, checkfirst=True)
+        SavedDiscoveryOption.__table__.create(connection, checkfirst=True)
+        connection.execute(text("ALTER TABLE saved_discovery_options ENABLE ROW LEVEL SECURITY"))
         LearningCourse.__table__.create(connection, checkfirst=True)
+        setup_learning_sync_schema(connection)
         LearningState.__table__.create(connection, checkfirst=True)
         LearningPlan.__table__.create(connection, checkfirst=True)
         connection.execute(text(
@@ -214,6 +224,8 @@ app.include_router(admin_routes.router)
 app.include_router(student_update_routes.router)
 app.include_router(education_admin_routes.router)
 app.include_router(learning_routes.router)
+app.include_router(notification_delivery_routes.router)
+app.include_router(public_home_routes.router)
 
 
 # In production, serve the React build from this same FastAPI origin. This

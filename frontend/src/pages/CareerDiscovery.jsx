@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FaArrowLeft, FaArrowRight, FaCompass, FaGraduationCap, FaSearch } from "react-icons/fa";
 import StudentUpdateLink from "../components/StudentUpdateLink";
+import CareerSaveButton, { ShortlistNotice } from "../components/CareerSaveButton";
 import StudentLayout from "../layouts/StudentLayout";
+import useCareerShortlist from "../hooks/useCareerShortlist";
 import { get } from "../services/api";
 import "../styles/career-discovery.css";
 
@@ -74,7 +76,7 @@ function MatchAnalysis({ analysis, method }) {
   );
 }
 
-function CareerCard({ item, showingMatches, scoreLabel, compared, compareFull, onCompare, onViewComparison }) {
+function CareerCard({ item, showingMatches, scoreLabel, compared, compareFull, onCompare, onViewComparison, shortlist }) {
   const evidence = showingMatches ? item.evidence || [] : [];
   const skills = showingMatches ? item.skills_to_explore || [] : item.skills || [];
   const nextSteps = item.next_steps || [];
@@ -122,6 +124,8 @@ function CareerCard({ item, showingMatches, scoreLabel, compared, compareFull, o
         </details>
       )}
       <div className="discovery-card-actions">
+        <CareerSaveButton id={item.id} item={item} title={item.title} shortlist={shortlist}
+          pathway={item.kind === "pathway"} className="discovery-action neutral" />
         <button
           type="button"
           className="discovery-action neutral"
@@ -176,8 +180,10 @@ function CareerComparison({ options, headingRef, showingMatches, scoreLabel, onR
 export default function CareerDiscovery() {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get("view") === "matches" ? "matches" : "catalog";
-  const [filters, setFilters] = useState({ mode, ...emptyFilters });
-  const [draft, setDraft] = useState({ mode, value: "" });
+  const initialQuery = searchParams.get("query")?.slice(0, 160) || "";
+  const [filters, setFilters] = useState({ mode, ...emptyFilters, query: initialQuery });
+  const [draft, setDraft] = useState({ mode, value: initialQuery });
+  const shortlist = useCareerShortlist("discovery");
   const [response, setResponse] = useState(null);
   const [context, setContext] = useState(null);
   const [comparison, setComparison] = useState({ mode, items: [] });
@@ -299,6 +305,7 @@ export default function CareerDiscovery() {
             <Link to="/profile-setup">Update profile <FaArrowRight aria-hidden="true" /></Link>
           </div>
         </header>
+        <ShortlistNotice shortlist={shortlist} label="Saved discovery options" />
 
         <section className="discovery-results" aria-labelledby="discovery-results-heading">
           <div className="discovery-results-heading">
@@ -371,6 +378,7 @@ export default function CareerDiscovery() {
                       scoreLabel={scoreLabel}
                       compared={comparedOptions.some((option) => option.id === item.id)}
                       compareFull={compareFull}
+                      shortlist={shortlist}
                       onCompare={toggleComparison}
                       onViewComparison={() => comparisonHeading.current?.focus()}
                     />

@@ -3,7 +3,8 @@ import re
 
 
 COURSE_ID = r"[a-zA-Z0-9_-]{1,100}"
-COURSE_PATH = re.compile(rf"\[([^\]\n]+)\]\(/learning/item/({COURSE_ID})\)")
+LESSON_ID = r"[a-zA-Z0-9_-]{1,120}"
+COURSE_PATH = re.compile(rf"\[([^\]\n]+)\]\(/learning/item/({COURSE_ID})(?:\?lesson={LESSON_ID})?\)")
 LEARNING_QUESTION = re.compile(
     r"\b(courses?|playlists?|learning plans?|learn first|learn next|what should i learn|"
     r"learning trends?|learning paths?|coursework|course progress|my knowledge checks?|my practice scores?)\b", re.I
@@ -18,10 +19,26 @@ NAMED_TOPIC = re.compile(r"\b(?:courses?|playlists?)\s+(?:for|about|in|on)\s+([\
 GENERAL_TOPIC = re.compile(r"\b(my|me|career goal|missing skills|academic level|beginners?|this month|next)\b", re.I)
 PRACTICE_PROGRESS = re.compile(r"\b(my knowledge checks?|my practice scores?)\b", re.I)
 SAVED_EDUCATION = re.compile(r"\bmy saved (education opportunities|scholarships|admissions)\b", re.I)
+NEXT_LESSON = re.compile(r"\bnext (?:available |unchecked )?lesson\b", re.I)
+WEEKLY_PLAN = re.compile(r"\bweekly (?:learning |study )?plan\b", re.I)
+ASSESSMENT_PREP = re.compile(
+    r"\b(?:prepare|practice|practise|revise|study)\b.{0,70}\b(?:assessment|knowledge[- ]check|quiz)\b", re.I
+)
+STUDY_DAYS = dict(enumerate(("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), 1))
 
 
 def is_learning_question(question):
-    return bool(LEARNING_QUESTION.search(question))
+    return bool(LEARNING_QUESTION.search(question) or learning_action(question))
+
+
+def learning_action(question):
+    if NEXT_LESSON.search(question):
+        return "next"
+    if WEEKLY_PLAN.search(question):
+        return "weekly"
+    if ASSESSMENT_PREP.search(question):
+        return "assessment"
+    return None
 
 
 def is_learning_follow_up(question):
@@ -34,7 +51,10 @@ def previous_learning_id(messages, question):
     index = choices[ordinal[1].casefold()] if ordinal else 0
     for message in messages:
         reply = getattr(message, "response", "")
-        if not reply.startswith(("From your learning catalog", "Start with these foundation courses", "Suggested learning plan")):
+        if not reply.startswith((
+            "From your learning catalog", "Start with these foundation courses", "Suggested learning plan",
+            "Your saved weekly learning plan", "Suggested first week",
+        )):
             break
         links = COURSE_PATH.findall(reply)
         if links:
@@ -50,6 +70,13 @@ def _link(item):
     return f"[{_text(item['title'])}](/learning/item/{item['id']})"
 
 
+def _lesson_link(course_id, lesson_id, title):
+    label = _text(title)
+    if not re.fullmatch(COURSE_ID, course_id or "") or not re.fullmatch(LESSON_ID, lesson_id or ""):
+        return label
+    return f"[{label}](/learning/item/{course_id}?lesson={lesson_id})"
+
+
 def _source(item):
     return {"title": item["title"], "source": item.get("provider"), "url": item["source_url"]}
 
@@ -57,6 +84,123 @@ def _source(item):
 def _reply(text, items=()):
     sources = [_source(item) for item in items if item.get("source_url")]
     return text, {"topic": "learning_catalog", "status": "reference", "checked_at": None, "items": sources}
+
+
+def _current_week(plan):
+    for week in (plan or {}).get("weeks", ()):
+        remaining = [task for task in week["tasks"] if task["available"] and not task["completed"]]
+        if remaining:
+            return week, remaining
+    return None, []
+
+
+def _task_line(task):
+    day = STUDY_DAYS.get(task.get("scheduled_day"))
+    link = _lesson_link(task["course_id"], task["lesson_id"], task["lesson_title"])
+    duration = task.get("duration_minutes")
+    return " · ".join(filter(None, (day, link, _text(task["course_title"]), f"{duration} min" if duration else "")))
+
+
+def _catalog_next_lessons(home):
+    seen = set()
+    for item in [*home["continue_learning"], *home["recommendations"], *home["foundations"]]:
+        progress = item.get("progress") or {}
+        if item["id"] in seen or progress.get("dismissed"):
+            continue
+        seen.add(item["id"])
+        if progress.get("next_lesson_id") and progress.get("next_lesson_title") and not progress.get("completed_at"):
+            yield item, _lesson_link(item["id"], progress["next_lesson_id"], progress["next_lesson_title"])
+
+
+def _answer_next_lesson(db, user_id, course_id):
+    from app.services.learning_service import build_learning_course, build_learning_hub
+    from app.services.learning_studio import read_planner
+
+    if course_id:
+        course = build_learning_course(db, user_id, course_id)
+        if not course:
+            return _reply("This course is unavailable in your published learning catalog.")
+        checked = set((course.get("progress") or {}).get("completed_lesson_ids") or ())
+        lesson = next((item for item in course.get("lessons", ()) if item["id"] not in checked), None)
+        if not lesson:
+            return _reply(f"There are no unchecked lessons in {_link(course)}.", [course])
+        link = _lesson_link(course["id"], lesson["id"], lesson["title"])
+        return _reply(f"Your next unchecked lesson is {link} in {_link(course)}.", [course])
+
+    week, tasks = _current_week(read_planner(db, user_id)["plan"])
+    if tasks:
+        return _reply(f"Your next planned lesson is in week {week['number']}.\n\n- {_task_line(tasks[0])}")
+    home = build_learning_hub(db, user_id)
+    suggested = next(_catalog_next_lessons(home), None)
+    if not suggested:
+        return _reply("I couldn’t find an upcoming lesson from your plan or current learning recommendations.")
+    course, link = suggested
+    return _reply(f"Try {link} next in {_link(course)}.", [course])
+
+
+def _answer_weekly_plan(db, user_id):
+    from app.services.learning_service import build_learning_hub
+    from app.services.learning_studio import read_planner
+
+    planner_link = "[Open Learning Planner](/learning-plan)"
+    plan = read_planner(db, user_id)["plan"]
+    if plan:
+        week, tasks = _current_week(plan)
+        days = ", ".join(STUDY_DAYS[day] for day in plan.get("study_days", []) if day in STUDY_DAYS)
+        settings = f"Your saved budget is {plan['weekly_minutes']} minutes a week."
+        if days:
+            settings += f" Your study days are {days}."
+        if not tasks:
+            return _reply(f"Your saved plan has no available unfinished lessons. {settings}\n\n{planner_link} to update the schedule.")
+        bullets = "\n".join(f"- {_task_line(task)}" for task in tasks[:4])
+        remainder = f"\n\n{len(tasks) - 4} more lessons are listed in this week." if len(tasks) > 4 else ""
+        return _reply(
+            f"Your saved weekly learning plan\n\n{settings}\n\nWeek {week['number']} remaining lessons\n\n"
+            f"{bullets}{remainder}\n\n{planner_link} to make changes."
+        )
+
+    home = build_learning_hub(db, user_id)
+    first_week = []
+    for item, lesson in _catalog_next_lessons(home):
+        first_week.append((item, lesson))
+        if len(first_week) == 3:
+            break
+    if not first_week:
+        return _reply(f"I couldn’t find available lessons for a first week. {planner_link} after adding your study goals and interests.")
+    bullets = "\n".join(f"- {lesson} · {_link(item)}" for item, lesson in first_week)
+    return _reply(
+        f"Suggested first week\n\nTry these lessons one at a time.\n\n{bullets}\n\n"
+        f"{planner_link} to choose study days and save your schedule.",
+        [item for item, _ in first_week],
+    )
+
+
+def _answer_assessment_preparation(db, user_id, course_id):
+    from app.services.learning_checks import CHECKS
+    from app.services.learning_service import build_learning_course, build_learning_hub
+
+    if course_id:
+        course = build_learning_course(db, user_id, course_id)
+        if not course:
+            return _reply("This course is unavailable in your published learning catalog.")
+    else:
+        home = build_learning_hub(db, user_id)
+        course = next((item for item in [
+            *home["continue_learning"], *home["recommendations"], *home["foundations"],
+        ] if item["id"] in CHECKS and not (item.get("progress") or {}).get("dismissed")), None)
+        if not course:
+            return _reply("I couldn’t find a published knowledge check in your current learning suggestions. Open a course that includes a knowledge check to prepare for it.")
+    check = CHECKS.get(course["id"])
+    if not check:
+        return _reply(f"{_link(course)} has no published knowledge check. Review its learning objectives and try a lesson exercise.", [course])
+    topics = ", ".join(topic.upper() if topic in ("html", "sql") else _text(topic).capitalize() for topic in check["topics"])
+    return _reply(
+        f"Prepare for the knowledge check in {_link(course)}. Start with {topics}.\n\n"
+        "- Review the linked study material.\n"
+        "- Try a course exercise, then explain your approach from memory.\n"
+        "- Open the course knowledge check and review your feedback after submitting.",
+        [course, {"title": f"{topics} study reference", "source_url": check["source_url"]}],
+    )
 
 
 def _answer_course(item, question, reason):
@@ -170,6 +314,13 @@ def answer_learning_question(db, user_id, question, course_id=None):
         build_learning_course, build_learning_hub, learning_signals, load_catalog, recommend_courses,
     )
 
+    action = learning_action(question)
+    if action == "next":
+        return _answer_next_lesson(db, user_id, course_id)
+    if action == "weekly":
+        return _answer_weekly_plan(db, user_id)
+    if action == "assessment":
+        return _answer_assessment_preparation(db, user_id, course_id)
     if course_id:
         item = build_learning_course(db, user_id, course_id)
         if item is None:

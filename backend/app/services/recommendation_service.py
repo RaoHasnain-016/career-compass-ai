@@ -1,4 +1,4 @@
-from app.services.education_stage_service import education_stage
+from app.services.recommendation_profile import normalize_student
 
 
 def safe_list(value):
@@ -62,7 +62,8 @@ def calculate_percentage_match(student_items, career_items):
 
 
 def calculate_academic_score(profile, career):
-    marks = normalize_academic_score(profile)
+    performance = normalize_student(profile).performance
+    marks = performance or 0
     minimum_marks = float(career.minimum_marks) if career.minimum_marks is not None else 0
 
     level_status = academic_stage_status(profile, career)
@@ -74,6 +75,9 @@ def calculate_academic_score(profile, career):
 
     if minimum_marks <= 0:
         return 20, "eligible"
+
+    if performance is None:
+        return 0, "requires_verification"
 
     if marks >= minimum_marks:
         return 20, "eligible"
@@ -96,18 +100,11 @@ def normalize_academic_score(profile):
     GPA out of four, or a GPA out of five. Existing profiles without this
     metadata retain the historical percentage interpretation.
     """
-    raw_score = float(profile.marks_cgpa) if profile.marks_cgpa is not None else 0
-    preference = str(getattr(profile, "study_preference", "") or "").lower()
-
-    if "academic scale: gpa out of 4" in preference:
-        return min(100, max(0, (raw_score / 4) * 100))
-    if "academic scale: gpa out of 5" in preference:
-        return min(100, max(0, (raw_score / 5) * 100))
-    return min(100, max(0, raw_score))
+    return normalize_student(profile).performance or 0
 
 
 def academic_stage_status(profile, career):
-    level = education_stage(profile.academic_level)
+    level = normalize_student(profile).stage
     required = str(career.required_education or "").lower()
 
     higher_study = any(term in required for term in (
@@ -121,13 +118,13 @@ def academic_stage_status(profile, career):
         return "foundation_stage"
     if level in {"senior_secondary", "diploma"} and higher_study:
         return "foundation_stage"
-    if level == "undergraduate" and ("master" in required or "postgraduate" in required):
+    if level == "undergraduate" and any(term in required for term in ("master", "postgraduate", "doctoral", "phd", "mphil")):
         return "foundation_stage"
     return "eligible"
 
 
 def stage_guidance(profile, career):
-    level = education_stage(profile.academic_level)
+    level = normalize_student(profile).stage
     country = str(getattr(profile, "country", "") or "your country")
 
     if level == "school":
@@ -315,16 +312,20 @@ def generate_human_explanation(
         f"{career.title} is a {confidence_level.lower()} for you with a {score}% match score."
     )
 
-    if eligibility_status == "eligible":
+    if eligibility_status == "eligible" and float(getattr(career, "minimum_marks", None) or 0) > 0:
         parts.append(
-            "Your academic performance meets the basic requirement for this career."
+            "Your grade meets the minimum listed in the career catalog. Confirm entry requirements with the provider."
         )
+    elif eligibility_status == "eligible":
+        parts.append("The career catalog lists no minimum grade. Confirm programme or employer requirements before applying.")
     elif eligibility_status == "foundation_stage":
         parts.append(stage_guidance(career=career, profile=profile))
     elif eligibility_status == "near_eligible":
         parts.append(
             "Your academic performance is close to the required level, so this career is still possible with improvement."
         )
+    elif eligibility_status == "requires_verification":
+        parts.append("Add a grade and its scale to compare against the catalog's stated grade requirement.")
     else:
         parts.append(
             "Your academic score is currently below the recommended requirement for this career."

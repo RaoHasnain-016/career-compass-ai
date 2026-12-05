@@ -18,6 +18,7 @@ from app.models.resource_model import LearningResource
 from app.models.saved_career_model import SavedCareer
 from app.models.chat_model import ChatMessage
 from app.routes.recommendation_routes import list_active_recommendations
+from app.services.recommendation_profile import career_domain_allowed, normalize_student
 from app.schemas.chatbot_schema import ChatbotRequest
 from app.services.bedrock_career_service import ask_bedrock_career
 from app.services.casual_chat_service import answer_casual_chat
@@ -42,7 +43,7 @@ from app.services.chatbot_knowledge_service import (
 from app.services.general_chat_service import answer_general_question
 from app.services.learning_chat import (
     answer_education_opportunity, answer_learning_lesson, answer_learning_question, answer_saved_education,
-    is_learning_follow_up, is_learning_question, is_saved_education_question, previous_learning_id,
+    is_learning_follow_up, is_learning_question, is_saved_education_question, learning_action, previous_learning_id,
 )
 from app.services.local_chat_service import (
     LocalChatError, ask_local_chatbot, ask_local_general_chatbot, local_chat_pilot_available, reply_language,
@@ -163,6 +164,8 @@ def ask_chatbot(
 
     user = get_current_db_user(firebase_user, db)
     user_id = user.user_id
+    active_student = ((getattr(user, "role", "") or "").casefold() == "student"
+                      and (getattr(user, "status", "") or "").casefold() == "active")
     boundary = conversation_boundary(db, user_id, request.context_after_id)
 
     selected_career = None
@@ -179,10 +182,13 @@ def ask_chatbot(
     if casual is not None:
         return save_chat_reply(db, user_id, question, ChatbotReply(casual, "casual_chat"))
     saved_education_question = is_saved_education_question(question)
-    if request.learning_lesson_id or request.education_opportunity_id or saved_education_question:
-        if user.role != "student" or user.status != "active":
+    explicit_learning_action = learning_action(question) and not request.education_opportunity_id
+    if request.learning_lesson_id or request.education_opportunity_id or saved_education_question or explicit_learning_action:
+        if not active_student:
             raise HTTPException(status_code=403, detail="An active student account is required.")
-        if request.learning_lesson_id:
+        if explicit_learning_action:
+            reply, evidence = answer_learning_question(db, user_id, question, request.learning_course_id)
+        elif request.learning_lesson_id:
             reply, evidence = answer_learning_lesson(db, user_id, request.learning_course_id, request.learning_lesson_id)
         elif request.education_opportunity_id:
             reply, evidence = answer_education_opportunity(db, user_id, request.education_opportunity_id)
@@ -202,7 +208,7 @@ def ask_chatbot(
         recent = recent_chat_messages(db, user_id, boundary)
         course_id = previous_learning_id(recent, question)
     if learning_question or (course_id and is_learning_follow_up(question)):
-        if user.role != "student" or user.status != "active":
+        if not active_student:
             raise HTTPException(status_code=403, detail="An active student account is required.")
         answer, evidence = answer_learning_question(db, user_id, question, course_id)
         return save_chat_reply(db, user_id, question, ChatbotReply(answer, "learning_guidance"), evidence)
@@ -240,7 +246,8 @@ def ask_chatbot(
     signal = predict_chat_signal(question)
     resource_tab = learning_resource_format(question, signal.intent)
     analysis_intent = personal_analysis_intent(question)
-    stage = education_stage(getattr(profile, "academic_level", None))
+    profile_context = normalize_student(profile)
+    stage = profile_context.stage
     match = retrieve_matchmesh_chat(
         question, profile, history=chat_history, intent_hint=signal.intent, learned_language=signal.language,
     )
@@ -270,7 +277,7 @@ def ask_chatbot(
     recommendations = []
     focused_matches = []
     if stage != "school":
-        saved_matches = list_active_recommendations(db, user_id)
+        saved_matches = list_active_recommendations(db, user_id, profile)
         recommendations = saved_matches[:3]
         focus_id = getattr(selected_career, "career_id", None) or getattr(profile, "selected_career_id", None)
         if analysis_intent == "explain" and (requested_name or focus_id):
@@ -295,6 +302,8 @@ def ask_chatbot(
             career_uuid = recommendations[0].career_id
         if career_uuid is not None:
             selected_career = active_career(db, career_uuid)
+            if selected_career is not None and not career_domain_allowed(profile_context, selected_career):
+                selected_career = None
             if selected_career is None and recommendations:
                 selected_career = recommendations[0].career
 

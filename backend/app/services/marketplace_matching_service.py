@@ -11,16 +11,14 @@ from pathlib import Path
 import re
 import unicodedata
 
-from app.services.education_stage_service import education_stage
+from app.services.career_assessment_service import assessed_focus
 from app.services.matchmesh_ranker import CHANNELS, load_matchmesh_ranker
+from app.services.recommendation_profile import (
+    DOMAIN_LABELS, STRATEGY_VERSION, career_domain_allowed, country_code, domains_for, normalize_student,
+)
 
 
 _CATALOG_PATH = Path(__file__).resolve().parents[2] / "ml" / "data" / "marketplace_pathways.json"
-_COUNTRIES = {
-    "pakistan": "PK", "united kingdom": "GB", "england": "GB", "great britain": "GB", "uk": "GB",
-    "united states": "US", "united states of america": "US", "usa": "US", "canada": "CA",
-    "australia": "AU", "india": "IN", "global": "global",
-}
 _PROFILE_FIELDS = {"subjects": "favorite_subjects", "skills": "skills", "interests": "interests"}
 _EVIDENCE_TYPES = {"subjects": "subject", "skills": "skill", "interests": "interest", "direction": "direction"}
 _STOP_WORDS = frozenset(
@@ -80,10 +78,8 @@ def _similarity(left, right):
 
 
 def _scope(country):
-    label = str(country or "").strip().casefold()
-    if label in _COUNTRIES:
-        return _COUNTRIES[label]
-    return label.upper() if len(label) == 2 and label.isascii() and label.isalpha() else None
+    code = country_code(country)
+    return code if code != "global" or str(country or "").strip().casefold() == "global" else None
 
 
 def _profile_value(profile, key):
@@ -106,14 +102,11 @@ def _labels(values):
 
 
 def _profile_signals(profile):
-    signals = {channel: _labels(_profile_value(profile, key)) for channel, key in _PROFILE_FIELDS.items()}
-    preferences = {}
-    for part in str(_profile_value(profile, "study_preference") or "").split("|"):
-        key, separator, value = part.partition(":")
-        if separator:
-            preferences[key.strip().casefold()] = value.strip()
+    context = normalize_student(profile)
+    signals = {channel: _labels(getattr(context, channel)) for channel in _PROFILE_FIELDS}
+    preferences = context.preferences
     directions = _labels([
-        preferences.get("career direction"), preferences.get("education stream"), _profile_value(profile, "class_degree"),
+        context.direction, preferences.get("education stream"), context.qualification,
     ])
     academic_level = _profile_value(profile, "academic_level") or ""
     signals["direction"] = [
@@ -297,25 +290,39 @@ def _match_reason(evidence):
     return None
 
 
+def _catalog_option(row, sources):
+    source = sources.get(row.get("source"))
+    return {
+        "id": row["id"], "title": row["title"], "field": row["field"], "kind": row["kind"],
+        "route_type": _route_type(row),
+        "considerations": row.get("considerations", []),
+        "description": row["description"], "education_requirement": row["education_requirement"],
+        "next_steps": row["next_steps"], "countries": row["countries"], "skills": row["skills"],
+        "subjects": row["subjects"], "interests": row["interests"],
+        "source": {"label": source["title"], "url": source["url"], "scope": source["scope"]} if source else None,
+    }
+
+
+def discovery_catalog_options(option_ids):
+    ids = set(option_ids)
+    if not ids:
+        return {}
+    _, candidates, sources, _ = _index()
+    return {candidate.row["id"]: _catalog_option(candidate.row, sources)
+            for candidate in candidates if candidate.row["id"] in ids}
+
+
 def _result(match, sources, student_skills):
     candidate, _, score, evidence = match
     row = candidate.row
-    source = sources.get(row.get("source"))
     student_skill_terms = [set(_terms(skill)) for skill in student_skills]
     skills_to_explore = [
         skill for skill in row["skills"]
         if not any(set(_terms(skill)).issubset(known) for known in student_skill_terms)
     ]
     return {
-        "id": row["id"], "title": row["title"], "field": row["field"], "kind": row["kind"],
-        "route_type": _route_type(row), "why": _match_reason(evidence),
-        "considerations": row.get("considerations", []),
-        "description": row["description"], "education_requirement": row["education_requirement"],
-        "next_steps": row["next_steps"], "countries": row["countries"], "skills": row["skills"],
-        "skills_to_explore": skills_to_explore,
-        "subjects": row["subjects"], "interests": row["interests"],
+        **_catalog_option(row, sources), "why": _match_reason(evidence), "skills_to_explore": skills_to_explore,
         "match_score": round(score * 100) if score else None, "evidence": evidence,
-        "source": {"label": source["title"], "url": source["url"], "scope": source["scope"]} if source else None,
     }
 
 
@@ -323,7 +330,9 @@ def analyze_marketplace(profile, *, query="", country=None, field=None, kind=Non
     """Return scoped and optionally personalized suggestions from a trusted, local catalog."""
     model, candidates, sources, version = _index()
     signals, preferences = _profile_signals(profile)
-    stage = education_stage(_profile_value(profile, "academic_level"))
+    context = normalize_student(profile)
+    focus = assessed_focus(context)
+    stage = context.stage
     profile_country = _profile_value(profile, "country") or preferences.get("country")
     scoped_country = _scope(country or profile_country)
     eligible = [item for item in candidates if _eligible(item, stage, scoped_country)]
@@ -344,10 +353,10 @@ def analyze_marketplace(profile, *, query="", country=None, field=None, kind=Non
         if query and search_score < _SEARCH_FLOOR:
             continue
         profile_score, evidence = 0.0, []
-        if ranker and usable_profile:
+        if ranker and usable_profile and stage != "exploring" and career_domain_allowed(context, item.row):
             features, recorded_facts = _fit_features(model, signals, signal_vectors, item, stage)
             model_fit = ranker.predict(features)
-            if recorded_facts and model_fit >= ranker.minimum_fit:
+            if any(fact["type"] != "skill" for fact in recorded_facts) and model_fit >= ranker.minimum_fit:
                 profile_score, evidence = model_fit, recorded_facts
         if not browse and not query and not profile_score:
             continue
@@ -356,13 +365,22 @@ def analyze_marketplace(profile, *, query="", country=None, field=None, kind=Non
             continue
         results.append((item, search_score, profile_score, evidence))
 
-    results.sort(key=lambda match: (-match[1], -match[2], match[0].row["title"].casefold(), match[0].row["id"]))
+    def rank_order(match):
+        item, search_score, model_fit, _ = match
+        assessment_preference = bool(focus and focus in domains_for([item.row["field"]]) and model_fit)
+        return -search_score, -(model_fit + 0.025 * assessment_preference), item.row["title"].casefold(), item.row["id"]
+
+    results.sort(key=rank_order)
     ranked = [match for match in results if match[2]]
     route_types = list(dict.fromkeys(_route_type(item.row) for item, _, _, _ in ranked))
     evidence_count = len({fact["value"].casefold() for _, _, _, evidence in ranked for fact in evidence})
     analysis = None
     if not browse:
-        if ranker is None:
+        if stage == "exploring":
+            summary = "Add your current qualification and education stage to get personalized pathways."
+        elif context.has_conflicting_interests and not focus:
+            summary = "Your profile covers more than one field. Use the career assessment to choose which one to explore first."
+        elif ranker is None:
             summary = "The trained model is unavailable. You can still browse pathways for your stage."
         elif ranked:
             summary = f"The trained model found {len(ranked)} options with supporting profile evidence. Compare their study requirements and first steps."
@@ -371,6 +389,9 @@ def analyze_marketplace(profile, *, query="", country=None, field=None, kind=Non
         analysis = {
             "summary": summary, "route_count": len(route_types), "route_types": route_types,
             "profile_evidence_count": evidence_count,
+            "clarification_suggested": context.has_conflicting_interests and not focus,
+            "assessment_focus": DOMAIN_LABELS.get(focus),
+            "country_verification_required": not scoped_country or scoped_country == "global",
         }
     return {
         "education_stage": stage, "country": scoped_country, "catalog_version": version, "catalog_count": len(candidates),
@@ -383,6 +404,7 @@ def analyze_marketplace(profile, *, query="", country=None, field=None, kind=Non
             "status": "browse" if browse else "trained" if ranker else "unavailable",
             "summary": "The model learns preferences from labeled profiles and ranks options using evidence in the education catalog.",
             "score_label": "Model fit", "model_version": ranker.version if ranker else None,
+            "eligibility_version": STRATEGY_VERSION,
         },
         "profile_signals": signals, "needs_profile": stage == "exploring" or not usable_profile,
     }

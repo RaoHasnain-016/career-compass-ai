@@ -5,11 +5,12 @@ import StudentLayout from "../layouts/StudentLayout";
 import StudentUpdateLink from "../components/StudentUpdateLink";
 import { LearningCard, learningFormatLabel } from "../components/LearningRail";
 import { get } from "../services/api";
-import { getLearningCatalog } from "../services/learningService";
-import { EDUCATION_CATEGORIES } from "../services/studentUpdatesService";
+import { discoverLearningOnline, getLearningCatalog } from "../services/learningService";
+import { EDUCATION_CATEGORIES, getUniversitySuggestions } from "../services/studentUpdatesService";
 import "../styles/workspace-discovery.css";
 
-const areas = { learning: "Learning catalog", career: "Careers and pathways", education: "Education opportunities" };
+const areas = { learning: "Learning catalog", career: "Careers and pathways", education: "Education opportunities", study: "Universities and programmes" };
+const educationFilters = ["category", "location", "university", "deadline_from", "deadline_to"];
 const formats = ["course", "playlist", "video", "article", "path", "project"];
 const pageSize = 12;
 const educationOffsetLimit = 5000;
@@ -23,9 +24,26 @@ function loadArea(area, params, signal, limit, offset) {
     }
     return getLearningCatalog(filters, { signal });
   }
+  if (area === "study") return getUniversitySuggestions({ signal }).then((data) => {
+    const options = [...(data.domestic || []), ...(data.international || [])];
+    const words = q.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const items = options.filter((option) => {
+      const content = [option.institution, option.title, option.level, option.country].join(" ").toLocaleLowerCase();
+      return (!params.has("country") || option.country === params.get("country"))
+        && (!params.has("level") || option.level === params.get("level"))
+        && words.every((word) => content.includes(word));
+    });
+    return {
+      items: items.slice(offset, offset + limit), total: items.length,
+      countries: [...new Set(options.map((option) => option.country).filter(Boolean))].sort(),
+      levels: [...new Set(options.map((option) => option.level).filter(Boolean))].sort(),
+    };
+  });
   const query = new URLSearchParams({ limit, offset });
   query.set(area === "career" ? "query" : "q", q);
-  if (area === "education" && params.has("category")) query.set("category", params.get("category"));
+  if (area === "education") for (const name of educationFilters) {
+    if (params.has(name)) query.set(name, params.get(name));
+  }
   const endpoint = area === "career" ? "/career-discovery/catalog" : "/student-updates/education";
   return get(`${endpoint}?${query}`, { signal }).then((result) => area === "career"
     ? { items: result.results, total: result.match_count }
@@ -34,6 +52,15 @@ function loadArea(area, params, signal, limit, offset) {
 
 function ResultCard({ area, item }) {
   if (area === "learning") return <LearningCard item={item} />;
+  if (area === "study") return <article className="cc-card workspace-search-card">
+    <p className="workspace-search-meta">{[item.country, item.level].filter(Boolean).join(" · ")}</p>
+    <h3>{item.institution || item.title}</h3>
+    {item.title !== item.institution && <p>{item.title}</p>}
+    <div className="cc-actions">
+      {item.id && <Link className="learning-text-link" to={`/universities?option=${encodeURIComponent(item.id)}`}>Programme details</Link>}
+      <StudentUpdateLink className="learning-text-link" url={item.url}>Official source</StudentUpdateLink>
+    </div>
+  </article>;
   return (
     <article className="cc-card workspace-search-card">
       <p className="workspace-search-meta">{area === "career" ? item.field : [EDUCATION_CATEGORIES[item.category], item.source].filter(Boolean).join(" · ")}</p>
@@ -48,6 +75,7 @@ function ResultCard({ area, item }) {
       ) : (
         <div className="cc-actions">
           <StudentUpdateLink className="learning-text-link" url={item.url}>Official source</StudentUpdateLink>
+          <Link className="learning-text-link" to={`/education-updates?opportunity=${encodeURIComponent(item.id)}`}>Details</Link>
           <Link className="learning-text-link" to="/chatbot" state={{ educationOpportunityId: item.id, prompt: "Explain this education opportunity." }}>Ask AI</Link>
         </div>
       )}
@@ -55,13 +83,36 @@ function ResultCard({ area, item }) {
   );
 }
 
+function LiveLearningCard({ item }) {
+  return <article className="learning-live-card" data-format={item.format}>
+    <p className="workspace-search-meta">{item.live_source} · {item.format === "article" ? "Research paper" : "Video"}</p>
+    <h3>{item.title}</h3>
+    <p>{item.description}</p>
+    {item.provider_published_at && <p className="learning-card-meta">Published {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(Date.parse(item.provider_published_at))}</p>}
+    {item.channel_title && <p className="learning-card-meta">Channel: {item.channel_title}</p>}
+    <div className="cc-actions"><StudentUpdateLink className="cc-btn secondary" url={item.source_url}>Open original source</StudentUpdateLink></div>
+  </article>;
+}
+
 function SearchFilters({ params, scope, result }) {
-  if (scope === "education") return (
+  if (scope === "education") return <>
     <label>Category<select className="cc-select" name="category" defaultValue={params.get("category") || ""}>
       <option value="">Any category</option>
       {Object.entries(result?.categories || EDUCATION_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label>
-  );
+    <label>Location<input className="cc-input" name="location" maxLength={100} defaultValue={params.get("location") || ""} /></label>
+    <label>University<input className="cc-input" name="university" maxLength={100} defaultValue={params.get("university") || ""} /></label>
+    <label>Deadline from<input className="cc-input" name="deadline_from" type="date" defaultValue={params.get("deadline_from") || ""} /></label>
+    <label>Deadline to<input className="cc-input" name="deadline_to" type="date" defaultValue={params.get("deadline_to") || ""} /></label>
+  </>;
+  if (scope === "study") return <>
+    {[["country", "Country", result?.countries], ["level", "Study level", result?.levels]].map(([name, label, values]) =>
+      <label key={name}>{label}<select className="cc-select" name={name} defaultValue={params.get(name) || ""}>
+        <option value="">Any</option>
+        {[...new Set([params.get(name), ...(values || [])].filter(Boolean))].map((value) => <option key={value}>{value}</option>)}
+      </select></label>
+    )}
+  </>;
   if (scope !== "learning") return null;
   const facets = result?.facets;
   const options = [
@@ -79,7 +130,7 @@ function SearchFilters({ params, scope, result }) {
     ))}
     <label>Maximum minutes<input className="cc-input" type="number" name="duration_max" min={1} max={100000} defaultValue={params.get("duration_max") || ""} /></label>
     <label>Price<select className="cc-select" name="is_free" defaultValue={params.get("is_free") || ""}><option value="">Any</option><option value="true">Verified free</option><option value="false">Verified paid</option></select></label>
-    <label>Sort<select className="cc-select" name="sort" defaultValue={params.get("sort") || "relevant"}><option value="relevant">Most relevant</option><option value="recommended">Recommended</option><option value="recent">Recently added</option><option value="shortest">Shortest duration</option></select></label>
+    <label>Sort<select className="cc-select" name="sort" defaultValue={params.get("sort") || "relevant"}><option value="relevant">Most relevant</option><option value="recommended">Recommended</option><option value="recent">Recently added</option><option value="verified">Recently verified</option><option value="shortest">Shortest duration</option></select></label>
   </>;
 }
 
@@ -113,6 +164,14 @@ export default function WorkspaceSearch() {
         .then((result) => showResult(area, result))
         .catch(() => showResult(area, { error: true }));
     });
+    const term = (search.get("q") || "").trim();
+    if (term.length >= 3) {
+      discoverLearningOnline(term, { signal: controller.signal })
+        .then((result) => showResult("live", result))
+        .catch(() => showResult("live", { error: true }));
+    } else {
+      showResult("live", { items: [], providers: [] });
+    }
     return () => controller.abort();
   }, [key, submitted, attempt, offset, scope]);
 
@@ -146,13 +205,32 @@ export default function WorkspaceSearch() {
 
   return (
     <StudentLayout className="workspace-discovery">
-      <header className="cc-page-header"><div><h1>Search workspace</h1><p>Find courses, practical projects, career pathways, and verified education opportunities.</p></div></header>
+      <header className="cc-page-header"><div><h1>Search workspace</h1><p>Find courses, careers, university programmes, and verified education opportunities.</p></div></header>
       <form className="cc-card workspace-search-form" role="search" onSubmit={search} key={key}>
         <label className="workspace-search-field">Search term<input type="search" className="cc-input" name="q" defaultValue={params.get("q") || ""} maxLength={100} placeholder="For example, Python or scholarships" /></label>
         <label>Search in<select name="scope" className="cc-select" defaultValue={scope} onChange={changeScope}><option value="all">Everywhere</option>{Object.entries(areas).map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select></label>
         <button type="submit" className="cc-btn"><FaSearch aria-hidden="true" /> Search</button>
         {submitted && scope !== "all" && <div className="workspace-search-filters"><SearchFilters scope={scope} params={params} result={results[scope]} /></div>}
       </form>
+      {submitted && params.has("q") && <section className="learning-live-discovery" aria-labelledby="workspace-live-title">
+        <header className="learning-section-heading">
+          <div><h2 id="workspace-live-title">Live internet learning results</h2><p className="learning-section-description">Current public research and video metadata. Original provider pages show access and availability.</p></div>
+          <span className="learning-live-badge">LIVE SEARCH</span>
+        </header>
+        {(params.get("q") || "").trim().length < 3 ? <p className="cc-status">Enter at least 3 characters to search live providers.</p>
+          : !results.live ? <p className="cc-status" role="status">Searching live providers…</p>
+          : results.live.error ? <p className="cc-status" role="status">Live providers are unavailable right now. Your workspace results remain below.</p>
+            : <>
+              <ul className="learning-live-providers" aria-label="Live search providers">
+                {(results.live.providers || []).map((provider) => <li key={provider.id} data-state={provider.status}>
+                  <strong>{provider.name}</strong><span>{provider.status === "setup_required" ? "Video search needs an API key" : provider.status === "unavailable" ? "Temporarily unavailable" : `${provider.count} found`}</span>
+                </li>)}
+              </ul>
+              {results.live.items?.length ? <div className="learning-result-grid learning-live-grid">{results.live.items.map((item) => <LiveLearningCard item={item} key={item.id} />)}</div>
+                : <p className="cc-status">No live matches from connected providers. Try a broader search; catalogue and official opportunity results appear below.</p>}
+              <p className="learning-live-disclaimer">Live links are not saved to your account. Access, pricing, and availability vary by provider.</p>
+            </>}
+      </section>}
       {submitted && selectedAreas.map((area) => {
         const { items, total, error } = results[area] || {};
         return (

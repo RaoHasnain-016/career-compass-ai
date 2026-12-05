@@ -1,4 +1,4 @@
-import { del, get, post } from "./api";
+import { del, get, post, put } from "./api";
 
 export function normalizeSavedCareers(response) {
   if (!response) return [];
@@ -33,5 +33,18 @@ export async function saveCareer(careerId) {
 
 export async function removeSavedCareer(careerId) {
   if (!careerId) throw new Error("Career id is required.");
-  return del(`/saved-careers/${careerId}`);
+  try {
+    return await del(`/saved-careers/${careerId}`);
+  } catch (error) {
+    if (error.status !== 404 || error.message !== "Saved career not found") throw error;
+  }
 }
+
+export async function getSavedDiscoveryOptions() {
+  const response = await get("/saved-careers/discovery");
+  if (!Array.isArray(response?.saved_options)) throw new Error("Invalid saved options response.");
+  return response.saved_options;
+}
+
+export const saveDiscoveryOption = (id) => put(`/saved-careers/discovery/${encodeURIComponent(id)}`);
+export const removeDiscoveryOption = (id) => del(`/saved-careers/discovery/${encodeURIComponent(id)}`);

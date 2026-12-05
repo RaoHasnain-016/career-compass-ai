@@ -1,0 +1,12 @@
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS saved_discovery_options (
+  user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  option_id VARCHAR(120) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, option_id)
+);
+
+ALTER TABLE saved_discovery_options ENABLE ROW LEVEL SECURITY;
+
+COMMIT;

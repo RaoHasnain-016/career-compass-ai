@@ -57,12 +57,12 @@ export function educationOptionsFor(country) {
 export function studentStageFor(level = "") {
   const value = String(level ?? "").trim().toLowerCase();
   if (Object.hasOwn(profileStagePrompts, value)) return value;
-  if (/\b(matric\w*|ssc|(?:class|grade)\s+(?:9|10)|o[ -]?levels?)\b/.test(value)) return "school";
+  if (/\b(matric\w*|ssc|(?:class|grade)\s+(?:6|7|8|9|10)|o[ -]?levels?)\b/.test(value)) return "school";
   if (/\b(diploma|dae|technical|vocational|vet|polytechnic|associate degree|short.cycle|post.secondary)\b/.test(value)) return "diploma";
-  if (/\b(intermediate|(?:senior|upper|higher) secondary|sixth form|a.level|high school senior|(?:class|grade) (?:11|12)|hssc|f\.?sc|ics|i\.?com)\b/.test(value)) return "senior_secondary";
+  if (/\b(intermediate|(?:senior|upper|higher) secondary|sixth form|a.level|high school senior|(?:class|grade) (?:11|12)|hssc|f\.?sc|ics|i\.?com|pre[ -]?(?:medical|engineering))\b|^f\.?a\.?$/.test(value)) return "senior_secondary";
   if (/\b(secondary|gcse|middle|high school)\b/.test(value)) return "school";
-  if (/\b(bachelor\w*|undergraduate)\b|^graduation$/.test(value)) return "undergraduate";
-  if (/\b(master\w*|graduate|post[ -]?grad(?:uate|uation)?|doctoral|phd)\b/.test(value)) return "postgraduate";
+  if (/\b(master\w*|graduate|post[ -]?grad(?:uate|uation)?|doctoral|ph\.?d|m\.?phil|m\.?sc|ms)\b/.test(value)) return "postgraduate";
+  if (/\b(bachelor\w*|undergraduate|b\.?sc|bba|bs|llb|mbbs)\b|^graduation$/.test(value)) return "undergraduate";
   return "exploring";
 }
 

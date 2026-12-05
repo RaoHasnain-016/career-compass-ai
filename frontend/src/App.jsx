@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import RouteBoundary, { PageLoading } from "./components/AppState";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
@@ -10,6 +11,7 @@ const WelcomeOnboarding = lazy(() => import("./pages/WelcomeOnboarding"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const ProfileSetup = lazy(() => import("./pages/ProfileSetup"));
 const AssessmentSummary = lazy(() => import("./pages/AssessmentSummary"));
+const CareerAssessment = lazy(() => import("./pages/CareerAssessment"));
 const RecommendationLoading = lazy(() => import("./pages/RecommendationLoading"));
 const Recommendations = lazy(() => import("./pages/Recommendations"));
 const CareerDiscovery = lazy(() => import("./pages/CareerDiscovery"));
@@ -49,6 +51,7 @@ const ManageLearning = lazy(() => import("./pages/admin/ManageLearning"));
 const ManageRoadmaps = lazy(() => import("./pages/admin/ManageRoadmaps"));
 const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
 const ManageEducation = lazy(() => import("./pages/admin/ManageEducation"));
+const NotificationDelivery = lazy(() => import("./pages/admin/NotificationDelivery"));
 
 // These modules import Firebase and icon code. Loading them only when the
 // visitor opens a protected route keeps the public landing page lightweight.
@@ -67,7 +70,8 @@ function adminPage(page) {
 function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<div className="app-route-loader">Loading...</div>}>
+      <RouteBoundary>
+      <Suspense fallback={<PageLoading />}>
         <Routes>
         <Route path="/" element={<Landing />} />
 
@@ -82,6 +86,7 @@ function App() {
         <Route path="/interests" element={<Navigate to="/profile-setup?step=interests" replace />} />
         <Route path="/skills" element={<Navigate to="/profile-setup?step=skills" replace />} />
         <Route path="/assessment-summary" element={protectedPage(<AssessmentSummary />)} />
+        <Route path="/career-assessment" element={protectedPage(<CareerAssessment />)} />
         <Route path="/recommendation-loading" element={protectedPage(<RecommendationLoading />)} />
         <Route path="/recommendations" element={protectedPage(<Recommendations />)} />
         <Route path="/career-discovery" element={protectedPage(<CareerDiscovery />)} />
@@ -121,10 +126,12 @@ function App() {
         <Route path="/admin/learning" element={adminPage(<ManageLearning />)} />
         <Route path="/admin/reports" element={adminPage(<AdminReports />)} />
         <Route path="/admin/education" element={adminPage(<ManageEducation />)} />
+        <Route path="/admin/delivery" element={adminPage(<NotificationDelivery />)} />
 
         <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+      </RouteBoundary>
 
       <Suspense fallback={null}>
         <FloatingChatbotButton />

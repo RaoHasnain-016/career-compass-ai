@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date
 from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -11,10 +12,12 @@ from app.database import SessionLocal
 from app.models import Career, RoadmapStage, StudentUpdate, User
 from app.models.education_update_model import SavedEducationOpportunity, StudentUpdatePreferences
 from app.services.career_news_service import get_career_news
+from app.services.education_maintenance import education_refresh_status
 from app.services.education_updates_service import (
     CATEGORIES, HEC_NAME, PREFERENCE_CATEGORIES, _insert, education_feed, education_notifications, import_hec_updates,
     preference_data, valid_timezone, visible_education_opportunity,
 )
+from app.services.notification_delivery import stored_learning_notices
 from app.services.student_updates_service import (
     INBOX_LIMIT, archive_visible_notification, archived_items, inbox_items, learning_notification_items, load_audience, mark_visible_read,
     news_category, news_matches, restore_notification,
@@ -59,6 +62,7 @@ def get_inbox(user_id, audience, articles, read_ids=None):
         related = education_notifications(db, user_id, audience, prefs)
         if "learning" not in prefs["disabled_categories"]:
             related.extend(learning_notification_items(db, user_id))
+            related.extend(stored_learning_notices(db, user_id))
         career_articles = [article for article in articles if article.get("source") != HEC_NAME]
         items = inbox_items(db, user_id, audience, career_articles, additional=related, disabled=prefs["disabled_categories"])
         if read_ids is not None:
@@ -192,24 +196,32 @@ def save_notification_preferences(
 @router.get("/education")
 async def education_updates(
     response: Response, q: str = Query("", max_length=100), category: str | None = Query(None, max_length=32),
+    location: str = Query("", max_length=120), university: str = Query("", max_length=160),
+    deadline_from: date | None = None, deadline_to: date | None = None,
+    sort: Literal["recent", "deadline"] = "recent",
     saved: bool = False, offset: int = Query(0, ge=0, le=5000), limit: int = Query(12, ge=1, le=24),
     user_id: UUID = Depends(current_student_id),
 ):
     response.headers["Cache-Control"] = "private, no-store"
     if category and category not in CATEGORIES:
         raise HTTPException(422, "Unknown education category.")
-    audience, feed = await fetch_updates(user_id)
+    if deadline_from and deadline_to and deadline_from > deadline_to:
+        raise HTTPException(422, "The end of the deadline range must be on or after the start.")
 
     def read():
+        audience = get_audience(user_id)
         with SessionLocal() as db:
-            return education_feed(db, user_id, audience, query=q, category=category, only_saved=saved, offset=offset, limit=limit)
+            status, refreshed_at = education_refresh_status(db)
+            rows = education_feed(
+                db, user_id, audience, query=q, category=category, location=location, university=university,
+                deadline_from=deadline_from, deadline_to=deadline_to, sort=sort, only_saved=saved, offset=offset, limit=limit,
+            )
+        return {
+            **rows, "categories": CATEGORIES, "refreshed_at": refreshed_at,
+            "source_status": "profile_needed" if audience.stage == "exploring" else status,
+        }
 
-    hec = next((source for source in feed.get("sources", []) if source.get("name") == HEC_NAME), None)
-    return {
-        **(await run_in_threadpool(read)), "categories": CATEGORIES,
-        "source_status": hec["status"] if hec else feed.get("status"),
-        "refreshed_at": hec.get("checked_at") if hec else None,
-    }
+    return await run_in_threadpool(read)
 
 
 @router.get("/education/{opportunity_id}")

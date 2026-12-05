@@ -162,6 +162,22 @@ function CourseReader({ item, onUpdate }) {
         </div>
       </section>
       {error && <p className="cc-status" role="alert">{error}</p>}
+      <section className="cc-card">
+        <label htmlFor="course-recommendation-feedback"><strong>How does this fit your learning plan?</strong></label>
+        <div className="cc-actions">
+          <select id="course-recommendation-feedback" value={progress.recommendation_feedback || "clear"}
+            disabled={Boolean(busy)} onChange={(event) => save("feedback", { recommendation_feedback: event.target.value })}>
+            <option value="clear">No feedback</option>
+            <option value="relevant">Relevant to my plan</option>
+            <option value="explore">I want to explore this</option>
+            <option value="not_interested">Not interested</option>
+            <option value="already_know">I already know this</option>
+            <option value="too_easy">Too easy</option>
+            <option value="too_advanced">Too advanced</option>
+            <option value="wrong_stage">Wrong education stage</option>
+          </select>
+        </div>
+      </section>
 
       {isArticle && (selected || hasFacts) && (
         <nav className="studio-contents" aria-label="On this page">
@@ -248,7 +264,13 @@ function CourseReader({ item, onUpdate }) {
         </section>
       )}
       {isProject && studyTools && <ProjectEvidence courseId={item.id} project={studyTools.project} completed={Boolean(progress.completed_at)} />}
-      {studyTools?.knowledge_check?.questions?.length > 0 && <KnowledgeCheck courseId={item.id} check={studyTools.knowledge_check} />}
+      {studyTools?.knowledge_check?.questions?.length > 0 && <>
+        <div className="cc-actions"><Link className="cc-btn secondary" to="/chatbot"
+          state={{ learningCourseId: item.id, prompt: "Help me prepare for this knowledge check." }}>
+          <FaRobot aria-hidden="true" /> Prepare for this knowledge check
+        </Link></div>
+        <KnowledgeCheck courseId={item.id} check={studyTools.knowledge_check} />
+      </>}
       {isArticle && <LearningRail title="Related reading" compact items={(item.related || []).filter((row) => row.format === "article")} />}
       <LearningRail title={isArticle ? "Related courses and projects" : "Related learning"} compact items={(item.related || []).filter((row) => !isArticle || row.format !== "article")} />
       {item.related_resources?.length > 0 && (

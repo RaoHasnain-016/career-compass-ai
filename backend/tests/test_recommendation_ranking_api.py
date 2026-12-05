@@ -90,6 +90,36 @@ class RecommendationRankingApiTests(unittest.TestCase):
         self.model.assert_not_called()
         self.db.commit.assert_not_called()
 
+    def test_health_profile_filters_stale_software_matches_and_selection(self):
+        self.profile.academic_level = "Undergraduate"
+        self.profile.study_preference = "Career direction: Health & Science"
+        self.profile.selected_career_id = self.rows[0].career_id
+        self.db.scalar.side_effect = [self.rows[0].career_id, self.rows[0].career]
+        result = self.client.get("/recommendations/me")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["recommendations"], [])
+        self.assertFalse(result.json()["match_status"]["active_career_relevant"])
+
+    def test_assessment_is_student_only_and_keeps_profile_preferences(self):
+        profile = self.profile
+        profile.academic_level = "Matric"
+        profile.study_preference = "Video learning | Career direction: Health & Science"
+        self.db.scalar.return_value = profile
+        with patch.object(routes, "get_current_db_user", return_value=Mock(role="admin", status="active")):
+            self.assertEqual(self.client.get("/recommendations/assessment").status_code, 403)
+            self.assertEqual(self.client.put("/recommendations/assessment", json={"reset": True}).status_code, 403)
+        with patch.object(routes, "get_current_db_user", return_value=Mock(role="student", status="active")):
+            response = self.client.get("/recommendations/assessment")
+            self.assertEqual(response.headers["cache-control"], "private, no-store")
+            self.assertEqual(response.json()["question"]["id"], "focus")
+            data = self.client.put("/recommendations/assessment", json={"question_id": "focus", "choice": "health"})
+            self.assertEqual(data.json()["question"]["id"], "approach")
+            self.assertTrue(profile.study_preference.startswith("Video learning | Career direction: Health & Science"))
+            invalid = self.client.put("/recommendations/assessment", json={"question_id": "focus", "choice": "computing"})
+            self.assertEqual(invalid.status_code, 422)
+            self.assertEqual(self.client.put("/recommendations/assessment", json={"reset": True}).json()["answered"], 0)
+            self.assertEqual(profile.study_preference, "Video learning | Career direction: Health & Science")
+
     def test_saved_profile_without_rows_reports_never_calculated(self):
         self.rows.clear()
         self.profile.academic_level = "Bachelor"
