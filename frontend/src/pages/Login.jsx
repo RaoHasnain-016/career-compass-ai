@@ -97,7 +97,7 @@ function Login() {
 
         if (active) navigate(redirectTo, { replace: true });
       } else {
-        navigate("/verify-email", { replace: true });
+        navigate("/verify-email", { replace: true, state: { from } });
       }
     });
 
@@ -130,7 +130,7 @@ function Login() {
       await result.user.reload();
 
       if (!auth.currentUser?.emailVerified) {
-        navigate("/verify-email", { replace: true });
+        navigate("/verify-email", { replace: true, state: { from } });
         return;
       }
 
@@ -267,8 +267,9 @@ function Login() {
             </button>
 
             <p className="login-footer-text">
-              Don&apos;t have an account? <Link to="/signup">Sign up</Link>
+              Don&apos;t have an account? <Link to="/signup" state={from ? { from } : undefined}>Sign up</Link>
             </p>
+            <p className="login-footer-text"><Link to="/admin">Administrator sign in</Link></p>
           </div>
         </div>
 

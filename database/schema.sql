@@ -6,6 +6,7 @@ CREATE TABLE users (
   full_name VARCHAR(100) NOT NULL,
   email VARCHAR(150) UNIQUE NOT NULL,
   role VARCHAR(30) NOT NULL DEFAULT 'Student',
+  auth_provider VARCHAR(40) NOT NULL DEFAULT 'unknown',
   status VARCHAR(30) DEFAULT 'active',
   photo_url TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

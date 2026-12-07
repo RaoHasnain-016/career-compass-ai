@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FaArrowRight, FaExternalLinkAlt, FaSearch } from "react-icons/fa";
 import LearningRail, { LearningArtwork, LearningCard, learningFormatLabel } from "../components/LearningRail";
 import LearningCollections, { LearningActivity, PracticalLearning } from "../components/LearningCollections";
+import YouTubeLearningLibrary from "../components/YouTubeLearningLibrary";
 import { auth } from "../firebase/firebase";
 import StudentLayout from "../layouts/StudentLayout";
 import { discoverLearningOnline, getLearningCatalog, getLearningHome, updateLearningState } from "../services/learningService";
@@ -342,6 +343,7 @@ export default function LearningHub() {
             {!hub.personalized && <p className="cc-status">Explore the foundation materials below. <Link className="learning-text-link" to="/profile-setup">Add subjects, interests, and skills for personal suggestions</Link>.</p>}
             <LearningCollections home={homeCollections} excluded={(hub.continue_learning || []).map(({ id }) => id)} onDismiss={dismiss} {...railProps} />
             <PracticalLearning items={withUpdate(hub.practical_courses)} {...railProps} />
+            <YouTubeLearningLibrary />
             <LearningActivity stats={hub.stats} achievements={hub.achievements} assessment={hub.assessment_summary} />
             <LearningRail title="Saved learning" items={savedItems} compact {...railProps} />
             <LearningRail title="Recently viewed" items={withUpdate(hub.recently_viewed)} compact {...railProps} />

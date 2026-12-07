@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   onAuthStateChanged,
@@ -16,10 +16,16 @@ import {
   FaSignOutAlt,
 } from "react-icons/fa";
 import { auth } from "../firebase/firebase";
+import { syncFirebaseUser } from "../services/authService";
 import "../styles/email-verification.css";
 
 function EmailVerification() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
+  const redirectTo = typeof from?.pathname === "string" && from.pathname.startsWith("/") && !from.pathname.startsWith("//")
+    ? from.pathname + (from.search || "") + (from.hash || "")
+    : "/dashboard";
 
   const [currentUser, setCurrentUser] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -40,7 +46,14 @@ function EmailVerification() {
       await user.reload();
 
       if (auth.currentUser?.emailVerified) {
-        navigate("/dashboard", { replace: true });
+        try {
+          await syncFirebaseUser(auth.currentUser);
+          navigate(redirectTo, { replace: true });
+        } catch (syncError) {
+          console.error("Verified account sync failed:", syncError);
+          setError("Email verified, but account sync failed. Check the backend is running, then sign in again.");
+          setChecking(false);
+        }
         return;
       }
 
@@ -49,7 +62,7 @@ function EmailVerification() {
     });
 
     return () => unsubscribe();
-  }, [navigate]);
+  }, [navigate, redirectTo]);
 
   const handleSendVerification = async () => {
     setError("");
@@ -96,10 +109,11 @@ function EmailVerification() {
       await auth.currentUser.reload();
 
       if (auth.currentUser.emailVerified) {
-        setMessage("Email verified successfully. Redirecting to dashboard...");
+        await syncFirebaseUser(auth.currentUser);
+        setMessage("Email verified successfully. Opening your requested page...");
 
         setTimeout(() => {
-          navigate("/dashboard", { replace: true });
+          navigate(redirectTo, { replace: true });
         }, 900);
       } else {
         setError(

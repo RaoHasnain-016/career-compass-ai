@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   createUserWithEmailAndPassword,
@@ -51,6 +51,11 @@ function isGoogleUser(user) {
 
 function Signup() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
+  const redirectTo = typeof from?.pathname === "string" && from.pathname.startsWith("/") && !from.pathname.startsWith("//")
+    ? from.pathname + (from.search || "") + (from.hash || "")
+    : "/dashboard";
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -96,14 +101,14 @@ function Signup() {
           console.error("Backend sync failed:", error);
         }
 
-        if (active) navigate("/dashboard", { replace: true });
+        if (active) navigate(redirectTo, { replace: true });
       } else {
-        navigate("/verify-email", { replace: true });
+        navigate("/verify-email", { replace: true, state: { from } });
       }
     });
 
     return () => { active = false; unsubscribe(); };
-  }, [navigate]);
+  }, [navigate, redirectTo]);
 
   const validateForm = () => {
     if (!fullName.trim()) {
@@ -181,7 +186,7 @@ function Signup() {
 
       await sendEmailVerification(activeUser);
 
-      navigate("/verify-email", { replace: true });
+      navigate("/verify-email", { replace: true, state: { from } });
     } catch (error) {
       console.error(error);
       setError(getSignupErrorMessage(error));
@@ -208,7 +213,7 @@ function Signup() {
 
       await syncFirebaseUser(result.user);
 
-      navigate("/dashboard", { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       console.error(error);
       setError(getSignupErrorMessage(error));

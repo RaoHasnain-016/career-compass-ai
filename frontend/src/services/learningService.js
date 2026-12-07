@@ -18,6 +18,7 @@ export function getLearningCatalog(filters = {}, options) {
 
 export const discoverLearningOnline = (query, options) =>
   get(`/learning/discover?${new URLSearchParams({ q: query })}`, options);
+export const discoverYoutubeLibrary = (options) => get("/learning/youtube-library", options);
 
 export const getAdminLearningCourses = () => get(adminCourses);
 export const createLearningCourse = (course) => post(adminCourses, course);

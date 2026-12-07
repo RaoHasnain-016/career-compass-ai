@@ -1,0 +1,57 @@
+.youtube-learning-library {
+  display: grid;
+  gap: 17px;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 23px);
+  border: 1px solid var(--dashboard-line, #e2e8f0);
+  border-radius: 18px;
+  background: var(--dashboard-surface, #fff);
+  box-shadow: 0 4px 16px rgb(23 26 43 / 4%);
+}
+.youtube-library-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.youtube-library-header h2, .youtube-library-header p { margin: 0; }
+.youtube-library-header h2 { margin-top: 3px; color: var(--dashboard-ink, #172033); font-size: clamp(1.15rem, 2vw, 1.45rem); letter-spacing: -.025em; }
+.youtube-library-header p { margin-top: 4px; color: var(--dashboard-muted, #64748b); font-size: .88rem; }
+.youtube-library-eyebrow { color: var(--dashboard-primary, #1266c3); font-size: .7rem; font-weight: 800; letter-spacing: .09em; }
+.youtube-library-header .cc-btn { flex: none; min-height: 42px; }
+.youtube-library-hint, .youtube-library-status, .youtube-library-disclaimer { margin: 0; color: var(--dashboard-muted, #64748b); font-size: .83rem; line-height: 1.5; }
+.youtube-library-status { padding: 12px 14px; border-radius: 10px; background: #f4f7fb; }
+.youtube-library-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.youtube-library-summary strong { color: var(--dashboard-ink, #172033); font-size: 1rem; }
+.youtube-library-summary span { color: var(--dashboard-muted, #64748b); font-size: .82rem; }
+.youtube-learning-shelf { min-width: 0; }
+.youtube-learning-shelf > header { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.youtube-learning-shelf > header h3 { margin: 0; color: var(--dashboard-ink, #172033); font-size: 1rem; letter-spacing: -.01em; }
+.youtube-learning-shelf > header span { color: var(--dashboard-muted, #64748b); font-size: .76rem; }
+.youtube-learning-shelf > ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(72vw, 225px);
+  gap: 11px;
+  overflow-x: auto;
+  margin: 0;
+  padding: 2px 2px 11px;
+  list-style: none;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-color: #c6d0df transparent;
+}
+.youtube-learning-shelf li { min-width: 0; scroll-snap-align: start; }
+.youtube-learning-card { overflow: hidden; border: 1px solid var(--dashboard-line, #e2e8f0); border-radius: 12px; background: #fff; }
+.youtube-learning-card > a { display: block; height: 100%; color: inherit; text-decoration: none; }
+.youtube-learning-card > a:hover h4, .youtube-learning-card > a:focus-visible h4 { color: var(--dashboard-primary, #1266c3); }
+.youtube-learning-artwork { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #edf2f8; }
+.youtube-learning-artwork img { width: 100%; height: 100%; object-fit: cover; }
+.youtube-learning-play { position: absolute; right: 9px; bottom: 8px; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: rgb(12 31 55 / 82%); color: #fff; font-size: .72rem; }
+.youtube-learning-copy { display: grid; align-content: start; gap: 5px; min-height: 106px; padding: 10px 11px 12px; }
+.youtube-learning-channel, .youtube-learning-copy time { overflow: hidden; color: var(--dashboard-muted, #64748b); font-size: .73rem; text-overflow: ellipsis; white-space: nowrap; }
+.youtube-learning-copy h4 { display: -webkit-box; overflow: hidden; margin: 0; color: var(--dashboard-ink, #172033); font-size: .85rem; font-weight: 700; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.youtube-library-local-link { justify-self: start; color: var(--dashboard-primary, #1266c3); font-size: .85rem; font-weight: 700; }
+.youtube-library-local-link svg { margin-inline-start: 4px; }
+@media (max-width: 560px) {
+  .youtube-learning-library { gap: 14px; padding: 14px; }
+  .youtube-library-header { align-items: flex-start; flex-direction: column; }
+  .youtube-library-header .cc-btn { width: 100%; justify-content: center; }
+  .youtube-learning-shelf > ul { grid-auto-columns: min(76vw, 230px); }
+}
+@media (prefers-reduced-motion: reduce) { .youtube-learning-shelf > ul { scroll-behavior: auto; } }

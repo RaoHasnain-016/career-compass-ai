@@ -116,6 +116,12 @@ def apply_startup_schema_patches():
     with engine.begin() as connection:
         connection.execute(
             text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_provider "
+                "VARCHAR(40) NOT NULL DEFAULT 'unknown'"
+            )
+        )
+        connection.execute(
+            text(
                 """
                 ALTER TABLE student_profiles
                 ALTER COLUMN study_preference TYPE TEXT

@@ -9,7 +9,7 @@ export default function AdminRoute({ children }) {
   useEffect(() => {
     let active = true;
     getCurrentBackendUser()
-      .then((user) => active && setAllowed(user?.role?.toLowerCase() === "admin"))
+      .then((user) => active && setAllowed(user?.role?.toLowerCase() === "admin" && user?.status?.toLowerCase() === "active"))
       .catch(() => active && setAllowed(false));
     return () => { active = false; };
   }, []);

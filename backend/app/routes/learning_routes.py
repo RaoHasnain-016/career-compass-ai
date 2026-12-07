@@ -1,5 +1,6 @@
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -25,7 +26,7 @@ from app.services.learning_service import (
     public_course_filter, purge_expired_provider_metadata, recommend_courses, related_learning_candidate, utc_now, write_state,
 )
 from app.services.learning_sources import LearningSourceError, fetch_youtube_playlist, search_youtube_playlists, youtube_key_configured
-from app.services.youtube_service import search_youtube_videos
+from app.services.youtube_service import YOUTUBE_LEARNING_CATEGORIES, search_youtube_video_page, search_youtube_videos
 from app.services.learning_studio import (
     read_planner, read_portfolio, read_studio, reschedule_plan_task, save_knowledge_attempt, save_note,
     save_planner, save_project, set_portfolio_listing,
@@ -200,6 +201,73 @@ def hub(db: Session = Depends(get_db), user: User = Depends(student_user)):
     return build_learning_hub(db, user.user_id)
 
 
+@router.get("/youtube-library")
+def youtube_learning_library(response: Response, user: User = Depends(student_user)):
+    """Fetch a cached, category-based set of public YouTube lessons on demand."""
+    private_response(response)
+    if not youtube_key_configured():
+        return {"status": "setup_required", "total": 0, "categories": []}
+
+    def fetch(category):
+        return search_youtube_video_page(category["query"], max_results=30)
+
+    def to_item(category, video):
+        video_id = video["youtube_video_id"]
+        return {
+            "id": f"youtube-{video_id}",
+            "youtube_video_id": video_id,
+            "title": video["title"],
+            "description": video["description"],
+            "channel_title": video["channel_title"],
+            "published_at": video["published_at"],
+            "thumbnail_url": video["thumbnail_url"],
+            "video_url": video["video_url"],
+            "category": category["title"],
+            "provider": "YouTube",
+            "format": "video",
+        }
+
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        pages = list(workers.map(fetch, YOUTUBE_LEARNING_CATEGORIES))
+
+    seen = set()
+    categories = []
+    for category, page in zip(YOUTUBE_LEARNING_CATEGORIES, pages):
+        videos = []
+        for video in page["items"]:
+            video_id = video["youtube_video_id"]
+            if video_id in seen:
+                continue
+            seen.add(video_id)
+            videos.append(to_item(category, video))
+        categories.append({"id": category["id"], "title": category["title"], "items": videos,
+                           "has_more": bool(page["next_page_token"])})
+
+    if len(seen) < 100:
+        for index, (category, page) in enumerate(zip(YOUTUBE_LEARNING_CATEGORIES, pages)):
+            if not page["next_page_token"]:
+                continue
+            extra = search_youtube_video_page(category["query"], max_results=30,
+                                              page_token=page["next_page_token"])
+            for video in extra["items"]:
+                video_id = video["youtube_video_id"]
+                if video_id in seen:
+                    continue
+                seen.add(video_id)
+                categories[index]["items"].append(to_item(category, video))
+            categories[index]["has_more"] = bool(extra["next_page_token"])
+            if len(seen) >= 100:
+                break
+
+    total = len(seen)
+    return {
+        "status": "ready" if total >= 100 else "partial",
+        "total": total,
+        "minimum_target": 100,
+        "categories": categories,
+    }
+
+
 @router.get("/discover")
 def discover_learning_online(
     response: Response,
@@ -222,7 +290,7 @@ def discover_learning_online(
     if not youtube_key_configured():
         providers.append({"id": "youtube", "name": "YouTube videos", "status": "setup_required", "count": 0})
     else:
-        videos = search_youtube_videos(query, max_results=5)
+        videos = search_youtube_videos(query, max_results=20)
         for video in videos:
             items.append({
                 "id": f"youtube-live-{video['youtube_video_id']}",

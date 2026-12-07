@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { FaArrowRight, FaCalendarAlt, FaPlay } from "react-icons/fa";
 import LearningRail, { LearningArtwork, learningFormatLabel } from "./LearningRail";
 import { LearningActivity, PracticalLearning } from "./LearningCollections";
+import YouTubeLearningLibrary from "./YouTubeLearningLibrary";
 import { getLearningHome, learningItemPath, updateLearningState } from "../services/learningService";
 import { learningPriorities } from "../services/profileDetails";
 
@@ -159,6 +160,7 @@ export default function DashboardLearning() {
               <Link key={format} className="learning-text-link" to={personalCatalog({ format })}>{learningFormatLabel(format)}s <FaArrowRight aria-hidden="true" /></Link>
             ))} />;
           })}
+          <YouTubeLearningLibrary />
           {!!home.practical_courses?.length && <>
             {actionError && <p className="cc-status" role="alert">This learning preference could not be saved. Try again.</p>}
             <PracticalLearning items={home.practical_courses} onSave={togglePracticalSave} busy={busy} />
