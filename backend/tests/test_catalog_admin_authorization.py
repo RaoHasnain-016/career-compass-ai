@@ -48,7 +48,7 @@ class CatalogAdminAuthorizationTests(TestCase):
             RoadmapStage: RoadmapStage(stage_id=stage_id, status=True, **{**roadmap, "career_id": career_id}),
             LearningResource: LearningResource(resource_id=resource_id, status=True, **resource),
             User: SimpleNamespace(user_id=user_id, full_name="Synthetic learner", email="learner@example.org",
-                                  role="student", status="active"),
+                                  firebase_uid="fixture-target", role="student", status="active"),
         }
         self.actor = None
         self.db = Mock()
@@ -57,16 +57,27 @@ class CatalogAdminAuthorizationTests(TestCase):
         for routes in (admin_routes, career_routes, roadmap_routes, resource_routes):
             self.app.include_router(routes.router)
         self.app.dependency_overrides[get_db] = lambda: self.db
+        firebase_get_user = patch.object(admin_routes.firebase_auth, "get_user", return_value=SimpleNamespace(disabled=False))
+        firebase_update_user = patch.object(admin_routes.firebase_auth, "update_user")
+        firebase_get_user.start()
+        firebase_update_user.start()
+        self.addCleanup(firebase_get_user.stop)
+        self.addCleanup(firebase_update_user.stop)
         self.client = self.enterContext(TestClient(self.app))
 
     def query_model(self, model):
         def filtered(*predicates):
             identity_lookup = model is User and predicates[0].left.key == "firebase_uid"
-            row = self.actor if identity_lookup else self.rows[model]
+            if identity_lookup:
+                lookup_uid = str(getattr(predicates[0].right, "value", ""))
+                row = self.actor if lookup_uid == "fixture-actor" else None
+            else:
+                row = self.rows[model]
             result = Mock()
             result.first.return_value = row
             result.all.return_value = [row]
             result.order_by.return_value = result
+            result.count.return_value = 2
             return result
 
         query = Mock()
@@ -75,7 +86,7 @@ class CatalogAdminAuthorizationTests(TestCase):
 
     def sign_in(self, role, status):
         self.app.dependency_overrides[get_current_firebase_user] = lambda: {"uid": "fixture-actor"}
-        self.actor = SimpleNamespace(role=role, status=status)
+        self.actor = SimpleNamespace(user_id=uuid4(), firebase_uid="fixture-actor", role=role, status=status)
 
     def writes(self):
         for path, identifier, create in self.catalog:

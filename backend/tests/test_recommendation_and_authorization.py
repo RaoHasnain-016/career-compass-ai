@@ -158,7 +158,7 @@ class RecommendationScoringTests(unittest.TestCase):
 
 class AdminAuthorizationTests(unittest.TestCase):
     def test_admin_role_is_accepted_case_insensitively(self):
-        self.assertIsNone(require_admin(SimpleNamespace(role="ADMIN")))
+        self.assertIsNone(require_admin(SimpleNamespace(role="ADMIN", status="active")))
 
     def test_student_role_is_rejected(self):
         with self.assertRaises(HTTPException) as error:
