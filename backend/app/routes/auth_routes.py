@@ -1,11 +1,10 @@
-import os
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user_model import User
+from app.services.admin_identity import is_allowlisted_admin
 from app.services.student_updates_service import record_student_update
 from app.utils.auth_dependency import get_current_firebase_user
 
@@ -47,19 +46,14 @@ def firebase_login(
         )
 
     user = db.query(User).filter(User.firebase_uid == firebase_uid).first()
+    is_admin = is_allowlisted_admin(email, firebase_user.get("email_verified") is True)
 
     if not user:
-        admin_emails = {
-            item.strip().casefold()
-            for item in os.getenv("ADMIN_EMAILS", "").split(",")
-            if item.strip()
-        }
         user = User(
             firebase_uid=firebase_uid,
             full_name=full_name,
             email=email,
-            role=("admin" if firebase_user.get("email_verified") is True
-                  and email.casefold() in admin_emails else "student"),
+            role="admin" if is_admin else "student",
             auth_provider=auth_provider,
             photo_url=photo_url,
             status="active"
@@ -79,12 +73,7 @@ def firebase_login(
         user.email = email
         user.photo_url = photo_url
         user.auth_provider = auth_provider
-        admin_emails = {
-            item.strip().casefold()
-            for item in os.getenv("ADMIN_EMAILS", "").split(",")
-            if item.strip()
-        }
-        if firebase_user.get("email_verified") is True and email.casefold() in admin_emails:
+        if is_admin:
             user.role = "admin"
         db.commit()
         db.refresh(user)

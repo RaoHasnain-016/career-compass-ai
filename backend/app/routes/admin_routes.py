@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta, timezone
-import os
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -21,6 +20,7 @@ from app.models.video_resource_model import VideoResource
 from app.models.learning_model import LearningCourse, LearningState
 from app.models.education_update_model import EducationOpportunity
 from app.models.student_update_model import StudentUpdate
+from app.services.admin_identity import configured_admin_emails, is_allowlisted_admin
 from app.services.education_stage_service import education_stage
 from app.utils.admin_dependency import require_active_admin
 from app.utils.auth_dependency import get_current_firebase_user
@@ -54,8 +54,7 @@ def require_admin(user: User):
 
 
 def _is_allowlisted_admin(firebase_user):
-    allowed = {value.strip().casefold() for value in os.getenv("ADMIN_EMAILS", "").split(",") if value.strip()}
-    return bool(firebase_user.email_verified and (firebase_user.email or "").casefold() in allowed)
+    return is_allowlisted_admin(firebase_user.email, firebase_user.email_verified)
 
 
 def _get_or_create_synced_user(firebase_uid: str, db: Session):
@@ -420,8 +419,7 @@ def update_user_role(
     if user.user_id == admin_user.user_id and role.casefold() != "admin":
         raise HTTPException(status_code=409, detail="You cannot remove your own administrator role.")
 
-    configured_admins = {value.strip().casefold() for value in os.getenv("ADMIN_EMAILS", "").split(",") if value.strip()}
-    if user.email.casefold() in configured_admins and role.casefold() != "admin":
+    if user.email.casefold() in configured_admin_emails() and role.casefold() != "admin":
         raise HTTPException(status_code=409, detail="This allowlisted administrator must be removed from ADMIN_EMAILS before demotion.")
 
     if user.role.casefold() == "admin" and role.casefold() != "admin" and user.status.casefold() == "active":

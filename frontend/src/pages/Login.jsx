@@ -44,6 +44,12 @@ function isGoogleUser(user) {
   return user?.providerData?.some((provider) => provider.providerId === "google.com");
 }
 
+function destinationForAccount(syncResult, fallback) {
+  return syncResult?.user?.role?.toLowerCase() === "admin" && fallback === "/dashboard"
+    ? "/admin"
+    : fallback;
+}
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -89,13 +95,14 @@ function Login() {
 
       if (!active || !auth.currentUser) return;
       if (auth.currentUser.emailVerified || isGoogleUser(auth.currentUser)) {
+        let syncResult;
         try {
-          await syncFirebaseUser(auth.currentUser);
+          syncResult = await syncFirebaseUser(auth.currentUser);
         } catch (error) {
           console.error("Backend sync failed:", error);
         }
 
-        if (active) navigate(redirectTo, { replace: true });
+        if (active) navigate(destinationForAccount(syncResult, redirectTo), { replace: true });
       } else {
         navigate("/verify-email", { replace: true, state: { from } });
       }
@@ -134,9 +141,9 @@ function Login() {
         return;
       }
 
-      await syncFirebaseUser(auth.currentUser);
+      const syncResult = await syncFirebaseUser(auth.currentUser);
 
-      navigate(redirectTo, { replace: true });
+      navigate(destinationForAccount(syncResult, redirectTo), { replace: true });
     } catch (error) {
       console.error(error);
       setError(getLoginErrorMessage(error));
@@ -154,9 +161,9 @@ function Login() {
       const result = await signInWithPopup(auth, googleProvider);
       recordSessionActivity(result.user);
 
-      await syncFirebaseUser(result.user);
+      const syncResult = await syncFirebaseUser(result.user);
 
-      navigate(redirectTo, { replace: true });
+      navigate(destinationForAccount(syncResult, redirectTo), { replace: true });
     } catch (error) {
       console.error(error);
       setError(getLoginErrorMessage(error));

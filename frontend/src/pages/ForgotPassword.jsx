@@ -34,20 +34,18 @@ function ForgotPassword() {
       setLoading(true);
       await sendPasswordResetEmail(auth, email.trim());
 
-      setSuccess(
-        "Password reset link has been sent to your email. Please check your inbox."
-      );
+      setSuccess("If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.");
       setEmail("");
     } catch (error) {
-      console.error(error);
-
       if (error.code === "auth/invalid-email") {
         setError("Invalid email address.");
       } else if (error.code === "auth/user-not-found") {
-        setError("No account found with this email.");
+        setSuccess("If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.");
+        setEmail("");
       } else if (error.code === "auth/too-many-requests") {
         setError("Too many requests. Please try again later.");
       } else {
+        console.error("Password reset request failed:", error);
         setError("Failed to send reset email. Please try again.");
       }
     } finally {
