@@ -5,7 +5,7 @@ import unittest
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -16,7 +16,21 @@ from app.services.education_updates_service import HEC, SOURCES
 
 
 class PublicHomeTests(unittest.TestCase):
-    def test_recent_learning_requires_a_current_public_curated_entry(self):
+    def test_stats_exclude_inactive_careers_and_count_each_roadmap_once(self):
+        engine = create_engine(
+            "sqlite+pysqlite:///:memory:", poolclass=StaticPool, connect_args={"check_same_thread": False},
+        )
+        self.addCleanup(engine.dispose)
+        # Test only the fields used by the aggregate, without Postgres ARRAY columns.
+        with engine.begin() as conn:
+            conn.execute(text("CREATE TABLE careers (career_id TEXT PRIMARY KEY, status BOOLEAN)"))
+            conn.execute(text("CREATE TABLE roadmap_stages (career_id TEXT, status BOOLEAN)"))
+            conn.execute(text("INSERT INTO careers VALUES ('a', true), ('b', true), ('c', false)"))
+            conn.execute(text("INSERT INTO roadmap_stages VALUES ('a', true), ('a', true), ('b', false), ('c', true)"))
+        with self.client_for(engine) as client:
+            self.assertEqual(client.get("/public/stats").json(), {"career_count": 2, "roadmap_count": 1})
+
+    def test_learning_catalog_includes_current_public_entries_and_excludes_private_rows(self):
         engine = create_engine(
             "sqlite+pysqlite:///:memory:", poolclass=StaticPool, connect_args={"check_same_thread": False},
         )
@@ -43,9 +57,31 @@ class PublicHomeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["cache-control"], "public, max-age=300")
         items = response.json()["items"]
-        self.assertEqual([item["id"] for item in items], ["recent"])
-        self.assertEqual(items[0]["lesson_count"], 1)
+        self.assertEqual({item["id"] for item in items}, {"old", "recent", "other"})
+        self.assertEqual(response.json()["total_count"], 3)
+        recent = next(item for item in items if item["id"] == "recent")
+        self.assertEqual(recent["lesson_count"], 1)
         self.assertNotIn("moderator_fields", items[0])
+
+    def test_featured_feed_balances_formats_before_limiting(self):
+        engine = create_engine(
+            "sqlite+pysqlite:///:memory:", poolclass=StaticPool, connect_args={"check_same_thread": False},
+        )
+        self.addCleanup(engine.dispose)
+        LearningCourse.__table__.create(engine)
+        now = datetime.now(timezone.utc)
+        with Session(engine) as db:
+            for index, kind in enumerate(("video", "video", "video", "video", "article", "project", "course")):
+                db.add(LearningCourse(
+                    id=f"item-{index}", source_url=f"https://example.org/{index}", provenance="curated",
+                    publication_status="published", verification_status="verified", created_at=now - timedelta(days=index),
+                    content={"title": f"Item {index}", "provider": "Publisher", "format": kind, "category": "Data"},
+                ))
+            db.commit()
+        with self.client_for(engine) as client:
+            result = client.get("/public/learning?limit=4").json()
+        self.assertEqual(result["total_count"], 7)
+        self.assertEqual({item["format"] for item in result["items"]}, {"video", "article", "project", "course"})
 
     def client_for(self, engine):
         def get_test_db():
@@ -76,6 +112,7 @@ class PublicHomeTests(unittest.TestCase):
             }
             notices = (
                 ("Official scholarship", {"url": "https://www.hec.gov.pk/scholarship"}),
+                ("Official notice without dates", {"url": "https://www.hec.gov.pk/entry-test", "published_at": None, "deadline": None}),
                 ("Draft", {"status": "draft"}),
                 ("Unverified", {"last_verified_at": None}),
                 ("Stale", {"last_verified_at": now - timedelta(days=31)}),
@@ -96,6 +133,8 @@ class PublicHomeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["cache-control"], "public, max-age=60")
         items = response.json()["items"]
-        self.assertEqual([item["title"] for item in items], ["Official scholarship"])
+        self.assertEqual([item["title"] for item in items], ["Official scholarship", "Official notice without dates"])
         self.assertEqual(items[0]["category"], "Scholarships")
         self.assertEqual(set(items[0]), {"title", "category", "url", "source", "published_at", "deadline"})
+        self.assertIsNone(items[1]["published_at"])
+        self.assertIsNone(items[1]["deadline"])

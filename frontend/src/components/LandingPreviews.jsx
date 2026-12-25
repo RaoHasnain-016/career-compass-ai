@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { FiBarChart2, FiBookOpen, FiCheck, FiChevronLeft, FiChevronRight, FiCompass, FiLayers, FiPlay, FiTarget } from "react-icons/fi";
+import { FiArrowRight, FiBarChart2, FiBookOpen, FiCheck, FiChevronLeft, FiChevronRight, FiCompass, FiLayers, FiPause, FiPlay, FiTarget } from "react-icons/fi";
+import { courseCoverSizes, landingArtwork } from "../data/landingArtwork";
 import { bundledLearningArtwork } from "../data/learningArtwork";
 import preview from "../data/landingPreview.json";
 import { learningPlayback, playbackEmbedUrl } from "../services/learningPlayback.mjs";
-import { getPublicPreview } from "../services/publicHomepage";
 
 // The public sample uses the seeded Data Analyst roadmap and editorial catalog.
 const { catalog, career, roadmap } = preview;
@@ -54,7 +54,7 @@ export function DashboardPreview() {
               <div className="lp-preview-split">
                 <div className="lp-preview-match">
                   <FiCompass aria-hidden="true" /><small>Career to explore</small>
-                  <strong>{career.title}</strong><span>Mathematics · Statistics</span>
+                  <strong>{career.title}</strong><span>Mathematics Â· Statistics</span>
                 </div>
                 <div className="lp-preview-white"><small>Skills to build</small><strong>SQL and Python</strong><span>For your data analytics path</span></div>
               </div>
@@ -65,8 +65,8 @@ export function DashboardPreview() {
             </>
           )}
           {tab === 1 && <div className="lp-preview-stack">
-            <div className="lp-preview-white"><small>Current skills</small><strong>{demoSkills.join(" · ")}</strong><span>Recorded in your sample profile</span></div>
-            <div className="lp-preview-white"><small>Missing for {career.title}</small><strong>{career.required_skills.filter((skill) => !demoSkills.includes(skill)).join(" · ")}</strong>
+            <div className="lp-preview-white"><small>Current skills</small><strong>{demoSkills.join(" Â· ")}</strong><span>Recorded in your sample profile</span></div>
+            <div className="lp-preview-white"><small>Missing for {career.title}</small><strong>{career.required_skills.filter((skill) => !demoSkills.includes(skill)).join(" Â· ")}</strong>
               <Link to="/learning/item/postgresql-sql-tutorial">Build SQL with the PostgreSQL tutorial</Link></div>
           </div>}
           {tab === 2 && <div className="lp-preview-white lp-preview-roadmap">
@@ -87,7 +87,7 @@ export function IntelligencePreview() {
       <div className="lp-profile-preview">
         <div className="lp-interface-title"><FiTarget aria-hidden="true" /><h3>Academic profile</h3></div>
         <dl>
-          <div><dt>Education</dt><dd>Bachelor’s in Statistics</dd></div>
+          <div><dt>Education</dt><dd>Bachelorâ€™s in Statistics</dd></div>
           <div><dt>Subjects</dt><dd>Mathematics, Statistics</dd></div>
           <div><dt>Interests</dt><dd>Data, Problem Solving</dd></div>
           <div><dt>Skills</dt><dd>{demoSkills.join(", ")}</dd></div>
@@ -119,68 +119,181 @@ export function RoadmapPreview() {
     <ol>
       {roadmap.map(({ title, skills }, index) => <li key={title}>
         <span className={index === 0 ? "lp-roadmap-done" : ""}>{index === 0 ? <FiCheck aria-label="Checked in preview" /> : index + 1}</span>
-        <div><strong>{title}</strong><small>{skills.join(" · ")}</small></div>
+        <div><strong>{title}</strong><small>{skills.join(" Â· ")}</small></div>
       </li>)}
     </ol>
   </div>;
 }
 
-const learningShelves = [
-  { label: "For this profile", ids: ["postgresql-sql-tutorial", "openstax-statistics", "microsoft-excel-foundations", "harvard-sql-querying-video"] },
-  { label: "Courses & paths", ids: ["harvard-cs50p", "mdn-web-foundations", "hubspot-digital-marketing"] },
-  { label: "Videos & articles", ids: ["harvard-cs50p-lecture-playlist", "unc-study-skills", "w3c-accessible-web-design", "openstax-competitive-analysis"] },
-  { label: "Recently added", recent: true },
-];
-const formatLabels = { course: "Course", path: "Learning path", video: "Video", playlist: "Playlist", article: "Article" };
-const publishedDuration = { "harvard-cs50p": "10-week curriculum", "hubspot-digital-marketing": "3 hr 24 min" };
+const formatLabels = { course: "Course", path: "Learning path", video: "Video", playlist: "Playlist", article: "Article", project: "Project" };
+const formatOrder = ["course", "video", "project", "article", "path", "playlist"];
+const preferred = ["harvard-cs50p", "harvard-cs50p-functions-lecture", "career-compass-budget-project", "openstax-anatomy-introduction", "openstax-biology"];
+const cardArtwork = {
+  "openstax-biology": "course-biology",
+  "openstax-anatomy-introduction": "course-anatomy",
+};
 
-export function LearningPreview() {
-  const [shelf, setShelf] = useState(0);
-  const [recent, setRecent] = useState(null);
-  const track = useRef(null);
-  const active = learningShelves[shelf];
-  const items = active.recent ? recent?.items || [] : active.ids.map((id) => courses[id]);
-  const browse = shelf === 0 ? "/learning?collection=profile" : "/learning?browse=1";
-  useEffect(() => {
-    if (!active.recent) return;
-    const controller = new AbortController();
-    getPublicPreview("learning", controller)
-      .then((items) => { if (!controller.signal.aborted) setRecent({ items }); })
-      .catch(() => { if (!controller.signal.aborted) setRecent({ error: true }); });
-    return () => controller.abort();
-  }, [active]);
-  return <>
-    <div className="lp-rail-toolbar">
-      <div className="lp-pills" role="group" aria-label="Learning collections">
-        {learningShelves.map(({ label }, index) => (
-          <button key={label} type="button" aria-pressed={shelf === index} onClick={() => setShelf(index)}>{label}</button>
-        ))}
-      </div>
-      {items.length > 3 && <div className="lp-rail-arrows" aria-label="Course rail controls">
-        <button onClick={() => track.current.scrollBy({ left: -track.current.clientWidth * .75 })} type="button" aria-label="Previous courses"><FiChevronLeft /></button>
-        <button onClick={() => track.current.scrollBy({ left: track.current.clientWidth * .75 })} type="button" aria-label="Next courses"><FiChevronRight /></button>
-      </div>}
-    </div>
-    {active.recent && !items.length && <p className="lp-catalog-status" role="status">{recent?.error ? "The current catalog preview is unavailable." : recent ? "No curated resources were added in the past 30 days." : "Loading recent learning resources…"}</p>}
-    {items.length > 0 && <ul key={shelf} className="lp-course-track" ref={track} aria-label={active.label} tabIndex={0}>
-      {items.map((item) => (
-        <li key={item.id}><article className="lp-course-card">
-          <div className="lp-course-image"><Cover item={item} sizes="(min-width: 900px) 320px, (min-width: 520px) 290px, 240px" /></div>
-          <div className="lp-course-details">
-            <span className="lp-course-category">{formatLabels[item.format]} · {item.category}{item.foundation ? " · Foundation" : ""}</span>
-            <h3><Link to={coursePath(item.id)}>{item.title}</Link></h3>
-            <p>{item.provider}</p>
-            <small>{[item.difficulty && (item.difficulty[0].toUpperCase() + item.difficulty.slice(1)),
-              item.duration_minutes ? `${item.duration_minutes} min` : publishedDuration[item.id] || (item.lesson_count > 1 ? `${item.lesson_count} lessons` : null)].filter(Boolean).join(" · ")}</small>
-            <ul className="lp-tags">{item.skills.slice(0, 3).map((skill) => <li key={skill}>{skill}</li>)}</ul>
-          </div>
-        </article></li>
-      ))}
-    </ul>}
-    <div className="lp-learning-links"><Link className="lp-button lp-button-primary" to={browse}>Explore Learning</Link><Link className="lp-text-link" to="/learning?sort=recent">Browse recently added resources</Link></div>
-  </>;
+function FeaturedCover({ item }) {
+  const image = cardArtwork[item.id];
+  if (image) return <img {...landingArtwork(image)} alt="" loading="lazy" decoding="async" />;
+  return <Cover item={item} sizes={courseCoverSizes} />;
 }
 
+function balancedItems(published) {
+  const unique = [...new Map(published.map((item) => [item.id, item])).values()];
+  const promoted = preferred.flatMap((id) => unique.find((item) => item.id === id) || []);
+  const ordered = [...promoted, ...unique.filter((item) => !preferred.includes(item.id))];
+  const buckets = [...formatOrder, ...new Set(ordered.map(({ format }) => format).filter((format) => !formatOrder.includes(format)))]
+    .map((format) => ordered.filter((item) => item.format === format));
+  return Array.from({ length: Math.max(0, ...buckets.map((bucket) => bucket.length)) },
+    (_, index) => buckets.flatMap((bucket) => bucket[index] || [])).flat();
+}
+
+export function LearningPreview({ catalog, query, onClear, onRetry }) {
+  const carousel = useRef(null);
+  const track = useRef(null);
+  const holdUntil = useRef(0);
+  const cycleWidth = useRef(0);
+  const touching = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+  const [controls, setControls] = useState({ previous: false, next: false });
+  const [reducedMotion, setReducedMotion] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const allItems = balancedItems(catalog?.items ?? []);
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const items = (terms.length ? allItems.filter((item) => {
+    const text = [item.title, item.category, item.provider, formatLabels[item.format], ...(item.skills || [])].join(" ").toLowerCase();
+    return terms.every((term) => text.includes(term));
+  }) : allItems).slice(0, terms.length ? allItems.length : 12);
+  const looping = !terms.length && items.length > 1 && overflow;
+  const itemCount = items.length;
+
+  function updateControls() {
+    const rail = track.current;
+    if (!rail || looping) return;
+    const previous = rail.scrollLeft > 2;
+    const next = rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 2;
+    setControls((state) => state.previous === previous && state.next === next ? state : { previous, next });
+  }
+
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    function update() { setReducedMotion(preference.matches); }
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
+
+  useLayoutEffect(() => {
+    cycleWidth.current = 0;
+    if (track.current) track.current.scrollLeft = 0;
+  }, [query]);
+
+  useLayoutEffect(() => {
+    const rail = track.current;
+    if (!rail) return;
+    const measure = () => {
+      const step = (rail.children[1]?.offsetLeft ?? 0) - (rail.children[0]?.offsetLeft ?? 0);
+      setOverflow(step > 0 && step * itemCount - (step - rail.children[0].offsetWidth) > rail.clientWidth + 2);
+      if (looping) {
+        const cycle = rail.children[itemCount].offsetLeft - rail.children[0].offsetLeft;
+        if (cycle !== cycleWidth.current) rail.scrollLeft = cycle;
+        cycleWidth.current = cycle;
+      } else {
+        cycleWidth.current = 0;
+        updateControls();
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [itemCount, looping, query]);
+
+  useEffect(() => {
+    const rail = track.current;
+    const root = carousel.current;
+    if (!looping || !rail || !root) return;
+    let frame, lastTime, remainder = 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      lastTime = undefined;
+      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
+    });
+    observer.observe(rail);
+    function tick(time) {
+      const elapsed = Math.min(34, time - (lastTime ?? time));
+      lastTime = time;
+      const cycle = cycleWidth.current;
+      const focused = root.contains(document.activeElement) && !document.activeElement?.classList.contains("cc-home-rail-play");
+      if (cycle && !document.hidden && !touching.current && time >= holdUntil.current) {
+        if (!focused && (rail.scrollLeft < cycle || rail.scrollLeft >= cycle * 2)) {
+          rail.scrollLeft = ((rail.scrollLeft % cycle) + cycle) % cycle + cycle;
+        }
+        if (!paused && !hovering && !focused && !reducedMotion) {
+          remainder += elapsed * 0.029;
+          if (remainder >= 1) {
+            rail.scrollLeft += Math.floor(remainder);
+            remainder %= 1;
+          }
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [looping, paused, hovering, reducedMotion]);
+
+  const scrollRail = (direction) => {
+    const rail = track.current;
+    if (!rail) return;
+    const cycle = cycleWidth.current;
+    if (cycle && (rail.scrollLeft < cycle / 2 || rail.scrollLeft > cycle * 2.5)) {
+      rail.scrollLeft = ((rail.scrollLeft % cycle) + cycle) % cycle + cycle;
+    }
+    holdUntil.current = performance.now() + 2200;
+    const distance = rail.children[1]?.offsetLeft - rail.children[0]?.offsetLeft || rail.clientWidth;
+    rail.scrollBy({ left: direction * distance, behavior: reducedMotion ? "instant" : "smooth" });
+  };
+
+  return <>
+    <div aria-live="polite">
+      {query && <div className="cc-home-search-summary"><span>{catalog && `${items.length} ${items.length === 1 ? "result" : "results"} for “${query}”`}</span><button type="button" onClick={onClear}>Clear search</button></div>}
+      {catalog?.error && <div className="cc-home-catalog-message">The learning catalogue couldn’t load. <button type="button" className="cc-home-text-link" onClick={onRetry}>Try again</button></div>}
+      {catalog && !catalog.error && !items.length && <p className="cc-home-catalog-message">{query ? "No featured resources match. Try a different search or open the full Learning Hub." : "No published learning resources are available right now."}</p>}
+    </div>
+    {!catalog && <div className="cc-home-course-loading" role="status">Loading learning resources…</div>}
+    {items.length > 0 && <div className="cc-home-course-rail" ref={carousel}
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovering(true); }}
+      onPointerLeave={() => setHovering(false)}>
+      <ul className={`cc-home-course-track${looping ? " cc-home-course-loop" : ""}`} ref={track} aria-label="Featured learning resources" onScroll={updateControls}
+        onTouchStart={() => { touching.current = true; }}
+        onTouchEnd={() => { touching.current = false; holdUntil.current = performance.now() + 2600; }}
+        onTouchCancel={() => { touching.current = false; holdUntil.current = performance.now() + 2600; }}
+        onWheel={() => { holdUntil.current = performance.now() + 2200; }}>
+        {(looping ? [-1, 0, 1] : [0]).flatMap((copy) => items.map((item) => {
+          const details = [item.provider, item.duration_minutes ? `${item.duration_minutes} min` : (item.lesson_count > 1 ? `${item.lesson_count} lessons` : null)].filter(Boolean).join(" · ");
+          const content = <>
+            <div className="cc-home-course-image">
+              <FeaturedCover item={item} />
+              <span className={`cc-home-course-tag cc-home-course-${item.format}`}>{formatLabels[item.format] || "Resource"}</span>
+            </div>
+            <div className="cc-home-course-body"><h3>{item.title}</h3><small>{details}</small><span className="cc-home-course-arrow" aria-hidden="true"><FiArrowRight /></span></div>
+          </>;
+          return <li key={`${copy}:${item.id}`} aria-hidden={copy !== 0 || undefined}>
+            <Link className="cc-home-course" to={coursePath(encodeURIComponent(item.id))} tabIndex={copy ? -1 : undefined}
+              onMouseDown={copy ? (event) => { if (event.button === 0) event.preventDefault(); } : undefined}>{content}</Link>
+          </li>;
+        }))}
+      </ul>
+      {(looping || controls.previous || controls.next) && <div className="cc-home-rail-controls" role="group" aria-label="Learning resource controls">
+        {looping && !reducedMotion && <button className="cc-home-icon-button cc-home-rail-play" type="button" aria-label={paused ? "Play resources" : "Pause resources"}
+          onClick={() => setPaused(!paused)}>{paused ? <FiPlay /> : <FiPause />}</button>}
+        <button className="cc-home-icon-button cc-home-rail-prev" type="button" aria-label="Previous resources" disabled={!looping && !controls.previous} onClick={() => scrollRail(-1)}><FiChevronLeft /></button>
+        <button className="cc-home-icon-button cc-home-rail-next" type="button" aria-label="Next resources" disabled={!looping && !controls.next} onClick={() => scrollRail(1)}><FiChevronRight /></button>
+      </div>}
+    </div>}
+  </>;
+}
 // These are the first three approved lecture URLs in learning_media.py.
 const videoIds = ["JP7ITIXGpHk", "_b6NgY_pMdw", "-7xg8pGcP6w"];
 export function VideoPreview() {
@@ -192,14 +305,14 @@ export function VideoPreview() {
 
   return <div className="lp-video-preview">
     <div className="lp-video-frame">
-      {playing && playerSrc ? <iframe title={current.title + " · Harvard CS50P"} src={playerSrc} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> :
+      {playing && playerSrc ? <iframe title={current.title + " Â· Harvard CS50P"} src={playerSrc} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> :
         <button type="button" className="lp-play-preview" aria-label={`Preview ${current.title}`} onClick={() => setPlaying(true)}>
           <Cover item={playlist} sizes="(min-width: 850px) 550px, 90vw" /><span><FiPlay aria-hidden="true" /></span>
         </button>}
     </div>
     <div className="lp-playlist">
       <h3>{playlist.title}</h3>
-      <p>{playlist.provider} · {playlist.lesson_count} lessons</p>
+      <p>{playlist.provider} Â· {playlist.lesson_count} lessons</p>
       <ol>{playlist.lessons.slice(0, videoIds.length).map((item, index) => <li key={item.id}>
         <button type="button" aria-current={index === lesson ? "true" : undefined} onClick={() => { setLesson(index); setPlaying(false); }}>
           <span>{index + 1}</span>{item.title}
