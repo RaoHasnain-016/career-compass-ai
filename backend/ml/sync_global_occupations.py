@@ -54,7 +54,12 @@ def main():
         response = httpx.get(URL, timeout=120, follow_redirects=True)
         response.raise_for_status()
         data = response.content
-    records = list(read_catalog(data))
+    by_id = {}
+    for row in read_catalog(data):
+        previous = by_id.setdefault(row["occupation_id"], row)
+        if previous != row:
+            raise ValueError(f"Conflicting records for {row['source_uri']}")
+    records = list(by_id.values())
     print(f"Validated ESCO 1.2.1: {len(records)} occupations.")
     if args.apply:
         from sqlalchemy.dialects.postgresql import insert
