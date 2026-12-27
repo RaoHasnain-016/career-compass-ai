@@ -49,6 +49,7 @@ from app.services.local_chat_service import (
     LocalChatError, ask_local_chatbot, ask_local_general_chatbot, local_chat_pilot_available, reply_language,
 )
 from app.services.matchmesh_chat_service import render_matchmesh_focus, retrieve_matchmesh_chat
+from app.services.global_occupation_service import search_global_occupations
 from app.services.pathway_plan_service import build_pathway_recommendations
 from app.services.resource_service import find_missing_skills
 from app.services.student_updates_service import UpdateAudience, academic_fields, education_stage, load_audience
@@ -138,6 +139,8 @@ def answer_matchmesh_chat(question, match):
                     {"id": option["id"], "title": option["title"], "route_type": option["route_type"]}
                     for option in options
                 ],
+                "global_occupation_ideas": match.context.get("global_occupation_ideas", []),
+                "global_occupation_note": "Exploration only. These occupation records do not confirm local education or licensing eligibility.",
             }
             focus = ask_local_chatbot(question, json.dumps(context, ensure_ascii=False))
             answer = render_matchmesh_focus(match, focus)
@@ -251,6 +254,18 @@ def ask_chatbot(
     match = retrieve_matchmesh_chat(
         question, profile, history=chat_history, intent_hint=signal.intent, learned_language=signal.language,
     )
+    if match and profile is not None:
+        # The taxonomy expands the conversational horizon without changing stage-gated
+        # MatchMesh recommendations or claiming that a local route is verified.
+        try:
+            global_ideas = search_global_occupations(db, profile=profile, limit=4)["results"]
+            match.context["global_occupation_ideas"] = [
+                {"title": item["title"], "related_skills": item["skills"][:8], "profile_terms": [fact["value"] for fact in item["evidence"][:4]]}
+                for item in global_ideas if item["evidence"]
+            ]
+        except Exception as exc:
+            db.rollback()
+            logger.warning("Global occupation context unavailable (%s).", type(exc).__name__)
     if stage == "school" and analysis_intent in {"skills", "plan"} and resource_tab is None:
         paths = build_pathway_recommendations(profile)["primary_paths"]
         path = next(iter(paths), None)

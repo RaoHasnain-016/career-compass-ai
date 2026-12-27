@@ -13,3 +13,4 @@ from app.models.learning_model import LearningCourse, LearningPlan, LearningStat
 from app.models.notification_delivery_model import (
     NotificationAttempt, NotificationDelivery, NotificationEvent, NotificationPushSubscription, NotificationScanCursor,
 )
+from app.models.global_occupation_model import GlobalOccupation

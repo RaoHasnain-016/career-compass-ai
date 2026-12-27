@@ -8,10 +8,29 @@ from app.database import get_db
 from app.models.profile_model import StudentProfile
 from app.routes.recommendation_routes import get_current_db_user
 from app.services.marketplace_matching_service import analyze_marketplace
+from app.services.global_occupation_service import search_global_occupations
 from app.utils.auth_dependency import get_current_firebase_user
 
 
 router = APIRouter(prefix="/career-discovery", tags=["Career Discovery"])
+
+
+@router.get("/global-occupations")
+def global_occupations(
+    response: Response,
+    firebase_user=Depends(get_current_firebase_user),
+    db: Session = Depends(get_db),
+    query: Annotated[str, Query(max_length=160)] = "",
+    limit: Annotated[int, Query(ge=1, le=36)] = 12,
+    offset: Annotated[int, Query(ge=0, le=100000)] = 0,
+):
+    """Search imported global occupation titles separately from verified study routes."""
+    response.headers["Cache-Control"] = "private, no-store"
+    user = get_current_db_user(firebase_user, db)
+    if user.role.casefold() != "student" or user.status.casefold() != "active":
+        raise HTTPException(403, "Career discovery is for active student accounts.")
+    profile = db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.user_id))
+    return search_global_occupations(db, query=query, profile=profile, limit=limit, offset=offset)
 
 
 @router.get("/{view}")

@@ -12,6 +12,8 @@ from app.models.user_model import User
 from app.models.career_model import Career
 from app.models.saved_career_model import SavedCareer, SavedDiscoveryOption
 from app.services.marketplace_matching_service import discovery_catalog_options
+from app.models.global_occupation_model import GlobalOccupation
+from app.services.global_occupation_service import get_global_occupation, occupation_option
 from app.utils.auth_dependency import get_current_firebase_user
 
 router = APIRouter(
@@ -56,6 +58,12 @@ def get_saved_discovery_options(
         .order_by(SavedDiscoveryOption.created_at.desc(), SavedDiscoveryOption.option_id)
     ).all()
     options = discovery_catalog_options(row.option_id for row in rows) if rows else {}
+    global_ids = [row.option_id for row in rows if row.option_id.startswith("esco_")]
+    if global_ids:
+        global_rows = db.scalars(select(GlobalOccupation).where(
+            GlobalOccupation.occupation_id.in_(global_ids), GlobalOccupation.active.is_(True),
+        )).all()
+        options.update({row.occupation_id: occupation_option(row) for row in global_rows})
     response.headers["Cache-Control"] = "private, no-store"
     return {
         "saved_options": [
@@ -74,6 +82,9 @@ def save_discovery_option(
 ):
     user = get_current_db_user(firebase_user, db)
     option = discovery_catalog_options((option_id,)).get(option_id)
+    if option is None and option_id.startswith("esco_"):
+        row = get_global_occupation(db, option_id)
+        option = occupation_option(row) if row else None
     if not option:
         raise HTTPException(404, "This career discovery option is unavailable.")
     db.execute(insert_bookmark(db, SavedDiscoveryOption, user_id=user.user_id, option_id=option_id))

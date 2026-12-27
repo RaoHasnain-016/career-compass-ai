@@ -29,6 +29,7 @@ from app.models import (
     LearningCourse,
     LearningPlan,
     LearningState,
+    GlobalOccupation,
 )
 
 from app.routes import (
@@ -147,6 +148,8 @@ def apply_startup_schema_patches():
         StudentUpdateRead.__table__.create(connection, checkfirst=True)
         setup_education_schema(connection)
         setup_notification_schema(connection)
+        GlobalOccupation.__table__.create(connection, checkfirst=True)
+        connection.execute(text("ALTER TABLE global_occupations ENABLE ROW LEVEL SECURITY"))
         RecommendationFeedback.__table__.create(connection, checkfirst=True)
         SavedDiscoveryOption.__table__.create(connection, checkfirst=True)
         connection.execute(text("ALTER TABLE saved_discovery_options ENABLE ROW LEVEL SECURITY"))

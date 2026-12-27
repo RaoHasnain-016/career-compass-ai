@@ -186,6 +186,8 @@ export default function CareerDiscovery() {
   const shortlist = useCareerShortlist("discovery");
   const [response, setResponse] = useState(null);
   const [context, setContext] = useState(null);
+  const [globalOffset, setGlobalOffset] = useState(0);
+  const [globalCatalog, setGlobalCatalog] = useState({ key: "", loading: false, data: null, error: false });
   const [comparison, setComparison] = useState({ mode, items: [] });
   const resultHeading = useRef(null);
   const comparisonHeading = useRef(null);
@@ -225,7 +227,29 @@ export default function CareerDiscovery() {
     return () => { active = false; };
   }, [request]);
 
+  useEffect(() => {
+    if (mode !== "catalog") {
+      setGlobalCatalog({ key: "", loading: false, data: null, error: false });
+      return undefined;
+    }
+    const query = request.query.trim();
+    const key = `${query}|${globalOffset}`;
+    let active = true;
+    setGlobalCatalog({ key, loading: true, data: null, error: false });
+    const params = new URLSearchParams({ limit: String(pageSize), offset: String(globalOffset) });
+    if (query) params.set("query", query);
+    get(`/career-discovery/global-occupations?${params}`)
+      .then((data) => {
+        if (active) setGlobalCatalog({ key, loading: false, data, error: false });
+      })
+      .catch(() => {
+        if (active) setGlobalCatalog({ key, loading: false, data: null, error: true });
+      });
+    return () => { active = false; };
+  }, [mode, request.query, globalOffset]);
+
   function changeMode(nextMode) {
+    setGlobalOffset(0);
     setDraft({ mode: nextMode, value: "" });
     setFilters({ mode: nextMode, ...emptyFilters });
     setComparison({ mode: nextMode, items: [] });
@@ -235,6 +259,7 @@ export default function CareerDiscovery() {
   }
 
   function changeFilters(changes) {
+    if ("query" in changes) setGlobalOffset(0);
     setFilters({ ...request, offset: 0, ...changes });
   }
 
@@ -275,6 +300,7 @@ export default function CareerDiscovery() {
   const availableFields = context?.fields ?? [];
   const hasSelectedField = !request.field || availableFields.some(({ value }) => value === request.field);
   const pathwaysOnly = ["school", "exploring"].includes(context?.education_stage);
+  const globalData = globalCatalog.key === `${request.query.trim()}|${globalOffset}` ? globalCatalog.data : null;
   const scoreLabel = context?.method?.score_label || "profile similarity";
 
   return (
@@ -401,6 +427,47 @@ export default function CareerDiscovery() {
             </>
           )}
         </section>
+        {!showingMatches && (
+          <section className="discovery-global-catalog" aria-labelledby="global-occupation-heading">
+            <div className="discovery-results-heading">
+              <div>
+                <h2 id="global-occupation-heading">Explore global occupations</h2>
+                <p>Search the imported ESCO taxonomy alongside profile signals. These are exploration ideas; local education and licensing routes need separate verification.</p>
+              </div>
+            </div>
+            {globalCatalog.loading && <p className="discovery-state" role="status">Searching the global occupation catalog…</p>}
+            {globalCatalog.error && <p className="discovery-state">The global occupation catalog is not available yet. The ESCO catalog migration and first import may still be pending.</p>}
+            {globalData?.results?.length > 0 && (
+              <>
+                <div className="discovery-grid">
+                  {globalData.results.map((item) => (
+                    <article className="discovery-card" key={item.id}>
+                      <div className="discovery-card-meta"><span>{item.route_type}</span>{item.match_score !== null && <strong>{item.match_score}/100 profile term overlap</strong>}</div>
+                      <h3>{item.title}</h3>
+                      {item.isco_code && <p className="discovery-field">ISCO-08 {item.isco_code}</p>}
+                      <p className="discovery-description">{item.description || "Occupation entry from the ESCO global taxonomy."}</p>
+                      {item.why && <p className="discovery-explanation">{item.why}</p>}
+                      {item.skills?.length > 0 && <p className="discovery-skills"><strong>Associated skills</strong> {item.skills.slice(0, 10).join(", ")}</p>}
+                      <p className="discovery-source-scope">Not a local eligibility decision. Confirm course, admission and licensing requirements in your country.</p>
+                      <div className="discovery-card-actions">
+                        <CareerSaveButton id={item.id} item={item} title={item.title} shortlist={shortlist} className="discovery-action neutral" />
+                        <StudentUpdateLink url={item.source?.url} className="discovery-action neutral">ESCO source</StudentUpdateLink>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {globalData.match_count > globalData.limit && (
+                  <nav className="discovery-pagination" aria-label="Global occupation results">
+                    <button type="button" disabled={globalData.offset === 0} onClick={() => setGlobalOffset(Math.max(0, globalData.offset - globalData.limit))}><FaArrowLeft aria-hidden="true" /> Previous</button>
+                    <span>{globalData.offset + 1}–{Math.min(globalData.offset + globalData.results.length, globalData.match_count)} of {globalData.match_count}</span>
+                    <button type="button" disabled={globalData.offset + globalData.limit >= globalData.match_count} onClick={() => setGlobalOffset(globalData.offset + globalData.limit)}>Next <FaArrowRight aria-hidden="true" /></button>
+                  </nav>
+                )}
+              </>
+            )}
+            {globalData && !globalData.results?.length && <p className="discovery-state">No global occupation titles match this search.</p>}
+          </section>
+        )}
       </div>
     </StudentLayout>
   );
