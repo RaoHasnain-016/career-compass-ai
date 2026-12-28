@@ -23,6 +23,7 @@ def global_occupations(
     query: Annotated[str, Query(max_length=160)] = "",
     limit: Annotated[int, Query(ge=1, le=36)] = 12,
     offset: Annotated[int, Query(ge=0, le=100000)] = 0,
+    matches_only: bool = False,
 ):
     """Search imported global occupation titles separately from verified study routes."""
     response.headers["Cache-Control"] = "private, no-store"
@@ -30,7 +31,7 @@ def global_occupations(
     if user.role.casefold() != "student" or user.status.casefold() != "active":
         raise HTTPException(403, "Career discovery is for active student accounts.")
     profile = db.scalar(select(StudentProfile).where(StudentProfile.user_id == user.user_id))
-    return search_global_occupations(db, query=query, profile=profile, limit=limit, offset=offset)
+    return search_global_occupations(db, query=query, profile=profile, limit=limit, offset=offset, matches_only=matches_only)
 
 
 @router.get("/{view}")

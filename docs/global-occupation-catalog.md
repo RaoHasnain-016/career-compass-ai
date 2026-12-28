@@ -23,9 +23,24 @@ python -m ml.sync_global_occupations --apply
 
 The command validates the versioned archive checksum, joins occupations to ISCO groups and associated skills, and upserts records in one database transaction. It does not delete records if an API page is absent. It does not update MatchMesh weights or claim to train itself.
 
+## Trained profile ranking
+
+Career Discovery → Analyze my profile puts the highest-ranked ESCO occupation first in a separate long-term exploration section. The model uses saved subjects, interests and skills. It learns how much weight to give title, alias, description and associated skill signals, including exact skill labels. Blank profiles do not get personalized matches. The relevance score is a relative signal, not a probability.
+
+The bundled `backend/ml/models/esco_ranker.json.gz` was trained on the English ESCO 1.2.1 release, without student records. The split holds out entire occupation IDs: 2,148 for fitting, 306 for blend selection and 585 for testing, with 77,328 pairwise training comparisons. The comparison asks whether the source occupation is retrieved among 3,039 entries, using synthetic three-label profiles and the same query and candidate set for both methods. In the mixed cohort (two listed skills and one removed), top-1 rose from 25.6% to 32.5% and top-3 from 45.5% to 57.3%. In the listed cohort, top-3 rose from 81.5% to 83.6%; in the removed cohort, from 3.9% to 6.7%. Related interests not expressed as known skills remain difficult to match, and these results do not establish accuracy on real students or identify the only suitable career.
+
+To reproduce, use the same pinned ESCO archive and run from `backend` with NumPy installed:
+
+```powershell
+python -m ml.train_esco_ranker --archive PATH_TO_ESCO_ZIP
+python -m unittest tests.test_occupation_ranker tests.test_career_discovery_api
+```
+
+The backend uses the bundled artifact without NumPy at request time. If the artifact isn't available, browsing remains available without personalized scores.
+
 ## Recommendation boundaries
 
-- The global search ranks imported occupation records by normalized profile-term overlap for exploration. This is a transparent retrieval signal, not a trained probability, prediction accuracy, or eligibility score.
+- The global ranker only scores matching-version ESCO records. The verified study pathway ranker remains independent.
 - The school-stage MatchMesh gate remains in place for actionable pathway recommendations. A global occupation suggestion is a possible longer-term destination, not the student's next qualification.
 - Local admission requirements, subject combinations, professional registration, legal practice, clinical practice, and licensing must be attached to a country-specific official source before they can be presented as verified. Do not infer these from a global taxonomy record.
 - Existing curated country pathways remain the only country-scoped study routes until each additional country pack has been reviewed against official education and regulator sources. An occupation record alone cannot activate a route.

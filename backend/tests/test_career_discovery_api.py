@@ -80,6 +80,19 @@ class CareerDiscoveryApiTests(TestCase):
         occupations = self.get("catalog", country="US", kind="occupation").json()
         self.assertEqual(occupations["results"], [])
 
+    def test_global_matches_are_private_and_use_the_saved_student_profile(self):
+        self.assertEqual(self.get("global-occupations", matches_only=True).status_code, 401)
+        self.sign_in()
+        with patch.object(routes, "search_global_occupations", return_value={"results": []}) as search:
+            response = self.get("global-occupations", matches_only="true", user_id=str(uuid4()))
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+            self.assertIs(search.call_args.kwargs["profile"], self.db.scalar.return_value)
+            self.assertIs(search.call_args.kwargs["matches_only"], True)
+            self.student.status = "blocked"
+            self.assertEqual(self.get("global-occupations").status_code, 403)
+            search.assert_called_once()
+
     def test_saved_education_aliases_stay_in_their_stages(self):
         self.sign_in()
         for label, stage in (
